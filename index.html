@@ -12,7 +12,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=IBM+Plex+Mono:wght@400;500&family=Inter:ital,opsz,wght@0,14..32,600;0,14..32,800;1,14..32,800;1,14..32,900&display=swap">
 <style>
   /* Layout: full-bleed 3D view; quiet instruments at the corners; one left-aligned start panel.
      Single dusk look by choice: the scene itself sets the mood, so the UI stays one theme. */
@@ -456,6 +456,127 @@
   @media (prefers-reduced-motion: reduce) {
     #count.pop { animation: none; opacity: 1; }
     #toast { transition: none; }
+  }
+
+  /* ================= Coin-Op look: a sunny arcade racer. Chunky italic type with black outlines,
+     yellow and red on deep blue, slanted bars. Every rule below only restyles; the layout above stays the base. ================= */
+  :root {
+    --bg: #0d2a7a;
+    --ink: #ffffff;
+    --ink-dim: rgba(255, 255, 255, 0.82);
+    --panel: rgba(10, 26, 84, 0.84);
+    --line: rgba(255, 255, 255, 0.32);
+    --accent: #e8231c;
+    --accent-ink: #111111;
+    --gold: #ffd21f;
+    --good: #3dff7a;
+    --warn: #ffd21f;
+    --crit: #ff3b2f;
+    --display: "Inter", "Helvetica Neue", "Arial Black", Arial, sans-serif;
+    --ol: 2px 0 0 #111, -2px 0 0 #111, 0 2px 0 #111, 0 -2px 0 #111, 2px 2px 0 #111, -2px 2px 0 #111, 2px -2px 0 #111, -2px -2px 0 #111, 3px 4px 0 #111;
+    --ol1: 1px 0 0 #111, -1px 0 0 #111, 0 1px 0 #111, 0 -1px 0 #111, 1px 1px 0 #111, -1px 1px 0 #111, 1px -1px 0 #111, -1px -1px 0 #111, 2px 2px 0 #111;
+    --slant: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+  }
+  .arc, h1, .scr-head h2, .menu-btn, .lap-time, .speed-num, .pos, #count, #toast, .result h2, .card-name, .go, .tbtn, .pit-panel h2, .stepper span, .seg button, .speed-unit {
+    font-family: var(--display); font-style: italic; font-weight: 900; letter-spacing: 0.01em;
+  }
+  .label { font-weight: 700; color: var(--ink-dim); }
+
+  /* ----- menus ----- */
+  .intro { background: linear-gradient(90deg, rgba(13, 42, 122, 0.92) 0%, rgba(21, 84, 214, 0.62) 48%, rgba(21, 84, 214, 0) 84%); }
+  h1 { color: var(--gold); text-shadow: 3px 0 0 #111, -3px 0 0 #111, 0 3px 0 #111, 0 -3px 0 #111, 3px 3px 0 #111, -3px 3px 0 #111, 3px -3px 0 #111, -3px -3px 0 #111, 5px 7px 0 #111; letter-spacing: 0.01em; }
+  h1 span { color: #ff9a1f; }
+  h1::after { content: ""; display: block; width: 62%; height: 9px; margin-top: 10px; background: var(--accent); border: 2px solid #111; transform: skewX(-18deg); }
+  .lede { font-weight: 600; text-shadow: var(--ol1); }
+  .menu { gap: 4px; }
+  .menu-btn {
+    background: transparent; border: 0; border-radius: 0; padding: 7px 18px 8px; color: #fff; text-shadow: var(--ol);
+    clip-path: var(--slant); font-size: 28px;
+  }
+  .menu-btn small { font-family: var(--mono); font-style: normal; font-weight: 600; text-shadow: var(--ol1); color: #fff; }
+  .menu-btn:hover:not(:disabled), .menu-btn:focus-visible, .menu-btn:active { background: var(--accent); color: var(--gold); outline: none; }
+  .menu-btn:hover:not(:disabled)::before, .menu-btn:focus-visible::before { content: "\25B6  "; }
+  .menu-btn.minor { font-size: 20px; color: #fff; }
+  .scr-head h2 { color: var(--gold); text-shadow: var(--ol); }
+  .back, .small-btn { font-family: var(--display); font-style: italic; font-weight: 800; color: #fff; text-shadow: var(--ol1); border: 2px solid #111; border-radius: 4px; background: var(--panel); }
+  .card { border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 4px; }
+  .card[aria-pressed="true"] { border-color: var(--gold); box-shadow: inset 0 0 0 2px var(--gold); background: rgba(21, 84, 214, 0.85); }
+  .card-name { text-shadow: var(--ol1); }
+  .seg { border: 2px solid #111; border-radius: 4px; background: var(--panel); }
+  .seg button { color: #fff; font-size: 13px; letter-spacing: 0.04em; text-shadow: var(--ol1); border-right: 2px solid #111; }
+  .seg button[aria-pressed="true"] { background: var(--gold); color: #111; text-shadow: none; font-weight: 900; }
+  .stepper { border: 2px solid #111; border-radius: 4px; }
+  .stepper button { color: var(--gold); font-size: 16px; text-shadow: var(--ol1); }
+  .stepper span { color: var(--gold); font-size: 15px; letter-spacing: 0.04em; text-shadow: var(--ol1); border-color: #111; }
+  .go {
+    background: var(--accent); color: var(--gold); text-shadow: var(--ol); border-radius: 0; clip-path: var(--slant);
+    padding: 12px 34px; font-size: 28px;
+  }
+  .go-alt { background: #1554d6; }
+  .text-in { border: 2px solid #111; font-weight: 700; }
+  .lobby-list li, .standings li { border: 2px solid rgba(255, 255, 255, 0.28); background: var(--panel); border-radius: 0; clip-path: var(--slant); padding-left: 18px; padding-right: 20px; font-weight: 700; }
+  .standings li b, .champ-cal li.next { color: var(--gold); }
+  .standings li { margin-bottom: 4px; }
+  .board li.first .t { color: var(--gold); }
+  .howto b { color: var(--gold); }
+
+  /* ----- race instruments ----- */
+  .lap-panel { background: transparent; border: 0; padding: 0; }
+  .lap-panel > .label { color: #fff; font-family: var(--display); font-style: italic; font-weight: 900; font-size: 15px; letter-spacing: 0.02em; text-shadow: var(--ol1); }
+  .lap-time { color: var(--gold); text-shadow: var(--ol); }
+  .best { color: #fff; font-weight: 700; text-shadow: var(--ol1); }
+  .best b { color: #fff; font-weight: 800; }
+  .pos { color: var(--gold); text-shadow: var(--ol); font-size: 46px; }
+  .pos small { color: #fff; text-shadow: var(--ol1); }
+  .gauges { border-top: 0; background: var(--panel); border: 2px solid #111; padding: 5px 8px; }
+  .gbar { border-radius: 0; height: 7px; }
+  .gbar i { background: var(--good); }
+  .chip { background: var(--gold); color: #111; font-weight: 900; border: 2px solid #111; border-radius: 0; clip-path: var(--slant); padding: 3px 14px; }
+  #map { background: var(--panel); border: 2px solid #111; border-radius: 4px; }
+  #garage { background: var(--accent); color: #fff; border-radius: 999px; padding: 7px 14px; }
+  .fps { background: transparent; border: 0; color: #fff; text-shadow: var(--ol1); }
+  .speed { text-shadow: none; }
+  .speed-num { color: #fff; text-shadow: var(--ol); }
+  .speed-unit { color: var(--gold); font-size: 14px; letter-spacing: 0.04em; text-shadow: var(--ol1); }
+  #gearTag { color: var(--gold); }
+  /* the rev bar as an arcade meter: chunky lit blocks, white to yellow to red */
+  .bar { position: relative; height: 13px; border-radius: 0; border: 2px solid #111; background: rgba(0, 0, 0, 0.5); transform: skewX(-14deg); }
+  .bar i { background: linear-gradient(90deg, #fff 0%, #fff 55%, var(--gold) 55%, var(--gold) 80%, #ff3b2f 80%); background-size: var(--barw, 260px) 100%; }
+  .is-touch .bar { --barw: 150px; }
+  .bar i.redline { background: #ff3b2f; }
+  .bar::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 10px, #111 10px 13px); pointer-events: none; }
+  #count { color: var(--gold); text-shadow: 5px 0 0 #111, -5px 0 0 #111, 0 5px 0 #111, 0 -5px 0 #111, 5px 5px 0 #111, -5px 5px 0 #111, 5px -5px 0 #111, -5px -5px 0 #111, 8px 10px 0 #111; }
+  #toast { color: #fff; text-shadow: var(--ol); }
+  #toast small { color: var(--gold); font-weight: 800; text-shadow: var(--ol1); }
+  #corner { font-family: var(--display); font-style: italic; font-weight: 900; letter-spacing: 0.04em; background: var(--accent); border: 2px solid #111; border-radius: 0; clip-path: var(--slant); text-shadow: var(--ol1); padding: 4px 18px; }
+  .tbtn { background: rgba(10, 26, 84, 0.45); border: 3px solid rgba(255, 255, 255, 0.8); border-radius: 14px; text-shadow: var(--ol1); }
+  .tbtn.on { background: rgba(232, 35, 28, 0.55); border-color: var(--gold); }
+  .stick { border: 3px solid rgba(255, 255, 255, 0.8); background: rgba(10, 26, 84, 0.45); }
+  .knob { background: var(--gold); border: 3px solid #111; }
+  .notice { border: 2px solid #111; font-weight: 800; }
+
+  /* ----- results, pause and the pit stop ----- */
+  .result, .pit-panel { background: rgba(13, 42, 122, 0.94); border: 3px solid #111; border-radius: 4px; box-shadow: 6px 8px 0 rgba(0, 0, 0, 0.45); }
+  .result h2 { color: var(--gold); text-shadow: var(--ol); }
+  .result h2 small { color: #fff; text-shadow: var(--ol1); }
+  .result li { color: #fff; font-weight: 600; }
+  .result li.me { color: var(--gold); font-weight: 900; }
+  .pit-panel h2 { color: var(--gold); text-shadow: var(--ol); }
+  .pit-cmp button { border: 2px solid #111; border-radius: 0; font-family: var(--display); font-style: italic; font-weight: 900; }
+  .pit-cmp button[aria-pressed="true"] { background: var(--gold); color: #111; }
+
+  @media (max-height: 460px) {
+    .menu-btn { font-size: 21px; padding: 5px 16px 6px; }
+    .menu-btn small { display: none; }
+    .menu-btn.minor { font-size: 16px; }
+    h1::after { height: 7px; margin-top: 6px; }
+  }
+  @media (max-height: 500px), (max-width: 500px) {
+    .is-touch .lap-time { font-size: 28px; }
+    .is-touch .pos { font-size: 32px; }
+    .is-touch .lap-panel > .label { font-size: 12px; }
+    .is-touch .gauges { padding: 3px 6px; }
+    .is-touch #garage { padding: 6px 12px; }
   }
 </style>
 
