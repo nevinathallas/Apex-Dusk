@@ -1815,6 +1815,14 @@ window.__apexBoot = function () {
     t.wrapS = THREE.RepeatWrapping; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 1);
     return t;
   }
+  // a sign's back shows plain grey, so its words are never seen mirrored from behind
+  function plainBack(mat) {
+    mat.onBeforeCompile = function (sh) {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n  if (!gl_FrontFacing) diffuseColor.rgb = vec3(0.22, 0.23, 0.26);');
+    };
+    mat.customProgramCacheKey = function () { return 'apex-plainback'; };
+    return mat;
+  }
   function buildTrackside(G) {
     if (!lookCfg() || !ENV || quality === 'low') return;
     if (!fenceTex) fenceTex = makeFenceTex();
@@ -1846,8 +1854,9 @@ window.__apexBoot = function () {
         if (boardTex && RAD[r] > 160 && RAD[j] > 160) {
           var bx0 = sideX(r, s * (e + ro - 0.08)), bz0 = sideZ(r, s * (e + ro - 0.08)), bx1 = sideX(j, s * (e + roj - 0.08)), bz1 = sideZ(j, s * (e + roj - 0.08));
           var u0 = run / 12, u1 = (run + len) / 12;
-          if (s < 0) { u0 = -u0; u1 = -u1; }
-          quad(Bd, bx0, bz0, y0 + 0.12, y0 + hB - 0.06, bx1, bz1, y1 + 0.12, y1 + hB - 0.06, u0, u1, 0, 1);
+          // the board's front faces the track on either side; its back is plain
+          if (s > 0) quad(Bd, bx0, bz0, y0 + 0.12, y0 + hB - 0.06, bx1, bz1, y1 + 0.12, y1 + hB - 0.06, u0, u1, 0, 1);
+          else quad(Bd, bx1, bz1, y1 + 0.12, y1 + hB - 0.06, bx0, bz0, y0 + 0.12, y0 + hB - 0.06, -u1, -u0, 0, 1);
         }
         // a marshal post every few hundred metres, set back behind the fence
         sinceHut += len;
@@ -1870,7 +1879,7 @@ window.__apexBoot = function () {
       var m = new THREE.Mesh(g, mat); G.add(m); return m;
     }
     mesh(F, new THREE.MeshLambertMaterial({ map: fenceTex, color: 0x9aa0a8, alphaTest: 0.45, side: THREE.DoubleSide }));
-    if (boardTex) mesh(Bd, new THREE.MeshBasicMaterial({ map: boardTex, side: THREE.DoubleSide }));
+    if (boardTex) mesh(Bd, plainBack(new THREE.MeshBasicMaterial({ map: boardTex, side: THREE.DoubleSide })));
     if (solid.length) { var sm = new THREE.Mesh(mergeGeos(solid, solidC), new THREE.MeshLambertMaterial({ vertexColors: true })); sm.castShadow = true; G.add(sm); }
   }
   // braking boards: 150, 100 and 50 metres before each hard stop, on the outside of the corner, facing the cars
@@ -1917,8 +1926,9 @@ window.__apexBoot = function () {
         var i = (z.entry - Math.round(m / step) + N) % N;
         var off = s * (e + (ENV ? Math.min(1.4, (s > 0 ? ROP[i] : RON[i]) - 0.6) : 1.2));
         var x = sideX(i, off), zz = sideZ(i, off), y = PY[i], h = headingAt(i) + Math.PI;
-        var pg = new THREE.BoxGeometry(0.12, 2.3, 0.12); pg.translate(x, y + 1.15, zz); posts.push(pg); postC.push(postCol);
-        var bg = new THREE.PlaneGeometry(1.7, 1.28); bg.rotateY(h - s * 0.35); bg.translate(x, y + 2.0, zz);
+        var ang = h - s * 0.35, nx = Math.sin(ang), nz = Math.cos(ang); // the board's face looks along (nx, nz)
+        var pg = new THREE.BoxGeometry(0.12, 2.3, 0.12); pg.translate(x - nx * 0.1, y + 1.15, zz - nz * 0.1); posts.push(pg); postC.push(postCol);
+        var bg = new THREE.PlaneGeometry(1.7, 1.28); bg.rotateY(ang); bg.translate(x, y + 2.0, zz);
         perNum[m].push(bg);
       });
     });
@@ -1927,7 +1937,7 @@ window.__apexBoot = function () {
     [150, 100, 50].forEach(function (m) {
       if (!perNum[m].length) return;
       var geo = mergeGeosUV(perNum[m]), tex = brakeBoardTex(m);
-      var mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, color: tex ? 0xffffff : 0xf4f1ea, side: THREE.DoubleSide }));
+      var mesh = new THREE.Mesh(geo, plainBack(new THREE.MeshLambertMaterial({ map: tex, color: tex ? 0xffffff : 0xf4f1ea, side: THREE.DoubleSide })));
       mesh.castShadow = true; G.add(mesh);
     });
   }
@@ -2488,7 +2498,7 @@ window.__apexBoot = function () {
     var base = livery ? 0xffffff : col;
     if (hi) return {
       paint: new THREE.MeshPhysicalMaterial({ map: livery, color: base, metalness: 0.12, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.07, envMapIntensity: 1.1 }),
-      trim: new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.15, roughness: 0.42, envMapIntensity: 0.8 }),
+      trim: new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.1, roughness: 0.62, envMapIntensity: 0.45 }),
       glass: new THREE.MeshPhysicalMaterial({ color: 0x18202c, metalness: 0.4, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.5 }),
       rubber: new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, roughness: 0.82, envMapIntensity: 0.35 }),
       metal: new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.55, roughness: 0.32, envMapIntensity: 1.2 })
@@ -2727,7 +2737,7 @@ window.__apexBoot = function () {
     function us(n, a, b) { var r = []; for (var k = 0; k <= n; k++) r.push(a + (b - a) * k / n); return r; }
     // the nose, the tub round the driver and the engine cover, as one smooth piece
     var cw = curve([[0.12, 0.08], [0.25, 0.14], [0.4, 0.18], [0.5, 0.29], [0.6, 0.29], [0.68, 0.16], [0.8, 0.1], [0.97, 0.06]]);
-    var cb = curve([[0.12, 0.2], [0.3, 0.17], [0.85, 0.19], [0.97, 0.22]]);
+    var cb = curve([[0.12, 0.2], [0.3, 0.17], [0.85, 0.18], [0.97, 0.17]]);
     var ch = curve([[0.12, 0.14], [0.25, 0.36], [0.4, 0.76], [0.46, 0.8], [0.51, 0.5], [0.56, 0.42], [0.66, 0.36], [0.8, 0.26], [0.97, 0.1]]);
     var PAINT = { b: 'paint', c: paint }, CARB = { b: 'trim', c: carbon }, HOLE = { b: 'trim', c: dark }, PODP = { b: 'trim', c: paint };
     var tubRings = us(36, 0.12, 0.97).map(function (u) {
@@ -2761,42 +2771,77 @@ window.__apexBoot = function () {
       ['right', 'left'].forEach(function (s) { place(uu(0.7), s === 'right' ? (V[2] + V[3]) / 2 : 1 - (V[2] + V[3]) / 2, s, function (c) { putWord(c, nameImg, 7); }); });
     });
     var mats = carMats(livTex, paint);
+    function topY(u) { return cb(u) + ch(u); }
     var parts = [tub.trim, pods.trim], cols = [null, null];
     function add(g, c, x, y, z) { g.translate(x, y, z); parts.push(g); cols.push(c); }
-    add(rbox(Wd * 0.7, 0.05, L * 0.52, 0.02), carbon, 0, 0.12, zu(0.42));                          // floor
-    // front wing: main plane, two flaps, end plates
-    add(rbox(Wd - 0.06, 0.035, 0.42, 0.015), carbon, 0, 0.12, h - 0.22);
-    add(rbox(Wd - 0.5, 0.03, 0.2, 0.012), paint, 0, 0.18, h - 0.36);
-    add(rbox(Wd - 0.8, 0.03, 0.14, 0.012), white, 0, 0.23, h - 0.45);
-    [-1, 1].forEach(function (s) { add(rbox(0.03, 0.2, 0.5, 0.01), paint, s * (Wd / 2 - 0.04), 0.19, h - 0.25); });
-    // rear wing: main plane, flap, end plates and a single pylon
-    add(rbox(Wd * 0.52, 0.05, 0.36, 0.02), carbon, 0, 0.9, -h + 0.28);
-    add(rbox(Wd * 0.52, 0.04, 0.22, 0.015), paint, 0, 1.02, -h + 0.2);
-    [-1, 1].forEach(function (s) { add(rbox(0.03, 0.5, 0.6, 0.012), paint, s * Wd * 0.27, 0.86, -h + 0.28); });
-    add(rbox(0.05, 0.5, 0.1, 0.02), carbon, 0, 0.63, -h + 0.38);
-    add(rbox(0.02, 0.32, 0.9, 0.01), paint, 0, 0.98, zu(0.27));                                      // shark fin
-    // halo over the cockpit, driver's helmet, mirrors
+    // a strut between two points, as a thin box
+    function strut(a, b, t, c) {
+      var dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], len = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      var g = new THREE.BoxGeometry(t, len, t);
+      var q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx / len, dy / len, dz / len));
+      g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(q)); g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); parts.push(g); cols.push(c);
+    }
+    add(rbox(Wd * 0.72, 0.05, L * 0.54, 0.02), carbon, 0, 0.115, zu(0.42));                         // floor
+    // front wing hangs from the nose on two pylons: main plane, two flaps, end plates
+    var zfw = h - 0.24;
+    add(rbox(Wd - 0.06, 0.035, 0.42, 0.015), carbon, 0, 0.1, zfw);
+    add(rbox(Wd - 0.5, 0.03, 0.22, 0.012), paint, 0, 0.16, zfw - 0.12);
+    add(rbox(Wd - 0.8, 0.03, 0.16, 0.012), white, 0, 0.21, zfw - 0.22);
+    [-1, 1].forEach(function (s) {
+      add(rbox(0.03, 0.22, 0.52, 0.01), paint, s * (Wd / 2 - 0.045), 0.18, zfw - 0.02);
+      strut([s * 0.07, 0.11, zfw - 0.05], [s * 0.05, cb(0.95) + 0.02, zfw - 0.05], 0.03, carbon);  // pylons up to the nose
+    });
+    // halo: the hoop round the cockpit, its two legs at the back and the pillar in front, all down onto the tub
+    var zc = zu(0.585), hy = topY(0.585) + 0.26;
     var halo = new THREE.TorusGeometry(0.25, 0.028, 6, 18, Math.PI); halo.rotateX(Math.PI / 2);
-    add(halo, carbon, 0, 0.94, zu(0.585));
-    add(rbox(0.04, 0.24, 0.04, 0.015), carbon, 0, 0.82, zu(0.585) + 0.25);
-    var helmet = new THREE.SphereGeometry(0.15, 14, 10); add(helmet, helmetC, 0, 0.86, zu(0.565));
-    add(rbox(0.22, 0.06, 0.05, 0.02), dark, 0, 0.88, zu(0.565) + 0.12);                              // visor
-    [-1, 1].forEach(function (s) { add(rbox(0.14, 0.06, 0.04, 0.02), paint, s * 0.42, 0.78, zu(0.63)); });
-    // wishbones from the body out to each wheel
+    add(halo, carbon, 0, hy, zc);
+    [-1, 1].forEach(function (s) { strut([s * 0.25, hy, zc], [s * 0.27, topY(0.56) - 0.02, zc - 0.12], 0.05, carbon); });
+    strut([0, hy, zc + 0.25], [0, topY(0.64) - 0.02, zc + 0.36], 0.05, carbon);
+    // the driver: shoulders in the cockpit and a helmet with a visor
+    var zd = zu(0.565), dy = topY(0.565);
+    add(rbox(0.34, 0.16, 0.24, 0.06), new THREE.Color(0x2a2c36), 0, dy - 0.02, zd - 0.02);
+    var helmet = new THREE.SphereGeometry(0.14, 16, 12); add(helmet, helmetC, 0, dy + 0.1, zd);
+    add(rbox(0.2, 0.055, 0.06, 0.02), dark, 0, dy + 0.12, zd + 0.11);
+    // mirrors on stalks from the tub sides
+    [-1, 1].forEach(function (s) {
+      var mx = s * (cw(0.64) + 0.2), my = topY(0.64) + 0.07, mz = zu(0.64);
+      add(rbox(0.15, 0.065, 0.045, 0.02), paint, mx, my, mz);
+      strut([s * (cw(0.64) - 0.02), topY(0.64) - 0.06, mz - 0.04], [mx - s * 0.05, my - 0.02, mz - 0.01], 0.025, carbon);
+    });
+    // air intakes: over the driver's head and at the front of each sidepod
+    add(rbox(0.22, 0.14, 0.05, 0.03), dark, 0, topY(0.46) - 0.09, zu(0.475));
+    [-1, 1].forEach(function (s) { add(rbox(0.26, 0.2, 0.05, 0.03), dark, s * 0.42, 0.17 + sh(0.575) * 0.55, zu(0.585)); });
+    // gearbox and crash structure out to the back, with the rain light, the diffuser beneath and the rear wing on its pylon
+    var zt0 = zu(0.12), zt1 = -h + 0.1;
+    add(rbox(0.24, 0.16, zt0 - zt1 + 0.1, 0.05), carbon, 0, 0.33, (zt0 + zt1) / 2);
+    add(rbox(Wd * 0.48, 0.05, zt0 - zt1 + 0.25, 0.02), carbon, 0, 0.16, (zt0 + zt1) / 2 - 0.02);
+    for (var f = -2; f <= 2; f++) add(new THREE.BoxGeometry(0.015, 0.16, zt0 - zt1), carbon, f * 0.2, 0.22, (zt0 + zt1) / 2 - 0.05);
+    var zw = -h + 0.3;
+    add(rbox(Wd * 0.52, 0.05, 0.36, 0.02), carbon, 0, 0.9, zw);
+    add(rbox(Wd * 0.52, 0.04, 0.22, 0.015), paint, 0, 1.02, zw - 0.08);
+    [-1, 1].forEach(function (s) { add(rbox(0.03, 0.42, 0.5, 0.012), paint, s * Wd * 0.27, 0.9, zw - 0.02); });
+    add(rbox(0.06, 0.52, 0.12, 0.02), carbon, 0, 0.66, zw + 0.06);                                 // pylon from the gearbox to the wing
+    // engine cover fin, from the cover to the rear wing
+    var finPts = [[zu(0.44), topY(0.44) - 0.04], [zu(0.42), topY(0.42) + 0.05], [zw + 0.05, 0.93], [zw - 0.05, 0.93], [zw - 0.05, 0.86], [zu(0.2), topY(0.2) - 0.03]];
+    var fin = sideShape(finPts, 0.02, 0.004); add(fin, paint, 0, 0, 0);
+    // wishbones from the body out to each wheel, upper and lower
     var wf = 1.45, wr = -1.55;
-    [[wf, 0.36], [wr, 0.46]].forEach(function (w) {
+    [[wf, 0.36, 0.84], [wr, 0.46, 0.19]].forEach(function (w) {
       [-1, 1].forEach(function (s) {
-        var reach = Wd / 2 - w[1] / 2 - 0.1;
-        [0.3, 0.5].forEach(function (y, k) { var a = new THREE.BoxGeometry(reach, 0.025, 0.05); add(a, carbon, s * reach / 2, y + k * 0.02, w[0] + (k ? -0.05 : 0.05)); });
+        var hub = s * (Wd / 2 - w[1] - 0.02), inner = s * (cw(w[2]) - 0.02);
+        [[0.26, 0.012], [0.47, -0.012]].forEach(function (y) {
+          strut([inner, y[0], w[0] + 0.14], [hub, y[0] + y[1], w[0]], 0.028, carbon);
+          strut([inner, y[0], w[0] - 0.14], [hub, y[0] + y[1], w[0]], 0.028, carbon);
+        });
       });
     });
     var shell = new THREE.Mesh(mergeGeos(parts, cols), mats.trim);
     shell.castShadow = true; body.add(shell);
     var skin = new THREE.Mesh(tub.paint, mats.paint); skin.castShadow = true; body.add(skin);
     var tailMat = new THREE.MeshBasicMaterial({ color: 0xb01a14 });
-    var lamp = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 0.04), tailMat);
-    lamp.position.set(0, 0.42, -h + 0.32); body.add(lamp);                                          // rain light
-    var glow = glowSprite(); glow.position.set(0, 0.42, -h + 0.28); glow.scale.set(0.6, 0.45, 1); body.add(glow);
+    var lamp = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.07, 0.03), tailMat);
+    lamp.position.set(0, 0.33, zt1 - 0.06); body.add(lamp);                                           // rain light
+    var glow = glowSprite(); glow.position.set(0, 0.33, zt1 - 0.12); glow.scale.set(0.6, 0.45, 1); body.add(glow);
     var spins = [], fronts = [];
     [[-1, wf, 0.36], [1, wf, 0.36], [-1, wr, 0.46], [1, wr, 0.46]].forEach(function (w) {
       var pivot = new THREE.Group(); pivot.position.set(w[0] * (Wd / 2 - w[2] / 2), 0.38, w[1]);
