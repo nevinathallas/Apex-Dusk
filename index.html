@@ -8,7 +8,7 @@
 <meta name="description" content="Apex Dusk: a 3D driving game with time attack, AI races, party events and online races: nine circuits, four cars, fuel, tire wear and pit stops.">
 <style>[hidden]{display:none!important} body{margin:0} :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
 <title>Apex Dusk</title>
-<meta name="claude:search" content="Apex Dusk is a low-poly 3D racing game played in the browser at dusk. Pick one of four cars, including an open-wheel single-seater, and race eleven circuits such as a forest track laid out like Spa and an island track laid out like Montreal. Modes include time attack, races against AI rivals with fuel, tire wear and pit stops, party events and online races with friends. It resembles an arcade circuit racer.">
+<meta name="claude:search" content="Apex Dusk is a low-poly 3D racing game played in the browser at dusk. Pick one of four cars, including an open-wheel single-seater, and race twelve circuits such as a forest track laid out like Spa and an island track laid out like Montreal. Modes include time attack, races against AI rivals with fuel, tire wear and pit stops, party events and online races with friends. It resembles an arcade circuit racer.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -679,12 +679,12 @@
 
     <section class="screen" id="scr-main">
       <h1>Apex <span>Dusk</span></h1>
-      <p class="lede">Eleven circuits, four cars. Fuel burns and tires wear, so plan when to pit.</p>
+      <p class="lede">Twelve circuits, four cars. Fuel burns and tires wear, so plan when to pit.</p>
       <div id="loading">Loading the 3D engine…</div>
       <p id="errmsg" hidden></p>
       <p class="net-msg bad" id="gpuWarn" hidden>Your browser is drawing 3D without your graphics chip, so the game will run slowly. In Edge or Chrome open Settings, then System, turn on “Use graphics acceleration when available”, and restart the browser.</p>
       <nav class="menu" aria-label="Main menu">
-        <button class="menu-btn" id="m-time" type="button" disabled>Time attack<small>You against the clock on all eleven tracks. Best laps are saved.</small></button>
+        <button class="menu-btn" id="m-time" type="button" disabled>Time attack<small>You against the clock on all twelve tracks. Best laps are saved.</small></button>
         <button class="menu-btn" id="m-race" type="button" disabled>Race<small>Three laps against three AI rivals.</small></button>
         <button class="menu-btn" id="m-formula" type="button" disabled>Formula race<small>Formula cars, no fuel. Tyres wear, so pit for Soft, Medium or Hard.</small></button>
         <button class="menu-btn" id="m-champ" type="button" disabled>Championship<small>A run of races against the AI. Points for every finish, 25 for a win.</small></button>
@@ -1397,7 +1397,7 @@ window.__apexBoot = function () {
       corners: [[0.101, 'Turns 1 and 2'], [0.206, 'Turns 3 and 4'], [0.301, 'Turns 6 and 7'], [0.51, 'Turns 8 and 9'], [0.664, "L'Epingle"], [0.93, 'Wall of Champions']],
       blurb: 'Laid out like Montreal: flat and fast, a hairpin, the long back straight and a last chicane.',
       pts: [[0,0],[43,0],[87,0],[115,1],[137,5],[192,23],[197,23],[201,21],[205,18],[210,12],[216,9],[223,8],[231,11],[235,15],[237,21],[237,26],[235,32],[217,65],[199,86],[193,107],[176,139],[169,149],[164,153],[158,156],[151,155],[146,153],[143,150],[123,125],[116,121],[109,121],[102,124],[60,146],[34,166],[12,176],[3,178],[-8,177],[-31,167],[-65,159],[-73,159],[-80,162],[-84,166],[-86,172],[-88,186],[-91,191],[-95,195],[-101,199],[-108,202],[-128,204],[-146,204],[-177,200],[-207,195],[-253,185],[-303,169],[-337,151],[-373,133],[-376,129],[-378,124],[-379,112],[-380,105],[-385,97],[-393,91],[-401,86],[-431,71],[-463,56],[-499,41],[-527,33],[-577,32],[-627,32],[-632,30],[-637,26],[-640,21],[-640,16],[-639,10],[-636,5],[-632,2],[-625,0],[-580,0],[-534,-1],[-477,-11],[-419,-22],[-372,-23],[-325,-25],[-277,-26],[-230,-26],[-182,-26],[-134,-25],[-129,-24],[-125,-21],[-109,-1],[-101,3],[-95,3],[-84,0],[-42,0]] },
-    // Two more laid out like famous circuits: shapes traced from the f1-circuits data set (MIT licence, (c) Tomislav Bacinger),
+    // Three more laid out like famous circuits: shapes traced from the f1-circuits data set (MIT licence, (c) Tomislav Bacinger),
     // scaled to about 45 percent like the two above, with the tightest corners opened up for a 14 m road.
     { id: 'royal', w: 7, name: 'Royal Park', tag: 'Classic', theme: 'gold', color: '#f2b233',
       // a flat, fast park circuit among old trees: gravel at the chicanes, grandstands on the straight, at the first chicane and the last bend
@@ -1418,6 +1418,17 @@ window.__apexBoot = function () {
       level: [150, 40],
       pts: [[0,0],[12,0],[24,0],[36,0],[48,0],[60,0],[72,0],[84,0],[96,0],[108,0],[120,0],[132,0],[144,0],[156,0],[168,0],[180,0],[192,0],[204,0],[215,3],[225,10],[233,19],[239,30],[245,40],[251,51],[257,61],[263,71],[272,79],[282,86],[293,91],[304,94],[316,97],[327,100],[339,103],[351,105],[362,108],[373,113],[381,122],[380,134],[374,144],[369,155],[370,167],[377,175],[389,177],[400,174],[411,169],[422,163],[431,156],[439,147],[441,135],[442,123],[443,111],[444,100],[445,88],[446,76],[447,64],[448,52],[449,40],[450,28],[451,16],[452,4],[453,-8],[454,-20],[455,-32],[455,-44],[456,-56],[457,-68],[458,-80],[459,-92],[460,-104],[461,-116],[462,-128],[463,-139],[462,-151],[458,-163],[450,-172],[439,-177],[428,-176],[417,-170],[407,-164],[397,-158],[385,-156],[374,-161],[367,-170],[364,-182],[368,-193],[376,-201],[388,-205],[399,-207],[411,-210],[423,-212],[435,-214],[446,-216],[458,-217],[470,-216],[482,-214],[494,-211],[505,-207],[515,-201],[525,-193],[533,-185],[542,-176],[550,-168],[558,-159],[566,-150],[574,-141],[582,-132],[591,-124],[599,-115],[607,-106],[615,-97],[623,-88],[631,-80],[639,-71],[647,-62],[654,-52],[660,-41],[662,-30],[660,-18],[656,-7],[649,3],[642,13],[635,23],[628,32],[620,41],[613,51],[605,60],[596,68],[588,76],[579,85],[570,92],[561,100],[552,108],[542,116],[533,123],[524,131],[515,139],[508,149],[503,159],[498,171],[492,181],[483,188],[472,192],[460,196],[449,199],[437,203],[427,210],[419,219],[415,230],[411,242],[408,253],[400,262],[390,269],[378,270],[367,268],[355,264],[344,260],[333,255],[321,253],[309,254],[298,256],[286,258],[274,260],[262,262],[250,263],[238,265],[227,267],[215,269],[203,271],[191,273],[179,275],[167,277],[155,278],[144,280],[132,282],[120,284],[108,286],[96,288],[84,290],[73,292],[61,293],[49,295],[37,296],[25,297],[13,298],[1,299],[-11,300],[-23,300],[-35,298],[-45,293],[-54,284],[-59,274],[-62,262],[-61,250],[-56,239],[-51,229],[-46,218],[-41,207],[-37,195],[-34,184],[-32,172],[-30,160],[-28,148],[-26,136],[-24,125],[-21,113],[-19,101],[-19,89],[-27,81],[-39,77],[-48,70],[-49,58],[-47,46],[-43,35],[-38,24],[-31,14],[-23,5],[-12,1]],
       hills: [[0.25,0],[0.45,1.2],[0.7,-0.8],[0.9,0]] },
+    { id: 'eight', w: 7, name: 'Crossover Circuit', tag: 'Classic', theme: 'dusk', color: '#ff5a36',
+      // a figure of eight in wooded hills: the back straight crosses over the run down to the hairpin on a concrete bridge
+      env: { kind: 'forest', base: 5, outW: 20, inW: 8, asphalt: 0.5, gravel: true, barrier: 'armco', treeMul: 2, treeScale: 1.2, noise: 9,
+             stands: [[0.008, 90, 1], [0.1, 60], [0.2, 50], [0.47, 50], [0.62, 50], [0.9, 60]] },
+      corners: [[0.105, 'Turns 1 and 2'], [0.2, 'The Esses'], [0.305, 'Dunlop'], [0.367, 'Degner'], [0.412, 'Under the bridge'], [0.463, 'Hairpin'],
+                [0.491, '200R'], [0.62, 'Spoon'], [0.803, 'Over the bridge'], [0.814, '130R'], [0.895, 'Last chicane']],
+      blurb: 'Laid out like Suzuka: the Esses, Degner, the hairpin under the bridge, Spoon, then flat out through 130R.',
+      level: [150, 40],
+      pts: [[0,0],[12,0],[24,0],[36,0],[48,0],[60,0],[72,0],[84,0],[96,0],[108,0],[120,0],[132,0],[144,1],[156,1],[168,1],[180,1],[192,1],[204,5],[214,11],[222,20],[228,30],[234,40],[236,52],[231,63],[223,71],[211,75],[199,74],[187,72],[176,71],[164,70],[152,68],[140,67],[128,66],[117,70],[107,77],[99,86],[91,95],[80,99],[68,99],[57,94],[46,89],[35,84],[24,80],[12,81],[0,85],[-9,92],[-17,101],[-25,110],[-35,117],[-46,120],[-58,120],[-69,115],[-79,108],[-85,98],[-91,88],[-97,77],[-105,68],[-115,62],[-127,60],[-139,62],[-150,67],[-161,72],[-171,77],[-181,85],[-190,93],[-197,102],[-203,113],[-207,124],[-210,135],[-212,147],[-212,159],[-211,171],[-209,183],[-207,195],[-205,207],[-203,219],[-200,230],[-199,242],[-204,253],[-211,263],[-218,273],[-225,282],[-232,292],[-240,300],[-252,299],[-262,293],[-273,288],[-284,283],[-294,277],[-305,271],[-315,265],[-326,259],[-336,253],[-346,247],[-357,241],[-366,234],[-375,226],[-387,223],[-394,232],[-394,244],[-391,255],[-388,267],[-388,279],[-388,291],[-391,302],[-396,313],[-403,323],[-410,333],[-418,342],[-426,350],[-436,358],[-446,364],[-456,371],[-467,377],[-477,382],[-489,386],[-500,389],[-512,390],[-524,391],[-536,391],[-548,389],[-560,386],[-571,382],[-582,378],[-594,374],[-605,371],[-617,368],[-629,369],[-639,375],[-647,384],[-654,394],[-659,405],[-662,416],[-660,428],[-653,438],[-642,443],[-631,446],[-619,445],[-607,443],[-595,441],[-583,439],[-571,436],[-560,433],[-548,430],[-537,427],[-525,423],[-514,418],[-503,413],[-492,409],[-481,404],[-471,398],[-460,392],[-450,386],[-440,380],[-429,374],[-419,368],[-408,362],[-398,356],[-387,350],[-377,344],[-367,338],[-357,331],[-347,325],[-337,318],[-326,312],[-316,306],[-306,299],[-295,294],[-285,288],[-274,282],[-265,275],[-257,266],[-251,255],[-247,244],[-244,232],[-241,221],[-239,209],[-239,197],[-239,185],[-240,173],[-240,161],[-241,149],[-241,137],[-242,125],[-242,113],[-242,101],[-238,90],[-228,84],[-217,79],[-214,68],[-214,56],[-212,44],[-206,34],[-198,25],[-189,17],[-178,11],[-167,6],[-156,3],[-144,1],[-132,0],[-120,-1],[-108,-1],[-96,-1],[-84,-1],[-72,-1],[-60,0],[-48,0],[-36,0],[-24,0],[-12,0]],
+      // low under the bridge at 0.412, high over it at 0.803 (8 m apart)
+      hills: [[0.08,-1],[0.2,2],[0.3,6],[0.36,4],[0.412,0],[0.46,-1],[0.55,2],[0.62,5],[0.72,7.5],[0.803,8],[0.86,5],[0.93,1]] },
     // Dusk Party circuits: one per event. Time attack can use them too; Race and Online cannot
     { id: 'bowl', party: true, w: 14, name: 'Neon Bowl', tag: 'Party', theme: 'neon', color: '#ff4fa3', blurb: 'A huge oval with a raised back straight, a jump and a chicane.',
       pts: [[0,0],[120,0],[230,-10],[300,-70],[310,-150],[250,-215],[150,-230],[70,-230],[20,-262],[-40,-262],[-90,-230],[-170,-230],[-250,-215],[-310,-150],[-300,-70],[-230,-10],[-120,0]],
@@ -1932,8 +1943,84 @@ window.__apexBoot = function () {
     var bw = lateral(i, x, z) > 0 ? BWP[i] : BWN[i];
     return y * Math.max(0, 1 - out / Math.max(bw, 0.5));
   }
+  function buildBridges(G) {
+    var step = LEN / N, span = Math.round(62 / step);
+    var concrete = new THREE.MeshLambertMaterial({ color: 0x9a9aa2 }), dark = new THREE.MeshLambertMaterial({ color: 0x6c6c76 });
+    CROSS.forEach(function (c) {
+      var pos = [], ind = [], half = W + K + 2.2, th = 1.4;
+      for (var k = -span; k <= span; k++) {
+        var i = ((c.hi + k) % N + N) % N, y = PY[i] - 0.06;
+        var lx = sideX(i, half), lz = sideZ(i, half), rx2 = sideX(i, -half), rz2 = sideZ(i, -half);
+        pos.push(lx, y, lz, rx2, y, rz2, lx, y - th, lz, rx2, y - th, rz2);
+        if (k > -span) {
+          var b = (k + span) * 4, a = b - 4;
+          // underside, then the two sides
+          ind.push(a + 2, b + 2, a + 3, a + 3, b + 2, b + 3);
+          ind.push(a, b, a + 2, a + 2, b, b + 2);
+          ind.push(a + 1, a + 3, b + 1, b + 1, a + 3, b + 3);
+        }
+      }
+      var g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(ind); g.computeVertexNormals();
+      var deck = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: 0x9a9aa2, side: THREE.DoubleSide }));
+      deck.castShadow = deck.receiveShadow = true; G.add(deck);
+      // a parapet on each side, waist high
+      [half, -half].forEach(function (off) {
+        var pp = [], pi = [];
+        for (var k = -span; k <= span; k++) {
+          var i = ((c.hi + k) % N + N) % N, y = PY[i];
+          pp.push(sideX(i, off), y - 0.1, sideZ(i, off), sideX(i, off), y + 0.95, sideZ(i, off));
+          if (k > -span) { var b = (k + span) * 2, a = b - 2; pi.push(a, b, a + 1, a + 1, b, b + 1); }
+        }
+        var pg = new THREE.BufferGeometry();
+        pg.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); pg.setIndex(pi); pg.computeVertexNormals();
+        var par = new THREE.Mesh(pg, new THREE.MeshLambertMaterial({ color: 0xb6b6bc, side: THREE.DoubleSide })); par.castShadow = true; G.add(par);
+      });
+      // pillars: pairs under the deck, never on the low road or its run-off
+      for (var k = -span + 3; k <= span - 3; k += 6) {
+        var i = ((c.hi + k) % N + N) % N, top = PY[i] - 0.06 - th;
+        [half - 1.2, -(half - 1.2)].forEach(function (off) {
+          var x = sideX(i, off), z = sideZ(i, off);
+          var nl = nearLocal(x, z, c.lo);
+          if (nl && Math.sqrt(nl.d2) < W + K + 5) return;
+          var base = c.loY - 0.5, hgt = top - base; if (hgt < 1) return;
+          var p = new THREE.Mesh(new THREE.BoxGeometry(1.4, hgt, 1.4), dark);
+          p.position.set(x, base + hgt / 2, z); p.rotation.y = headingAt(i); p.castShadow = true; G.add(p);
+        });
+      }
+    });
+  }
+  // A lap that passes over itself (a figure of eight): each crossing has a low road (lo) and a bridge (hi).
+  // Height and track position are then looked up near the point the car was last at, so the two roads never swap.
+  var CROSS = [];
+  function findCrossings() {
+    CROSS = [];
+    var gapMin = Math.round(120 / (LEN / N));
+    for (var i = 0; i < N; i += 2) {
+      for (var j = i + gapMin; j < N; j += 2) {
+        if (N - (j - i) < gapMin) continue;
+        var dx = PX[i] - PX[j], dz = PZ[i] - PZ[j];
+        if (dx * dx + dz * dz > 36) continue;
+        if (CROSS.some(function (c) { return Math.hypot(c.x - PX[i], c.z - PZ[i]) < 40; })) continue;
+        // refine to the closest pair nearby
+        var bi = i, bj = j, bd = 1e9;
+        for (var a = -4; a <= 4; a++) for (var b = -4; b <= 4; b++) {
+          var ii = (i + a + N) % N, jj = (j + b + N) % N, ex = PX[ii] - PX[jj], ez = PZ[ii] - PZ[jj], d = ex * ex + ez * ez;
+          if (d < bd) { bd = d; bi = ii; bj = jj; }
+        }
+        var lo = PY[bi] <= PY[bj] ? bi : bj, hi = lo === bi ? bj : bi;
+        CROSS.push({ lo: lo, hi: hi, x: (PX[bi] + PX[bj]) / 2, z: (PZ[bi] + PZ[bj]) / 2, loY: PY[lo], hiY: PY[hi] });
+      }
+    }
+  }
+  function nearLocal(x, z, hint) {
+    var bi = -1, bd = 1e12;
+    for (var k = -70; k <= 70; k++) { var i = ((hint + k) % N + N) % N, dx = x - PX[i], dz = z - PZ[i], d = dx * dx + dz * dz; if (d < bd) { bd = d; bi = i; } }
+    return bd < 45 * 45 ? { i: bi, d2: bd } : null;
+  }
   function slopeAt(i) { return (PY[(i + 1) % N] - PY[(i - 1 + N) % N]) / (2 * LEN / N); }
-  function yAt(x, z) {
+  function yAt(x, z, hint) {
+    if (CROSS.length && hint != null && hint >= 0) { var nl = nearLocal(x, z, hint | 0); if (nl) return groundY(nl.i, Math.sqrt(nl.d2), x, z); }
     var bi = 0, bd = 1e12;
     for (var i = 0; i < N; i++) { var dx = x - PX[i], dz = z - PZ[i], d = dx * dx + dz * dz; if (d < bd) { bd = d; bi = i; } }
     return groundY(bi, Math.sqrt(bd), x, z);
@@ -2148,6 +2235,14 @@ window.__apexBoot = function () {
       var shade = isl && y < -1 ? 0.6 : 1;
       col[v * 3] = (g[0] + n1 * 0.04) * shade; col[v * 3 + 1] = (g[1] + n1 * 0.07) * shade; col[v * 3 + 2] = (g[2] + n1 * 0.04) * shade;
     }
+    CROSS.forEach(function (c) {
+      for (var v2 = 0; v2 < nx * nz; v2++) {
+        var vx = x0 + (v2 % nx) * cell, vz = z0 + Math.floor(v2 / nx) * cell, dd = Math.hypot(vx - c.x, vz - c.z);
+        if (dd > 64) continue;
+        var w2 = Math.min(1, (64 - dd) / 22), t2 = c.loY - 0.12;
+        if (h[v2] > t2) h[v2] = h[v2] * (1 - w2) + t2 * w2;
+      }
+    });
     TERR = { x0: x0, z0: z0, cell: cell, nx: nx, nz: nz, h: h, out: isl ? -3.2 : G0 };
     var pos = new Float32Array(nx * nz * 3), idx = new (nx * nz < 65536 ? Uint16Array : Uint32Array)((nx - 1) * (nz - 1) * 6), ii = 0; // 16-bit where it fits: older phones lack 32-bit indices
     for (var k2 = 0; k2 < nx * nz; k2++) { pos[k2 * 3] = x0 + (k2 % nx) * cell; pos[k2 * 3 + 1] = h[k2]; pos[k2 * 3 + 2] = z0 + Math.floor(k2 / nx) * cell; }
@@ -2589,6 +2684,7 @@ window.__apexBoot = function () {
     P0 = Math.round(15 / step); P1 = Math.round(115 / step); PB = Math.round(66 / step);
     BOX = { x: sideX(PB, BOXO), z: sideZ(PB, BOXO), h: headingAt(PB) };
     buildHeights(def, step);
+    findCrossings();
     ENV = def.env || null; TERR = null; ground.position.y = -0.15; hills.position.y = 0;
     if (ENV) buildEdges(ENV);
     hills.visible = ground.visible = !(ENV && ENV.kind === 'island');
@@ -2629,6 +2725,7 @@ window.__apexBoot = function () {
       B.quad(p, p + 1, PAD_OUT, PAD_OUT + 0.25, 0.012, cYel);
     }
     G.add(B.mesh());
+    if (CROSS.length) buildBridges(G);
     if (ENV) { buildTerrain(G, minX, maxX, minZ, maxZ); buildStands(G); buildTrackside(G); buildCity(G, (minX + maxX) / 2, (minZ + maxZ) / 2); }
     buildBrakeBoards(G, def); setupCorners(def);
 
@@ -3660,14 +3757,15 @@ window.__apexBoot = function () {
   var countT = 0, countShown = 4, camH = 0, camSnap = true, menuAngle = 0, toastT = 0;
   var wheelAng = 0, near = { i: 0, d: 0 };
 
-  function nearest(x, z) {
+  function nearest(x, z, hint) {
+    if (CROSS.length && hint != null && hint >= 0) { var nl = nearLocal(x, z, hint | 0); if (nl) { near.i = nl.i; near.d = Math.sqrt(nl.d2); return near; } }
     var bi = 0, bd = 1e12;
     for (var i = 0; i < N; i++) { var dx = x - PX[i], dz = z - PZ[i], d = dx * dx + dz * dz; if (d < bd) { bd = d; bi = i; } }
     near.i = bi; near.d = Math.sqrt(bd); return near;
   }
   function place(x, z, h, i) {
     car.x = x; car.z = z; car.h = h;
-    car.vx = car.vz = 0; car.steer = 0; car.drift = 0; car.y = yAt(x, z); car.vy = 0; car.air = false; car.pitch = 0; car.idx = i; lastIdx = i; camH = h; camSnap = true;
+    car.vx = car.vz = 0; car.steer = 0; car.drift = 0; car.y = yAt(x, z, i); car.vy = 0; car.air = false; car.pitch = 0; car.idx = i; lastIdx = i; camH = h; camSnap = true;
   }
   function placeAt(i) { place(PX[i], PZ[i], headingAt(i), i); }
   function placeOnGrid() { placeAt(N - 10); }
@@ -3679,7 +3777,7 @@ window.__apexBoot = function () {
       if (raceOn) { pProg = Math.floor(pProg / N) * N + PB; raceLast = PB; }
       return;
     }
-    var n = nearest(car.x, car.z); placeAt(n.i);
+    var n = nearest(car.x, car.z, car.idx); placeAt(n.i);
   }
 
   // ---------- race mode: three rivals that follow the circuit ----------
@@ -4126,7 +4224,7 @@ window.__apexBoot = function () {
 
       // contact with your car: push apart and share speed along the line between the two
       var dx = car.x - r.x, dz = car.z - r.z, d = Math.hypot(dx, dz);
-      if (d < 2.5 && d > 0.001) {
+      if (d < 2.5 && d > 0.001 && Math.abs(r.obj.group.position.y - car.y) < 3) {
         var nx = dx / d, nz = dz / d, ov = 2.5 - d;
         car.x += nx * ov * 0.8; car.z += nz * ov * 0.8;
         var vn = car.vx * nx + car.vz * nz, rvn = (Math.sin(r.h) * nx + Math.cos(r.h) * nz) * r.v;
@@ -5359,7 +5457,7 @@ window.__apexBoot = function () {
                 prog: slot.i - N, s: 0, lap: 0, off: 0, finish: null };
       r.tx = r.x; r.tz = r.z; r.th = r.h;
       r.obj.group.add(nameTag(p.name, look.css));
-      r.obj.group.position.set(r.x, yAt(r.x, r.z), r.z); r.obj.group.rotation.y = r.h;
+      r.obj.group.position.set(r.x, yAt(r.x, r.z, ((Math.floor(r.prog) % N) + N) % N), r.z); r.obj.group.rotation.y = r.h;
       scene.add(r.obj.group);
       rivals.push(r);
     });
@@ -5395,7 +5493,7 @@ window.__apexBoot = function () {
     rivals.forEach(function (r) {
       if (!r.remote) return;
       var dx0 = car.x - r.x, dz0 = car.z - r.z;
-      if (dx0 * dx0 + dz0 * dz0 > 36) return;
+      if (dx0 * dx0 + dz0 * dz0 > 36 || Math.abs(r.obj.group.position.y - car.y) > 3) return;
       var rs = Math.sin(r.h), rc = Math.cos(r.h), best = null;
       for (var a = -1; a <= 1; a += 2) for (var b = -1; b <= 1; b += 2) {
         var ax = car.x + sh * CT_OFF * a, az = car.z + ch * CT_OFF * a;
@@ -5426,7 +5524,7 @@ window.__apexBoot = function () {
       var v1 = Math.hypot(r.tvx, r.tvz);
       setBrakeLamps(r.obj, v1 < r.v - 4 * dt);
       r.v = v1;
-      r.obj.group.position.set(r.x, yAt(r.x, r.z), r.z); r.obj.group.rotation.y = r.h;
+      r.obj.group.position.set(r.x, yAt(r.x, r.z, ((Math.floor(r.prog) % N) + N) % N), r.z); r.obj.group.rotation.y = r.h;
       r.wheel += r.v * dt / r.obj.wheelR;
       r.obj.spins.forEach(function (w) { w.rotation.x = r.wheel; });
       r.obj.fronts.forEach(function (p) { p.rotation.y = -r.steer * 0.45; });
@@ -5916,7 +6014,7 @@ window.__apexBoot = function () {
     var s = Math.sin(car.h), c = Math.cos(car.h);
     var fx = s, fz = c, rx = -c, rz = s;
     var vf = car.vx * fx + car.vz * fz, vr = car.vx * rx + car.vz * rz;
-    var n = nearest(car.x, car.z);
+    var n = nearest(car.x, car.z, car.idx);
     var lat = lateral(n.i, car.x, car.z);
     var inPad = n.i >= P0 && n.i <= P1 && lat <= PAD_IN + 0.6 && lat >= PAD_OUT;
     // on a real-world circuit the paved run-off outside a corner costs little; gravel costs most
