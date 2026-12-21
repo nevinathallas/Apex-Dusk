@@ -1378,6 +1378,14 @@
             <button type="button" id="lobCtNext" aria-label="Contact between cars">&#9654;</button>
           </div>
         </div>
+        <div class="seg-wrap">
+          <div class="label">Safety car</div>
+          <div class="stepper">
+            <button type="button" id="lobScPrev" aria-label="Safety car">&#9664;</button>
+            <span id="lobSc">On</span>
+            <button type="button" id="lobScNext" aria-label="Safety car">&#9654;</button>
+          </div>
+        </div>
         <div class="seg-wrap" id="lobCarWrap">
           <div class="label">Your car</div>
           <div class="stepper">
@@ -4560,7 +4568,9 @@ window.__apexBoot = function () {
   function scAllowed() { return sc.pref && raceOn && !party.on && !quali.on && !net.racing && mode !== 'online'; }
   function scReset() {
     if (sc.obj) { scene.remove(sc.obj.group); disposeGroup(sc.obj.group); sc.obj = null; }
-    sc.on = false; sc.used = false; sc.ph = ''; sc.t = 0; sc.clearT = 0; sc.stopT = 0; sc.cap = Infinity; sc.pen = 0; sc.inc = null; sc.ahead = null; sc.passed = null;
+    sc.on = false; sc.used = false; sc.ph = ''; sc.t = 0; sc.clearT = 0; sc.stopT = 0; sc.cap = Infinity; sc.pen = 0; sc.inc = null; sc.ahead = null; sc.passed = null; sc.net = false;
+    net.scs = null; net.scSeen = null; net.scEnd = -99; rivals.forEach(function (r) { r.stopT = 0; });
+    var tg = document.getElementById('scTag'); if (tg) tg.textContent = 'SAFETY CAR';
     var tag = document.getElementById('scTag'); if (tag) tag.hidden = true;
   }
   function scMakeCar() {
@@ -4674,6 +4684,99 @@ window.__apexBoot = function () {
       if (sc.t - at > 5) { sc.passed[k2] = -1; sc.pen += 5; toast('+5 s penalty', 'You kept a place gained under the safety car'); }
     });
     sc.ahead = aheadNow;
+  }
+  // ----- online safety car, broadcast style: the game drives every car behind it for a lap or two, then the race goes on -----
+  // the host decides when it comes out and when it goes in; every copy of the game drives its own car behind it
+  var SCN_GAP = 20;
+  function netLeader() {
+    var best = state === 'racing' || state === 'finished' ? pProg : -1e9;
+    rivals.forEach(function (r) { if (r.remote && r.finish == null) best = Math.max(best, r.prog); });
+    return best;
+  }
+  function scAutoOn() { return net.racing && sc.on && sc.net && !finished && state === 'racing'; }
+  function netScSend() {
+    if (!net.host) return;
+    if (net.R) pushHost(); else broadcast({ t: 'sc', s: net.scs });
+  }
+  function netScApply(v) {
+    if (!Array.isArray(v) || v.length < 3 || !num(v[0], 1e6) || !num(v[1], 3) || !num(v[2], 1e7)) return;
+    if (net.scSeen && net.scSeen[0] === v[0] && net.scSeen[1] === v[1]) return;
+    net.scSeen = [v[0], v[1]];
+    var ph = v[1] | 0, step = LEN / N;
+    if (ph === 1 || ph === 2) {
+      var fresh = !sc.on;
+      sc.on = true; sc.net = true; sc.ph = ph === 2 ? 'in' : 'out'; sc.endP = v[2];
+      if (fresh) {
+        sc.p = netLeader() + 45 / step; sc.v = SCV; sc.t = 0;
+        if (!sc.obj) { sc.obj = scMakeCar(); scene.add(sc.obj.group); }
+        sc.obj.group.visible = true;
+        toast('SAFETY CAR', 'The game drives for you until the green flag');
+      } else if (ph === 2) toast('Safety car in this lap', 'Get ready for the restart');
+    } else if (ph === 3 && sc.on) {
+      sc.on = false; sc.net = false; sc.ph = 'gone'; if (sc.obj) sc.obj.group.visible = false;
+      $('scTag').hidden = true; toast('GREEN FLAG', 'Race on!');
+    }
+  }
+  function netScTick(dt) {
+    if (state !== 'racing' || quali.on) return;
+    var step = LEN / N, tag = $('scTag');
+    // host: watch for a stopped car, then run the safety car's lap
+    if (net.host && net.rules.sc) {
+      var stopped = null;
+      var bdx = car.x - BOX.x, bdz = car.z - BOX.z, nearBox = bdx * bdx + bdz * bdz < 45 * 45, spd0 = info.speed || 0;
+      var onRoad = Math.abs(lateral(car.idx, car.x, car.z)) < W + 4;
+      if (raceTime > 6 && spd0 < 2 && !pit.active && !nearBox && onRoad && pProg > 0 && !finished) sc.stopT += dt; else sc.stopT = 0;
+      if (sc.stopT > 2.5) stopped = myName || 'A car';
+      rivals.forEach(function (r) {
+        if (!r.remote) return;
+        var ex = r.x - BOX.x, ez = r.z - BOX.z;
+        if (raceTime > 6 && r.v < 2 && r.prog > 0 && r.finish == null && ex * ex + ez * ez > 45 * 45) r.stopT = (r.stopT || 0) + dt; else r.stopT = 0;
+        if (r.stopT > 2.5) stopped = r.name;
+      });
+      var lead = netLeader(), cur = net.scs;
+      if (!cur || cur[1] === 3) {
+        if (stopped && raceTime - (net.scEnd || -99) > 20 && lead < LAPS * N - N * 0.6) {
+          net.scs = [((cur && cur[0]) || 0) + 1, 1, (Math.floor(lead / N) + 2) * N];
+          logEv('online safety car out: ' + stopped); netScSend(); netScApply(net.scs);
+        }
+      } else if (cur[1] === 1 && lead >= cur[2] - N * 0.5) {
+        net.scs = [cur[0], 2, cur[2]]; netScSend(); netScApply(net.scs);
+      } else if (cur[1] === 2 && lead >= cur[2]) {
+        net.scs = [cur[0], 3, cur[2]]; net.scEnd = raceTime; netScSend(); netScApply(net.scs);
+      }
+    }
+    if (!sc.on || !sc.net) return;
+    sc.t += dt;
+    if (tag.hidden) tag.hidden = false;
+    if (tag.textContent !== 'SAFETY CAR \u00B7 AUTO') tag.textContent = 'SAFETY CAR \u00B7 AUTO';
+    // the safety car itself, ahead of the leader
+    var lead2 = netLeader(), gl = (sc.p - lead2) * step, i = Math.floor(((sc.p % N) + N) % N);
+    var want = sc.ph === 'in' ? SCV * 1.3 : gl > 70 ? SCV * 0.5 : gl < 30 ? SCV * 1.2 : SCV;
+    want = Math.min(want, Math.sqrt(9 * RAD[i]));
+    sc.v += clamp(want - sc.v, -14 * dt, 8 * dt);
+    sc.p += sc.v * dt / step;
+    if (sc.obj) {
+      poseRival({ s: ((sc.p % N) + N) % N, off: 0, obj: sc.obj });
+      var blink = Math.floor(raceTime * 4) % 2;
+      sc.obj.lamps[0].visible = !!blink; sc.obj.lamps[1].visible = !blink;
+      sc.obj.spins.forEach(function (w) { w.rotation.x += sc.v * dt / sc.obj.wheelR; });
+    }
+  }
+  // the autopilot: follow the middle of the road, keep about 20 m to the car ahead, slow for corners
+  function scAutoInput() {
+    var step = LEN / N, v = info.speed || 0, i = car.idx;
+    var la = Math.round((8 + v * 0.45) / step), t = (i + la) % N;
+    var err = angDiff(car.h, Math.atan2(PX[t] - car.x, PZ[t] - car.z));
+    var lat = lateral(i, car.x, car.z);
+    var steer = clamp(-err * 3.2 + lat * 0.04, -1, 1);
+    // the car ahead on the road, the safety car included
+    var aP = sc.p, aV = sc.v;
+    rivals.forEach(function (r) { if (r.remote && r.finish == null && r.prog > pProg + 0.01 && r.prog < aP) { aP = r.prog; aV = r.v; } });
+    var g = (aP - pProg) * step;
+    var want = g > 80 ? SCV * 1.7 : g > 40 ? SCV * 1.3 : g > SCN_GAP ? SCV + 2 : Math.max(0, aV - (SCN_GAP - g) * 0.6);
+    for (var k = 0; k * step < 120; k++) { var j = (i + k) % N, va = Math.sqrt(12 * RAD[j]) + Math.sqrt(2 * 20 * k * step); if (va < want) want = va; }
+    var up = v < want - 0.5, down = v > want + 1.5;
+    return { up: up, down: down && v > 1, gas: up ? 1 : 0, brk: down ? clamp((v - want) / 8, 0.3, 1) : 0, hand: false, steer: steer };
   }
   // an AI car spins and stops, now and then, so the safety car has a reason to come out
   function scPlan(count) {
@@ -5552,7 +5655,7 @@ window.__apexBoot = function () {
   ];
   var net = { stage: '', on: false, host: false, busy: false, racing: false, peer: null, hostConn: null, conns: [], players: [],
               id: 0, code: '', track: 0, tok: 0, timer: 0, sendT: 0,
-              rules: { f: 0, laps: frules.laps, wear: frules.wear, two: frules.two ? 1 : 0, ch: 0, rd: 0, st: [], q: 0, ph: 'r', grid: [], ct: 1 } };
+              rules: { f: 0, laps: frules.laps, wear: frules.wear, two: frules.two ? 1 : 0, ch: 0, rd: 0, st: [], q: 0, ph: 'r', grid: [], ct: 1, sc: 1 } };
   // host: add this race's points to the room's standings, which travel to everyone with the rules
   function netChampScore() {
     if (!net.on || !net.host || !net.rules.ch || !finished || net.scoredRace === net.start + ':' + raceTime.toFixed(2)) return;
@@ -5569,7 +5672,7 @@ window.__apexBoot = function () {
     var st = [];
     if (Array.isArray(r.st)) r.st.slice(0, 8).forEach(function (e) { if (Array.isArray(e) && num(e[1], 1000)) st.push([cleanName(e[0]), e[1] | 0, num(e[2], 30) ? e[2] | 0 : 0]); });
     return { f: r.f ? 1 : 0, laps: F_LAPS.indexOf(r.laps) >= 0 ? r.laps : 5, wear: F_LIFE[r.wear] ? r.wear : 'normal', two: r.two ? 1 : 0,
-             ct: r.ct === 0 ? 0 : 1, ch: r.ch ? 1 : 0, rd: num(r.rd, 99) ? r.rd | 0 : 0, st: st, q: r.q ? 1 : 0, ph: r.ph === 'q' ? 'q' : 'r',
+             ct: r.ct === 0 ? 0 : 1, sc: r.sc === 0 ? 0 : 1, ch: r.ch ? 1 : 0, rd: num(r.rd, 99) ? r.rd | 0 : 0, st: st, q: r.q ? 1 : 0, ph: r.ph === 'q' ? 'q' : 'r',
              grid: Array.isArray(r.grid) ? r.grid.slice(0, MAX_PLAYERS).filter(function (v) { return typeof v === 'number' && v >= 0 && v < MAX_PLAYERS; }) : [] };
   }
   var myName = recall('apex-dusk.name') || '';
@@ -5671,7 +5774,7 @@ window.__apexBoot = function () {
   function pushHost() {
     if (!net.R) return;
     net.R.presence({ app: 'apex', code: net.code, role: 'host', name: myName, car: sel, track: net.track,
-                     players: net.players, start: net.start, deny: net.deny, rules: net.rules });
+                     players: net.players, start: net.start, deny: net.deny, rules: net.rules, sc: net.scs || null });
   }
   function roomHost(tok, room) {
     var code = roomCode();
@@ -5761,6 +5864,7 @@ window.__apexBoot = function () {
     }
     if (net.hostGone) { clearTimeout(net.hostGone); net.hostGone = 0; }
     var hp = host.presence;
+    if (net.on && net.racing && hp.sc) netScApply(hp.sc);
     if (!net.on) {
       net.stage = 'waiting for a seat';
       if (!me) return;
@@ -6057,6 +6161,8 @@ window.__apexBoot = function () {
     } else if (m.t === 'start') {
       net.players = cleanPlayers(m.players); net.track = trackIdx(m.track); net.rules = cleanRules(m.rules);
       beginOnline();
+    } else if (m.t === 'sc') {
+      netScApply(m.s);
     } else if (m.t === 'bestsAll') {
       mergeFriends(m.list);
     } else if (m.t === 's') {
@@ -6118,6 +6224,7 @@ window.__apexBoot = function () {
     $('lobQ').textContent = R.q ? 'On' : 'Off';
     $('lobCt').textContent = R.ct ? 'On' : 'Off';
     $('lobCtPrev').disabled = $('lobCtNext').disabled = !net.host;
+    $('lobSc').textContent = R.sc ? 'On' : 'Off'; $('lobScPrev').disabled = $('lobScNext').disabled = !net.host;
     $('lobQPrev').disabled = $('lobQNext').disabled = !net.host;
     $('lobChPrev').disabled = $('lobChNext').disabled = !net.host;
     $('lobChWrap').hidden = !R.ch;
@@ -6301,6 +6408,9 @@ window.__apexBoot = function () {
   function ctToggle() { stepRule(function (R) { R.ct = R.ct ? 0 : 1; }); }
   $('lobCtPrev').addEventListener('click', ctToggle);
   $('lobCtNext').addEventListener('click', ctToggle);
+  function scRuleToggle() { stepRule(function (R) { R.sc = R.sc ? 0 : 1; }); }
+  $('lobScPrev').addEventListener('click', scRuleToggle);
+  $('lobScNext').addEventListener('click', scRuleToggle);
   function qToggle() { stepRule(function (R) { R.q = R.q ? 0 : 1; }); }
   $('lobQPrev').addEventListener('click', qToggle);
   $('lobQNext').addEventListener('click', qToggle);
@@ -6667,7 +6777,7 @@ window.__apexBoot = function () {
     var G = gearCount(d), top = gearTop(d, gear.n) * vmax, low = gear.n > 1 ? gearTop(d, gear.n - 1) * vmax : 0;
     gear.rpm = clamp(Math.abs(u) / Math.max(1, top), 0.12, 1.08);
     gear.shiftT = Math.max(0, gear.shiftT - dt); gear.cut = Math.max(0, gear.cut - dt);
-    if (assist.gears === 'auto' && gear.shiftT <= 0) {
+    if ((assist.gears === 'auto' || scAutoOn()) && gear.shiftT <= 0) {
       if (gear.rpm > 0.96 && gear.n < G && up) shiftGear(1);
       else if (gear.n > 1 && Math.abs(u) < low * 0.9) shiftGear(-1);
     }
@@ -6886,7 +6996,7 @@ window.__apexBoot = function () {
   var smokeT = 0, hudT = 0, sprayT = 0;
 
   function update(dt) {
-    var inp = (state === 'racing' && !pit.active && !paused) ? readInput() : NO_INPUT;
+    var inp = (state === 'racing' && !pit.active && !paused) ? (scAutoOn() ? scAutoInput() : readInput()) : NO_INPUT;
 
     if (state === 'countdown') {
       countT += dt;
@@ -6935,6 +7045,7 @@ window.__apexBoot = function () {
     if (party.on && state === 'racing') partyTick(dt);
     updateDrs(inp);
     scTick(dt);
+    if (net.racing) netScTick(dt);
 
     // race: rivals, your progress, position and the finish
     if (raceOn && (state === 'racing' || state === 'finished')) {
