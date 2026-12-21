@@ -413,6 +413,10 @@
     min-width: 150px; display: grid; place-items: center; padding: 0 10px; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase;
     border-left: 1px solid var(--line); border-right: 1px solid var(--line);
   }
+  .swatches { display: flex; flex-wrap: wrap; gap: 8px; }
+  .swatches button { width: 40px; height: 40px; border-radius: 6px; border: 2px solid #111; cursor: pointer; pointer-events: auto; padding: 0; font: 700 10px/1 var(--mono, monospace); color: #111; touch-action: manipulation; }
+  .swatches button[aria-pressed="true"] { outline: 3px solid var(--warn); outline-offset: 2px; }
+  .liv-num { width: 70px; text-align: center; font: 700 18px/1 var(--mono, monospace); background: transparent; color: var(--ink); border: 0; border-left: 1px solid var(--line); border-right: 1px solid var(--line); }
   .tall { min-height: 40px; padding: 0 14px; color: var(--ink); }
   .pause-btns { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
   @media (max-height: 460px) {
@@ -690,6 +694,7 @@
         <button class="menu-btn" id="m-champ" type="button" disabled>Championship<small>A run of races against the AI. Points for every finish, 25 for a win.</small></button>
         <button class="menu-btn" id="m-party" type="button" disabled>Dusk Party<small>Four wild events, ten cars, four party tracks with hills and jumps.</small></button>
         <button class="menu-btn" id="m-online" type="button" disabled>Online race<small>Up to 4 players with a room code.</small></button>
+        <button class="menu-btn minor" id="m-livery" type="button" disabled>Livery</button>
         <button class="menu-btn minor" id="m-board" type="button">Leaderboard</button>
         <button class="menu-btn minor" id="m-settings" type="button">Settings</button>
         <button class="menu-btn minor" id="m-help" type="button">How to play</button>
@@ -764,6 +769,40 @@
       <div class="run-row">
         <button class="go" id="go" type="button">Start engine</button>
         <div class="label stat-inline" id="bestWrap">Best lap<b id="statBest">--:--.---</b></div>
+      </div>
+    </section>
+
+    <section class="screen" id="scr-livery" hidden>
+      <div class="scr-head">
+        <button class="small-btn back" type="button">&larr; Back</button>
+        <div><span class="label">Your colours and race number</span><h2>Livery</h2></div>
+      </div>
+      <div class="settings settings-col">
+        <div class="seg-wrap">
+          <div class="label">Car</div>
+          <div class="stepper">
+            <button type="button" id="livCarPrev" aria-label="Previous car">&#9664;</button>
+            <span id="livCarName">Comet</span>
+            <button type="button" id="livCarNext" aria-label="Next car">&#9654;</button>
+          </div>
+        </div>
+        <div class="seg-wrap">
+          <div class="label">Main colour</div>
+          <div class="swatches" id="livMain" role="group" aria-label="Main colour"></div>
+        </div>
+        <div class="seg-wrap">
+          <div class="label">Stripe colour</div>
+          <div class="swatches" id="livAcc" role="group" aria-label="Stripe colour"></div>
+        </div>
+        <div class="seg-wrap">
+          <div class="label">Race number</div>
+          <div class="stepper">
+            <button type="button" id="livNumPrev" aria-label="Lower number">&#9664;</button>
+            <input class="liv-num" id="livNum" type="number" min="1" max="99" inputmode="numeric" aria-label="Race number">
+            <button type="button" id="livNumNext" aria-label="Higher number">&#9654;</button>
+          </div>
+        </div>
+        <div class="seg-note">Other players see your colours and number in online races. AI cars keep their own.</div>
       </div>
     </section>
 
@@ -1028,6 +1067,10 @@
             <button type="button" id="lobCarNext" aria-label="Next car">&#9654;</button>
           </div>
         </div>
+        <div class="seg-wrap">
+          <div class="label">Your livery</div>
+          <button class="small-btn tall" id="lobLivery" type="button">Change colours and number</button>
+        </div>
       </div>
       <div class="settings" id="lobF" hidden>
         <div class="seg-wrap">
@@ -1086,7 +1129,7 @@ window.__apexBoot = function () {
     document.documentElement.classList.add('is-touch');
     Array.prototype.forEach.call(document.querySelectorAll('.kb'), function (el) { el.textContent = '↺'; });
   }
-  var PLAY_BTNS = ['m-time', 'm-race', 'm-formula', 'm-champ', 'm-party', 'm-online'];
+  var PLAY_BTNS = ['m-livery', 'm-time', 'm-race', 'm-formula', 'm-champ', 'm-party', 'm-online'];
   function showError(text) {
     var el = $('errmsg'); el.textContent = text; el.hidden = false;
     logEv('START FAILED: ' + text);
@@ -1496,6 +1539,24 @@ window.__apexBoot = function () {
   ];
 
   var sel = 0, tsel = 0;
+  // the player's livery: main colour, stripe colour (empty = the car's own), race number
+  var LIV_COLS = ['e8231c', 'ff7a1a', 'ffd21f', '2fbf4a', '1fb5a8', '2a6bff', '0a1a54', '8a4dff', 'ff4fa3', 'f4f1ea', '9aa0a8', '16161b'];
+  function cleanLiv(v) {
+    var o = { c: '', a: '', n: 7 };
+    if (!v || typeof v !== 'object') return o;
+    if (typeof v.c === 'string' && /^[0-9a-f]{6}$/.test(v.c)) o.c = v.c;
+    if (typeof v.a === 'string' && /^[0-9a-f]{6}$/.test(v.a)) o.a = v.a;
+    var n = v.n | 0; if (n >= 1 && n <= 99) o.n = n;
+    return o;
+  }
+  var myLiv = cleanLiv((function () { try { return JSON.parse(recall('apex-dusk.livery') || 'null'); } catch (e) { return null; } })());
+  function livDef(def, lv) {
+    if (!lv || (!lv.c && !lv.a)) return def;
+    var d = {}; for (var k in def) d[k] = def[k];
+    if (lv.c) d.color = parseInt(lv.c, 16);
+    if (lv.a) d.accent = '#' + lv.a;
+    return d;
+  }
   CARS.forEach(function (c, i) { if (c.id === recall('apex-dusk.car')) sel = i; });
   TRACKS.forEach(function (t, i) { if (t.id === recall('apex-dusk.track')) tsel = i; });
 
@@ -3153,7 +3214,7 @@ window.__apexBoot = function () {
     // the livery: stripes, a numbered roundel on each door and on the roof, panel lines, a fuel cap
     var mid = rings[Math.round(rings.length * (B.bp + B.fw) / 2)] || rings[Math.round(rings.length / 2)];
     var V = mid.v, uDoor = (B.bp + (zf - ra) / L + 0.5) / 2, vDoor = (V[2] + V[4]) / 2, light = lum(paint) > 0.5;
-    var accent = light ? '#16161b' : '#f4f1ea', lineC = 'rgba(10,10,14,0.55)';
+    var accent = def.accent || (light ? '#16161b' : '#f4f1ea'), lineC = 'rgba(10,10,14,0.55)';
     var livTex = livery(L, mid.perim, function (x, cv, place, band, vline) {
       x.fillStyle = hexCss(paint); x.fillRect(0, 0, cv.width, cv.height);
       // shade a little darker low on the sides, as a real panel catches less sky there
@@ -3248,7 +3309,7 @@ window.__apexBoot = function () {
     group.rotation.order = 'YXZ'; group.add(body);
     var L = def.len, Wd = def.wid, h = L / 2;
     var paint = new THREE.Color(def.color), dark = new THREE.Color(0x141418), carbon = new THREE.Color(0x24242c), white = new THREE.Color(0xf1ece3),
-        helmetC = new THREE.Color(0xf2b233);
+        helmetC = new THREE.Color(def.accent || '#f2b233');
     function zu(u) { return (u - 0.5) * L; }
     function us(n, a, b) { var r = []; for (var k = 0; k <= n; k++) r.push(a + (b - a) * k / n); return r; }
     // the nose, the tub round the driver and the engine cover, as one smooth piece
@@ -3273,7 +3334,7 @@ window.__apexBoot = function () {
       return { z: zu(u), u: u, pts: [[0, y], [w * 0.95, y], [w, y + t * 0.3], [w, y + t * 0.7], [w * 0.85, y + t], [0, y + t]] };
     }), function (seg) { return seg === 0 ? CARB : PODP; }, function () { return HOLE; });
     // livery on the nose, the tub and the engine cover: a stripe down the nose, numbers on the nose and both flanks
-    var midR = tubRings[13], V = midR.v, light = lum(paint) > 0.5, accent = light ? '#16161b' : '#f4f1ea';
+    var midR = tubRings[13], V = midR.v, light = lum(paint) > 0.5, accent = def.accent || (light ? '#16161b' : '#f4f1ea');
     var livTex = livery(L * 0.85, midR.perim, function (x, cv, place, band) {
       x.fillStyle = hexCss(paint); x.fillRect(0, 0, cv.width, cv.height);
       function uu(u) { return (u - 0.12) / 0.85; }
@@ -3367,7 +3428,8 @@ window.__apexBoot = function () {
     });
     return { group: group, body: body, spins: spins, fronts: fronts, wheelR: 0.38, tail: tailMat, glows: [glow] };
   }
-  function makeCar(def, num) {
+  function makeCar(def, num, lv) {
+    if (lv) { def = livDef(def, lv); num = lv.n; }
     num = num || def.num || 7;
     if (def.open) return makeOpenCar(def, num);
     return makeRealCar(def, num);
@@ -3375,7 +3437,7 @@ window.__apexBoot = function () {
   var carObj = null;
   function rebuildCar() {
     if (carObj) { scene.remove(carObj.group); disposeGroup(carObj.group); }
-    carObj = makeCar(CARS[sel]);
+    carObj = makeCar(CARS[sel], 0, myLiv);
     scene.add(carObj.group);
   }
 
@@ -4332,7 +4394,7 @@ window.__apexBoot = function () {
   onTrackChange = function () { applyTheme(TRACKS[tsel].theme); buildTrack(TRACKS[tsel]); placeOnGrid(); };
 
   // ---------- menu screens ----------
-  var SCREENS = ['main', 'track', 'car', 'settings', 'help', 'online', 'lobby', 'board', 'champ'];
+  var SCREENS = ['main', 'track', 'car', 'settings', 'help', 'online', 'lobby', 'board', 'champ', 'livery'];
   // ---------- Formula race: no fuel; tyres wear by compound, and a pit stop fits Soft, Medium or Hard ----------
   var CMP = {
     S: { name: 'Soft', grip: 1.06, wear: 1.7, css: '#ff4a4a' },
@@ -4662,6 +4724,7 @@ window.__apexBoot = function () {
   function back() {
     if (screenNow === 'car' && champ.active) { champ.active = false; renderChamp(); show('champ'); }
     else if (screenNow === 'car') show(mode === 'party' ? 'main' : 'track');
+    else if (screenNow === 'livery') { if (livFrom === 'lobby' && net.on) showLobby(); else show('main'); }
     else if (screenNow === 'lobby') { netLeave(); show('online'); }
     else if (screenNow === 'online') { netLeave(); show('main'); }
     else show('main');
@@ -4672,6 +4735,45 @@ window.__apexBoot = function () {
   $('m-party').addEventListener('click', function () { chooseMode('party'); });
   $('m-online').addEventListener('click', function () { netMsg(''); show('online'); });
   $('m-settings').addEventListener('click', function () { show('settings'); });
+  var livFrom = 'main';
+  function liveryChanged() {
+    store('apex-dusk.livery', JSON.stringify(myLiv));
+    rebuildCar(); renderLivery();
+    if (net.on) {
+      net.players.forEach(function (p) { if (p.id === net.id) p.lv = myLiv; });
+      if (net.host) sendLobby(); else netSend({ t: 'car', car: sel, lv: myLiv });
+    }
+  }
+  function renderLivery() {
+    $('livCarName').textContent = CARS[sel].name;
+    $('livNum').value = myLiv.n;
+    [['livMain', 'c'], ['livAcc', 'a']].forEach(function (g) {
+      Array.prototype.forEach.call($(g[0]).children, function (b) { b.setAttribute('aria-pressed', b.dataset.v === myLiv[g[1]] ? 'true' : 'false'); });
+    });
+  }
+  [['livMain', 'c', 'Car colour'], ['livAcc', 'a', 'Auto']].forEach(function (g) {
+    var box = $(g[0]);
+    [''].concat(LIV_COLS).forEach(function (hex) {
+      var b = document.createElement('button'); b.type = 'button'; b.dataset.v = hex;
+      if (hex) { b.style.background = '#' + hex; b.setAttribute('aria-label', '#' + hex); }
+      else { b.textContent = g[1] === 'c' ? 'CAR' : 'AUTO'; b.style.background = '#f4f1ea'; b.setAttribute('aria-label', g[2]); }
+      b.addEventListener('click', function () { myLiv[g[1]] = hex; liveryChanged(); });
+      box.appendChild(b);
+    });
+  });
+  function stepNum(d) { myLiv.n = ((myLiv.n - 1 + d) % 99 + 99) % 99 + 1; liveryChanged(); }
+  $('livNumPrev').addEventListener('click', function () { stepNum(-1); });
+  $('livNumNext').addEventListener('click', function () { stepNum(1); });
+  $('livNum').addEventListener('change', function () { var n = parseInt(this.value, 10); if (n >= 1 && n <= 99) myLiv.n = n; liveryChanged(); });
+  function livCar(d) {
+    if (net.on) stepCar(d); else selectCar((sel + d + CARS.length) % CARS.length);
+    renderLivery();
+  }
+  $('livCarPrev').addEventListener('click', function () { livCar(-1); });
+  $('livCarNext').addEventListener('click', function () { livCar(1); });
+  function openLivery(from) { livFrom = from; renderLivery(); show('livery'); }
+  $('m-livery').addEventListener('click', function () { openLivery('main'); });
+  $('lobLivery').addEventListener('click', function () { openLivery('lobby'); });
   $('m-help').addEventListener('click', function () { show('help'); });
   $('m-board').addEventListener('click', function () { boardTrack = null; renderBoard(); show('board'); });
   $('trackNext').addEventListener('click', function () { if (mode === 'formula') startRun(); else show('car'); });
@@ -4870,7 +4972,7 @@ window.__apexBoot = function () {
       var id = p.id | 0;
       if (id < 0 || id >= MAX_PLAYERS || seen[id]) return;
       seen[id] = true;
-      out.push({ id: id, name: cleanName(p.name), car: carIdx(p.car), peer: typeof p.peer === 'string' ? p.peer.slice(0, 64) : '' });
+      out.push({ id: id, name: cleanName(p.name), car: carIdx(p.car), lv: cleanLiv(p.lv), peer: typeof p.peer === 'string' ? p.peer.slice(0, 64) : '' });
     });
     return out;
   }
@@ -4959,7 +5061,7 @@ window.__apexBoot = function () {
       if (tok !== net.tok) { R.leave(); return; }
       net.R = R; net.code = code; net.seen = {};
       net.busy = false; net.on = true; net.host = true; net.id = 0; net.start = 0; net.deny = {};
-      net.players = [{ id: 0, name: myName, car: sel, peer: '' }]; net.track = tsel;
+      net.players = [{ id: 0, name: myName, car: sel, lv: myLiv, peer: '' }]; net.track = tsel;
       logEv('online: room ' + code + ' opened in the Claude live room');
       netMsg('');
       mode = 'online';
@@ -4977,8 +5079,8 @@ window.__apexBoot = function () {
       net.players.forEach(function (o) { if (o.peer === p.peer) q = o; });
       if (q) {
         if (q.miss) { logEv('online: player ' + (q.id + 1) + ' back'); q.miss = 0; }
-        var nm = cleanName(p.presence.name), cr = carIdx(p.presence.car);
-        if (q.name !== nm || q.car !== cr) { q.name = nm; q.car = cr; changed = true; }
+        var nm = cleanName(p.presence.name), cr = carIdx(p.presence.car), lv = cleanLiv(p.presence.lv);
+        if (q.name !== nm || q.car !== cr || JSON.stringify(q.lv) !== JSON.stringify(lv)) { q.name = nm; q.car = cr; q.lv = lv; changed = true; }
         if (p.presence.s !== net.seen[p.peer]) { net.seen[p.peer] = p.presence.s; var m = stateOf(p.presence.s, q.id); if (m) onState(m); }
         return;
       }
@@ -4987,7 +5089,7 @@ window.__apexBoot = function () {
       if (net.players.length >= MAX_PLAYERS || net.racing) { net.deny[p.peer] = net.racing ? 'racing' : 'full'; changed = true; return; }
       var id = 1;
       while (net.players.some(function (o) { return o.id === id; })) id++;
-      net.players.push({ id: id, name: cleanName(p.presence.name), car: carIdx(p.presence.car), peer: p.peer });
+      net.players.push({ id: id, name: cleanName(p.presence.name), car: carIdx(p.presence.car), lv: cleanLiv(p.presence.lv), peer: p.peer });
       changed = true;
     });
     net.players.slice().forEach(function (q) {
@@ -5014,7 +5116,7 @@ window.__apexBoot = function () {
       if (tok !== net.tok) { R.leave(); return; }
       net.R = R; net.code = code; net.seen = {}; net.hostPeer = ''; net.lastHost = null;
       net.stage = 'looking for the host';
-      R.presence({ app: 'apex', code: code, role: 'guest', name: myName, car: sel });
+      R.presence({ app: 'apex', code: code, role: 'guest', name: myName, car: sel, lv: myLiv });
       net.timer = setTimeout(function () {
         if (tok !== net.tok || net.on) return;
         netFail(net.stage === 'looking for the host'
@@ -5171,7 +5273,7 @@ window.__apexBoot = function () {
       if (tok !== net.tok) return;
       clearTimeout(net.timer); net.timer = 0;
       net.busy = false; net.on = true; net.host = true; net.id = 0; net.code = code;
-      net.players = [{ id: 0, name: myName, car: sel }]; net.track = tsel;
+      net.players = [{ id: 0, name: myName, car: sel, lv: myLiv }]; net.track = tsel;
       logEv('online: room ' + code + ' opened as host');
       mode = 'online';
       showLobby();
@@ -5248,8 +5350,8 @@ window.__apexBoot = function () {
     var me = null;
     net.players.forEach(function (p) { if (p.id === c.apexId) me = p; });
     if (!me) return;
-    if (m.t === 'hi') { me.name = cleanName(m.name); me.car = carIdx(m.car); sendLobby(); }
-    else if (m.t === 'car') { me.car = carIdx(m.car); sendLobby(); }
+    if (m.t === 'hi') { me.name = cleanName(m.name); me.car = carIdx(m.car); me.lv = cleanLiv(m.lv); sendLobby(); }
+    else if (m.t === 'car') { me.car = carIdx(m.car); if (m.lv) me.lv = cleanLiv(m.lv); sendLobby(); }
     else if (m.t === 'bests' && m.e) {
       mergeFriends([m.e]);
       if (!net.bests) net.bests = {};
@@ -5289,7 +5391,7 @@ window.__apexBoot = function () {
       net.hostConn = c;
       watchLink(c, tok, true);
       var hi = false;
-      function sayHi() { if (!hi && tok === net.tok) { hi = true; try { c.send({ t: 'hi', name: myName, car: sel }); } catch (e) {} } }
+      function sayHi() { if (!hi && tok === net.tok) { hi = true; try { c.send({ t: 'hi', name: myName, car: sel, lv: myLiv }); } catch (e) {} } }
       c.on('open', sayHi);
       if (c.open) sayHi();
       c.on('data', function (m) { if (tok === net.tok) guestData(m, code); });
@@ -5352,7 +5454,7 @@ window.__apexBoot = function () {
   function netSend(msg) {
     if (net.R) {
       if (msg.t === 's') net.R.presence({ s: { x: msg.x, z: msg.z, h: msg.h, vx: msg.vx, vz: msg.vz, st: msg.st, p: msg.p, f: msg.f, q: msg.q } });
-      else if (msg.t === 'car') net.R.presence({ car: msg.car });
+      else if (msg.t === 'car') net.R.presence({ car: msg.car, lv: msg.lv || myLiv });
       return;
     }
     if (net.host) broadcast(msg);
@@ -5368,7 +5470,7 @@ window.__apexBoot = function () {
     var ol = $('lobbyList'); ol.textContent = '';
     net.players.forEach(function (p) {
       var li = document.createElement('li'), sw = document.createElement('i'), a = document.createElement('span'), b = document.createElement('span');
-      sw.style.background = SLOT_LOOK[p.id % SLOT_LOOK.length].css;
+      sw.style.background = p.lv && p.lv.c ? '#' + p.lv.c : SLOT_LOOK[p.id % SLOT_LOOK.length].css;
       a.textContent = p.name + (p.id === net.id ? ' (you)' : '') + (p.id === 0 ? ' · host' : '');
       b.textContent = net.rules.f ? 'Formula' : CARS[carIdx(p.car)].name;
       li.appendChild(sw); li.appendChild(a); li.appendChild(b); ol.appendChild(li);
@@ -5420,7 +5522,7 @@ window.__apexBoot = function () {
     if (!net.on) return;
     selectCar((sel + d + CARS.length) % CARS.length);
     net.players.forEach(function (p) { if (p.id === net.id) p.car = sel; });
-    if (net.host) sendLobby(); else { netSend({ t: 'car', car: sel }); renderLobby(); }
+    if (net.host) sendLobby(); else { netSend({ t: 'car', car: sel, lv: myLiv }); renderLobby(); }
   }
   function beginOnline() {
     if (!net.on) return;
@@ -5450,13 +5552,15 @@ window.__apexBoot = function () {
       var base = fm.on ? CARS[FORMULA_I] : CARS[carIdx(p.car)], look = SLOT_LOOK[p.id % SLOT_LOOK.length];
       var def = {}; for (var key in base) def[key] = base[key];
       def.color = look.color;
+      var lv = cleanLiv(p.lv), css = lv.c ? '#' + lv.c : look.css;
+      if (!p.lv) lv.n = RIVAL_NUMS[p.id % RIVAL_NUMS.length];
       var slot = gridSlot(netSlot(p.id));
-      var r = { remote: true, id: p.id, name: p.name, css: look.css, def: def, obj: makeCar(def, RIVAL_NUMS[p.id % RIVAL_NUMS.length]),
+      var r = { remote: true, id: p.id, name: p.name, css: css, def: def, obj: makeCar(def, 0, lv),
                 x: sideX(slot.i, slot.off), z: sideZ(slot.i, slot.off), h: headingAt(slot.i),
                 tx: 0, tz: 0, th: 0, tvx: 0, tvz: 0, age: 0, v: 0, steer: 0, wheel: 0,
                 prog: slot.i - N, s: 0, lap: 0, off: 0, finish: null };
       r.tx = r.x; r.tz = r.z; r.th = r.h;
-      r.obj.group.add(nameTag(p.name, look.css));
+      r.obj.group.add(nameTag(p.name, css));
       r.obj.group.position.set(r.x, yAt(r.x, r.z, ((Math.floor(r.prog) % N) + N) % N), r.z); r.obj.group.rotation.y = r.h;
       scene.add(r.obj.group);
       rivals.push(r);
@@ -5788,7 +5892,7 @@ window.__apexBoot = function () {
     try { best0 = JSON.parse(recall(ghostKey()) || 'null'); } catch (e) { best0 = null; }
     if (best0 && Array.isArray(best0.p) && best0.p.length >= 30 && best0.p.length % 3 === 0 && num(best0.t, 36000) &&
         best0.p.every(function (v) { return typeof v === 'number' && isFinite(v); })) ghost.best = best0;
-    ghost.obj = makeCar(CARS[sel]);
+    ghost.obj = makeCar(CARS[sel], 0, myLiv);
     ghost.obj.group.traverse(function (o) {
       if (o.isLight) { o.visible = false; return; }
       if (!o.isMesh && !o.isSprite) return;
