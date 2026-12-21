@@ -143,6 +143,13 @@
     color: #fff; background: rgba(12, 12, 18, 0.55); padding: 5px 14px; border-radius: 999px;
   }
   #corner.show { opacity: 1; }
+  .drs {
+    position: absolute; left: 50%; transform: translateX(-50%) skewX(-12deg); bottom: calc(env(safe-area-inset-bottom, 0px) + 128px);
+    font-family: var(--display); font-style: italic; font-weight: 900; font-size: 18px; letter-spacing: 0.06em;
+    padding: 2px 14px; border: 2px solid #111; background: rgba(10, 26, 84, 0.7); color: rgba(255, 255, 255, 0.85);
+  }
+  .drs.avail { background: var(--warn); color: #111; }
+  .drs.open { background: #1fbf4a; color: #fff; text-shadow: 1px 1px 0 #111; }
   #toast small { display: block; font-family: var(--mono); font-weight: 500; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--good); margin-top: 4px; }
 
   .pit-panel {
@@ -618,6 +625,7 @@
   <div class="center-msg"><div id="count">3</div></div>
   <div id="toast"></div>
   <div id="corner" aria-live="off"></div>
+  <div class="drs" id="drsTag" hidden>DRS</div>
   <div class="pit-panel" id="pitPanel" hidden>
     <h2>PIT STOP</h2>
     <div class="gauge" id="pitFuelG"><span class="label">Fuel</span><div class="gbar"><i id="pitFuelBar"></i></div><b id="pitFuelPct">0%</b></div>
@@ -924,6 +932,7 @@
       <p class="howto">Low on fuel or tires? Drive into the <b>yellow pit box</b> beside the start straight and stop. The crew refuels you and fits new tires while the clock keeps running.</p>
       <p class="howto">In <b>Race</b> and <b>Online race</b> you run three laps, and fuel and tires last twice as long.</p>
       <p class="howto"><b>Championship</b> runs three or five races in a row against the same rivals. Each finish scores 25, 18, 15, 12 and so on, and the standings stay saved between visits. Online, the host can turn on a championship in the room, and the points add up after every race.</p>
+      <p class="howto"><b>DRS</b> works in Formula races and online. On the long straights, if you cross the detection point less than a second behind another car from lap 2 on, DRS opens in the zone and gives you more top speed. Braking closes it until the next zone.</p>
       <p class="howto"><b>Formula race</b> has no fuel. Soft tyres are fastest and wear quickest, Hard last longest. Stop in the pit box and pick the next set: tap it, or press <span class="kb">1</span> <span class="kb">2</span> <span class="kb">3</span>, or LB/RB on a controller. With the two-compound rule on, race on at least two kinds of tyre or 10 s is added at the finish. The host can pick Formula in an online room too.</p>
       <p class="howto"><b>Rain:</b> in Settings, Weather, choose Changeable for a one in two chance of rain at Ardennes Ridge, or Rain for every track. A wet road has less grip, so brake earlier. The boards marked 150, 100 and 50 count down the metres to the big braking points.</p>
       <p class="howto"><b>Dusk Party</b> is four short events for points: Knockout Sprint, Elimination, Drift Challenge and Checkpoint Rush, each on its own party track. Drive through a yellow box to get one item, then use it. Each new lap brings a surprise such as fog or low grip.</p>
@@ -947,7 +956,7 @@
         <button class="small-btn back" type="button">&larr; Back</button>
         <div><span class="label">Up to 4 players</span><h2>Online race</h2></div>
       </div>
-      <p class="howto first">One player creates a room and shares its 4-letter code. The others join with that code. Cars pass through each other online. Here in Claude, everyone plays signed in to Claude, and friends need an invite to this game from its owner.</p>
+      <p class="howto first">One player creates a room and shares its 4-letter code. The others join with that code. With Contact on (the host picks), cars bump and push each other, with no damage. Here in Claude, everyone plays signed in to Claude, and friends need an invite to this game from its owner.</p>
       <label class="field"><span class="label">Your name</span>
         <input class="text-in" id="netName" type="text" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false">
       </label>
@@ -1001,6 +1010,14 @@
             <button type="button" id="lobQPrev" aria-label="Qualifying">&#9664;</button>
             <span id="lobQ">Off</span>
             <button type="button" id="lobQNext" aria-label="Qualifying">&#9654;</button>
+          </div>
+        </div>
+        <div class="seg-wrap">
+          <div class="label">Contact</div>
+          <div class="stepper">
+            <button type="button" id="lobCtPrev" aria-label="Contact between cars">&#9664;</button>
+            <span id="lobCt">On</span>
+            <button type="button" id="lobCtNext" aria-label="Contact between cars">&#9654;</button>
           </div>
         </div>
         <div class="seg-wrap" id="lobCarWrap">
@@ -4051,6 +4068,7 @@ window.__apexBoot = function () {
       var i = Math.floor(r.s) % N;
       if (r.out) return;
       var target = r.vt[i] * (party.on ? partyRivalMul(r, dt) : 1);
+      target *= rivalDrs(r);
       if (fm.on) {
         target *= Math.sqrt(CMP[r.cmp].grip * tyreGrip(r.tw / 100));
         r.tw = Math.max(0, r.tw - fPerLap(r.cmp) * r.v * dt / LEN);
@@ -4072,7 +4090,7 @@ window.__apexBoot = function () {
       var latR = r.pit ? 9 : 3.2;
       r.off += clamp(want - r.off, -latR * dt, latR * dt);
 
-      if (r.v < target) r.v = Math.min(target, r.v + r.def.accel * 0.8 * Math.max(0.15, 1 - r.v / (r.top * 1.05)) * dt);
+      if (r.v < target) r.v = Math.min(target, r.v + r.def.accel * 0.8 * Math.max(0.15, 1 - r.v / (r.top * (r.drsOk ? 1.11 : 1.05))) * dt);
       else r.v = Math.max(target, r.v - 24 * dt);
       setBrakeLamps(r.obj, target < r.v - 0.5);
       r.s += r.v * dt / step;
@@ -4426,6 +4444,77 @@ window.__apexBoot = function () {
     startRun();
   }
 
+  // ---------- DRS: on the long straights, a car within a second of the one ahead at the detection point gets more top speed ----------
+  var drs = { zones: [], on: false, ok: false, open: false, shut: false, zone: -1, mul: 1, lastIdx: -1 };
+  function inRange(i, a, b) { return a <= b ? i >= a && i <= b : i >= a || i <= b; }
+  function buildDrsZones() {
+    var step = LEN / N, runs = [], start = -1;
+    for (var k = 0; k < N * 2; k++) {
+      var straight = RAD[k % N] > 80;
+      if (straight && start < 0) start = k;
+      if ((!straight || k === N * 2 - 1) && start >= 0) { if (start < N) runs.push([start, k]); start = -1; }
+    }
+    // a straight that runs through the line shows up once from each lap: keep the longest
+    runs.sort(function (a, b) { return (b[1] - b[0]) - (a[1] - a[0]); });
+    var zones = [];
+    runs.forEach(function (r) {
+      var len = (r[1] - r[0]) * step;
+      if (len < 220 || zones.length >= 2) return;
+      var zs = (r[0] + Math.round(30 / step)) % N, ze = (r[1] - Math.round(80 / step) + N) % N, det = (r[0] - Math.round(40 / step) + N) % N;
+      if (zones.some(function (z) { return inRange(zs, z.zs, z.ze) || inRange(z.zs, zs, ze); })) return;
+      zones.push({ zs: zs, ze: ze, det: det, len: Math.round(len) });
+    });
+    drs.zones = zones;
+  }
+  // the gap in seconds to the car just ahead on the road, or a big number
+  function gapAhead(myProg, others, spd) {
+    var step = LEN / N, best = 1e9;
+    others.forEach(function (p) { var g = p - myProg; if (g > 0.01 && g < best) best = g; });
+    return best === 1e9 ? 1e9 : best * step / Math.max(10, spd);
+  }
+  function drsActive() { return (fm.on || net.racing) && raceOn && !quali.on && !party.on && state === 'racing'; }
+  function updateDrs(inp) {
+    drs.on = drsActive();
+    var tag = $('drsTag');
+    if (!drs.on || !drs.zones.length) { drs.mul = 1; drs.open = false; if (!tag.hidden) tag.hidden = true; return; }
+    var i = car.idx, lap = Math.floor(Math.max(0, pProg) / N) + 1, zone = -1;
+    drs.zones.forEach(function (z, k) {
+      if (drs.lastIdx >= 0 && inRange(z.det, drs.lastIdx, i) && drs.lastIdx !== i) {
+        // detection point: within a second of the car ahead, from the second lap on
+        var others = rivals.map(function (r) { return rivalProg(r); });
+        drs.ok = lap >= 2 && gapAhead(pProg, others, info.speed || 0) < 1.0;
+        drs.shut = false;
+        if (drs.ok) toast('DRS enabled', 'Within a second of the car ahead');
+      }
+      if (inRange(i, z.zs, z.ze)) zone = k;
+    });
+    drs.lastIdx = i;
+    if (zone < 0 && drs.zone >= 0) { drs.ok = false; drs.shut = false; } // the zone ended
+    drs.zone = zone;
+    if (inp && inp.down) drs.shut = true; // braking closes the flap until the next zone
+    drs.open = zone >= 0 && drs.ok && !drs.shut;
+    drs.mul = drs.open ? 1.07 : 1;
+    var show = drs.ok || zone >= 0;
+    if (tag.hidden === show) tag.hidden = !show;
+    var cls = 'drs' + (drs.open ? ' open' : drs.ok ? ' avail' : '');
+    if (tag.className !== cls) tag.className = cls;
+  }
+  // AI: the same rule, checked when a rival passes a detection point
+  function rivalDrs(r) {
+    if (!drsActive() || !drs.zones.length) return 1;
+    var i = Math.floor(r.s) % N, lap = r.lap + 1, mul = 1;
+    drs.zones.forEach(function (z) {
+      if (r.drsLast != null && r.drsLast !== i && inRange(z.det, r.drsLast, i)) {
+        var others = [pProg]; rivals.forEach(function (o) { if (o !== r) others.push(rivalProg(o)); });
+        r.drsOk = lap >= 2 && gapAhead(rivalProg(r), others, r.v) < 1.0;
+      }
+      if (inRange(i, z.zs, z.ze)) { if (r.drsOk) mul = 1.06; }
+      else if (r.drsOk && inRange(i, z.ze, (z.ze + 5) % N)) r.drsOk = false;
+    });
+    r.drsLast = i;
+    return mul;
+  }
+
   var MODE_NAME = { time: 'Time attack', race: 'Race', party: 'Dusk Party', formula: 'Formula race' };
   var screenNow = 'main', paused = false;
   function show(name) {
@@ -4499,6 +4588,7 @@ window.__apexBoot = function () {
     if (quali.on && net.racing) net.qt = {};
     raceOn = mode !== 'time' && !quali.on;
     buildRacingLine();
+    buildDrsZones(); drs.ok = false; drs.open = false; drs.shut = false; drs.zone = -1; drs.mul = 1; drs.lastIdx = -1;
     if (quali.on && !net.racing) { setupRace(); quali.ai = rivals.map(function (r) { return { name: r.name, t: rivalQualiTime(r) }; }); }
     if (raceOn) setupRace(); else { clearRivals(); placeOnGrid(); }
     $('again').disabled = false;
@@ -4623,7 +4713,7 @@ window.__apexBoot = function () {
   ];
   var net = { stage: '', on: false, host: false, busy: false, racing: false, peer: null, hostConn: null, conns: [], players: [],
               id: 0, code: '', track: 0, tok: 0, timer: 0, sendT: 0,
-              rules: { f: 0, laps: frules.laps, wear: frules.wear, two: frules.two ? 1 : 0, ch: 0, rd: 0, st: [], q: 0, ph: 'r', grid: [] } };
+              rules: { f: 0, laps: frules.laps, wear: frules.wear, two: frules.two ? 1 : 0, ch: 0, rd: 0, st: [], q: 0, ph: 'r', grid: [], ct: 1 } };
   // host: add this race's points to the room's standings, which travel to everyone with the rules
   function netChampScore() {
     if (!net.on || !net.host || !net.rules.ch || !finished || net.scoredRace === net.start + ':' + raceTime.toFixed(2)) return;
@@ -4640,7 +4730,7 @@ window.__apexBoot = function () {
     var st = [];
     if (Array.isArray(r.st)) r.st.slice(0, 8).forEach(function (e) { if (Array.isArray(e) && num(e[1], 1000)) st.push([cleanName(e[0]), e[1] | 0, num(e[2], 30) ? e[2] | 0 : 0]); });
     return { f: r.f ? 1 : 0, laps: F_LAPS.indexOf(r.laps) >= 0 ? r.laps : 5, wear: F_LIFE[r.wear] ? r.wear : 'normal', two: r.two ? 1 : 0,
-             ch: r.ch ? 1 : 0, rd: num(r.rd, 99) ? r.rd | 0 : 0, st: st, q: r.q ? 1 : 0, ph: r.ph === 'q' ? 'q' : 'r',
+             ct: r.ct === 0 ? 0 : 1, ch: r.ch ? 1 : 0, rd: num(r.rd, 99) ? r.rd | 0 : 0, st: st, q: r.q ? 1 : 0, ph: r.ph === 'q' ? 'q' : 'r',
              grid: Array.isArray(r.grid) ? r.grid.slice(0, MAX_PLAYERS).filter(function (v) { return typeof v === 'number' && v >= 0 && v < MAX_PLAYERS; }) : [] };
   }
   var myName = recall('apex-dusk.name') || '';
@@ -5185,6 +5275,8 @@ window.__apexBoot = function () {
     $('lobTyre').textContent = CMP[frules.start].name;
     $('lobCh').textContent = R.ch ? 'On' : 'Off';
     $('lobQ').textContent = R.q ? 'On' : 'Off';
+    $('lobCt').textContent = R.ct ? 'On' : 'Off';
+    $('lobCtPrev').disabled = $('lobCtNext').disabled = !net.host;
     $('lobQPrev').disabled = $('lobQNext').disabled = !net.host;
     $('lobChPrev').disabled = $('lobChNext').disabled = !net.host;
     $('lobChWrap').hidden = !R.ch;
@@ -5274,7 +5366,34 @@ window.__apexBoot = function () {
     if (r.finish == null && num(m.f, 36000) && m.f > 0) { r.finish = m.f; if (finished) renderResult(); }
   }
   // glide each remote car toward where its last message says it should be by now
+  // light contact online: two circles along each car, a soft push apart and a shared bump in speed, no damage
+  var CT_R = 1.05, CT_OFF = 1.15;
+  function remoteContact(dt) {
+    if (!net.rules.ct || state !== 'racing' || quali.on) return;
+    var sh = Math.sin(car.h), ch = Math.cos(car.h);
+    rivals.forEach(function (r) {
+      if (!r.remote) return;
+      var dx0 = car.x - r.x, dz0 = car.z - r.z;
+      if (dx0 * dx0 + dz0 * dz0 > 36) return;
+      var rs = Math.sin(r.h), rc = Math.cos(r.h), best = null;
+      for (var a = -1; a <= 1; a += 2) for (var b = -1; b <= 1; b += 2) {
+        var ax = car.x + sh * CT_OFF * a, az = car.z + ch * CT_OFF * a;
+        var bx = r.x + rs * CT_OFF * b, bz = r.z + rc * CT_OFF * b;
+        var dx = ax - bx, dz = az - bz, d = Math.hypot(dx, dz), ov = 2 * CT_R - d;
+        if (ov > 0 && (!best || ov > best.ov)) best = { ov: ov, nx: d > 1e-3 ? dx / d : sh, nz: d > 1e-3 ? dz / d : ch };
+      }
+      if (!best) return;
+      // half the overlap here; the other player's game moves their car the other half
+      var push = Math.min(best.ov * 0.5, 0.6);
+      car.x += best.nx * push; car.z += best.nz * push;
+      var vn = car.vx * best.nx + car.vz * best.nz, rvn = r.tvx * best.nx + r.tvz * best.nz;
+      if (vn < rvn) { var dv = (rvn - vn) * 0.55; car.vx += best.nx * dv; car.vz += best.nz * dv; }
+      var sc = Math.exp(-0.6 * dt); car.vx *= sc; car.vz *= sc;
+      car.rumble = Math.max(car.rumble || 0, 0.6);
+    });
+  }
   function updateRemotes(dt) {
+    remoteContact(dt);
     var k = 1 - Math.exp(-10 * dt);
     rivals.forEach(function (r) {
       if (!r.remote) return;
@@ -5324,6 +5443,9 @@ window.__apexBoot = function () {
   function stepIn(list, v, d) { return list[(list.indexOf(v) + d + list.length) % list.length]; }
   function chToggle() { stepRule(function (R) { R.ch = R.ch ? 0 : 1; R.rd = 0; R.st = []; }); }
   $('lobChPrev').addEventListener('click', chToggle);
+  function ctToggle() { stepRule(function (R) { R.ct = R.ct ? 0 : 1; }); }
+  $('lobCtPrev').addEventListener('click', ctToggle);
+  $('lobCtNext').addEventListener('click', ctToggle);
   function qToggle() { stepRule(function (R) { R.q = R.q ? 0 : 1; }); }
   $('lobQPrev').addEventListener('click', qToggle);
   $('lobQNext').addEventListener('click', qToggle);
@@ -5686,7 +5808,8 @@ window.__apexBoot = function () {
     if (audio && audio.shift) audio.shift();
   }
   function updateGear(dt, d, u, up) {
-    var G = gearCount(d), top = gearTop(d, gear.n) * d.maxV, low = gear.n > 1 ? gearTop(d, gear.n - 1) * d.maxV : 0;
+    var vmax = d.maxV * drs.mul;
+    var G = gearCount(d), top = gearTop(d, gear.n) * vmax, low = gear.n > 1 ? gearTop(d, gear.n - 1) * vmax : 0;
     gear.rpm = clamp(Math.abs(u) / Math.max(1, top), 0.12, 1.08);
     gear.shiftT = Math.max(0, gear.shiftT - dt); gear.cut = Math.max(0, gear.cut - dt);
     if (assist.gears === 'auto' && gear.shiftT <= 0) {
@@ -5781,7 +5904,7 @@ window.__apexBoot = function () {
     var gravel = ENV && off && GRVL[n.i] && OUTS[n.i] === (lat > 0 ? 1 : -1);
     var tire = car.tires / 100;
     var pf = partyFx();
-    var maxV = (off ? (gravel ? 17 : 26) : d.maxV) * (fm.on ? 1 : 0.9 + 0.1 * tire) * pf.maxV;
+    var maxV = (off ? (gravel ? 17 : 26) : d.maxV) * (fm.on ? 1 : 0.9 + 0.1 * tire) * pf.maxV * drs.mul;
     var air = car.air;
     var up = inp.up && car.fuel > 0 && !air;
     // Drift state, 0 to 1. The handbrake starts a slide; throttle keeps it alive while the car is still sideways.
@@ -5954,6 +6077,7 @@ window.__apexBoot = function () {
     }
 
     if (party.on && state === 'racing') partyTick(dt);
+    updateDrs(inp);
 
     // race: rivals, your progress, position and the finish
     if (raceOn && (state === 'racing' || state === 'finished')) {
