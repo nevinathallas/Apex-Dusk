@@ -244,6 +244,7 @@
   .go:hover { filter: brightness(1.08); }
   .go:disabled { opacity: 0.45; cursor: not-allowed; }
   .go:focus-visible, .small-btn:focus-visible, .card:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .pad-nav :focus { outline: 3px solid var(--ink); outline-offset: 3px; }
   .howto { margin: 18px 0 0; font-size: 13px; line-height: 1.6; color: var(--ink-dim); max-width: 54ch; }
   .howto b { color: var(--ink); font-weight: 500; }
   .controls { display: grid; grid-template-columns: auto 1fr; gap: 4px 16px; margin: 14px 0 0; font-size: 13px; color: var(--ink-dim); }
@@ -615,6 +616,7 @@
         <dt>E</dt><dd>Use your item, in Dusk Party</dd>
         <dt>M</dt><dd>Sound on or off</dd>
         <dt>Esc</dt><dd>Pause</dd>
+        <dt>Controller</dt><dd>RT gas, LT brake, stick or d-pad steers, A handbrake, Y back to track, LB/RB item, Start pause. In menus: d-pad moves, A picks, B goes back</dd>
       </dl>
       <p class="howto touch-only">Left thumb steers, in the style you pick under Settings, <b>Phone controls</b>. Right thumb: <b>GAS</b>, <b>BRAKE</b> and <b>DRIFT</b>. The &#8634; button puts you back on track.</p>
     </section>
@@ -2185,16 +2187,92 @@ window.__apexBoot = function () {
 
   function readInput() {
     var ks = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0);
+    var kUp = !!(keys.ArrowUp || keys.KeyW || touch.gas), kDown = !!(keys.ArrowDown || keys.KeyS || touch.brake);
     return {
-      up: !!(keys.ArrowUp || keys.KeyW || touch.gas),
-      down: !!(keys.ArrowDown || keys.KeyS || touch.brake),
-      hand: !!(keys.Space || touch.hand),
+      up: kUp || pad.gas > 0,
+      down: kDown || pad.brk > 0,
+      gas: kUp ? 1 : pad.gas,   // how far the pedal is down, 0 to 1: a controller's triggers press part of the way
+      brk: kDown ? 1 : pad.brk,
+      hand: !!(keys.Space || touch.hand || pad.hand),
       steer: (isTouch && ctrl === 'tilt' && tilt.ok) ? tilt.v
         : touch.stick ? touch.steer
-        : (((touch.right ? 1 : 0) - (touch.left ? 1 : 0)) || ks)
+        : (((touch.right ? 1 : 0) - (touch.left ? 1 : 0)) || ks || pad.steer)
     };
   }
-  var NO_INPUT = { up: false, down: false, hand: false, steer: 0 };
+  var NO_INPUT = { up: false, down: false, gas: 0, brk: 0, hand: false, steer: 0 };
+
+  // ---------- input: game controller (Xbox, PlayStation and other standard pads) ----------
+  // Right trigger: throttle. Left trigger: brake. Left stick or d-pad: steer. A / Cross: handbrake.
+  // Y / Triangle: back to the track. LB or RB: use item. Start / Options: pause.
+  // In the menus: d-pad or stick moves between buttons, A / Cross presses, B / Circle goes back.
+  var pad = { on: false, gas: 0, brk: 0, steer: 0, hand: false, prev: [], navT: 0, name: '' };
+  function padVal(gp, i) { var b = gp.buttons[i]; return !b ? 0 : typeof b === 'object' ? (b.value || (b.pressed ? 1 : 0)) : +b || 0; }
+  function deadzone(v, d) { var a = Math.abs(v); return a < d ? 0 : (v < 0 ? -1 : 1) * Math.pow((a - d) / (1 - d), 1.4); }
+  function padTargets() {
+    var root = !$('pause').hidden ? $('pause') : !$('result').hidden ? $('result') : state === 'menu' ? $('intro') : null;
+    if (!root) return [];
+    return Array.prototype.filter.call(root.querySelectorAll('button, .card, input, [tabindex="0"]'), function (el) {
+      if (el.disabled || el.closest('[hidden]')) return false;
+      var r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0;
+    });
+  }
+  function padMove(d) {
+    var list = padTargets(); if (!list.length) return;
+    var at = list.indexOf(document.activeElement);
+    var el = list[at < 0 ? 0 : (at + d + list.length) % list.length];
+    document.documentElement.classList.add('pad-nav');
+    try { el.focus(); if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+  }
+  function pollPad(dt) {
+    var list = null, gp = null;
+    try { list = navigator.getGamepads ? navigator.getGamepads() : null; } catch (e) { list = null; }
+    if (list) for (var i = 0; i < list.length; i++) { var g = list[i]; if (g && g.connected !== false && g.buttons && g.buttons.length >= 10) { gp = g; break; } }
+    if (!gp) {
+      if (pad.on) { pad.on = false; pad.gas = pad.brk = pad.steer = 0; pad.hand = false; pad.prev = []; logEv('controller disconnected'); }
+      return;
+    }
+    if (!pad.on) {
+      pad.on = true; pad.name = String(gp.id || 'controller').slice(0, 60);
+      logEv('controller connected: ' + pad.name);
+      if (state !== 'menu') toast('Controller connected', 'RT gas, LT brake');
+    }
+    var b = function (k) { return padVal(gp, k); };
+    var ax = gp.axes && gp.axes.length ? +gp.axes[0] || 0 : 0, ay = gp.axes && gp.axes.length > 1 ? +gp.axes[1] || 0 : 0;
+    var dL = b(14) > 0.5, dR = b(15) > 0.5;
+    pad.steer = dL || dR ? (dR ? 1 : 0) - (dL ? 1 : 0) : clamp(deadzone(ax, 0.12), -1, 1);
+    pad.gas = b(7) > 0.04 ? Math.min(1, b(7)) : 0;
+    pad.brk = b(6) > 0.04 ? Math.min(1, b(6)) : 0;
+    var now = [];
+    for (var k = 0; k < 17; k++) now[k] = b(k) > 0.5;
+    function hit(k) { return now[k] && !pad.prev[k]; }
+    var menuish = state === 'menu' || paused || !$('result').hidden;
+    pad.hand = !menuish && now[0];
+    if (menuish) {
+      // move between buttons with the d-pad, or the stick with a repeat while held
+      var dir = (now[13] || now[15] ? 1 : 0) - (now[12] || now[14] ? 1 : 0);
+      if (!dir) { var sv = Math.abs(ay) > Math.abs(ax) ? ay : ax; dir = sv > 0.6 ? 1 : sv < -0.6 ? -1 : 0; }
+      if (!dir) pad.navT = 0;
+      else if (pad.navT <= 0) { padMove(dir); pad.navT = pad.navT === 0 && !pad.held ? 0.38 : 0.16; pad.held = true; }
+      else pad.navT -= dt;
+      if (!dir) pad.held = false;
+      if (hit(0) && (!document.activeElement || document.activeElement === document.body || padTargets().indexOf(document.activeElement) < 0)) padMove(0);
+      else if (hit(0)) {
+        var el = document.activeElement;
+        if (el.tagName === 'INPUT') { /* typing stays on the keyboard */ } else el.click();
+      }
+      if (hit(1)) { if (paused) setPause(false); else if (state === 'menu' && screenNow !== 'main') back(); }
+      if (hit(9) && paused) setPause(false);
+    } else {
+      if (hit(9)) setPause(true);
+      if (hit(3)) resetAction();
+      if (hit(4) || hit(5)) useItem();
+    }
+    pad.prev = now;
+  }
+  window.addEventListener('gamepadconnected', function () { logEv('controller plugged in'); });
+  window.addEventListener('pointerdown', function () { document.documentElement.classList.remove('pad-nav'); }, true);
+  window.addEventListener('keydown', function () { document.documentElement.classList.remove('pad-nav'); }, true);
 
   // ---------- audio ----------
   var audio = null, muted = recall('apex-dusk.mute') === 'on';
@@ -3632,8 +3710,9 @@ window.__apexBoot = function () {
     if (off || Math.abs(vf) < 6) car.drift = Math.max(0, car.drift - 3 * dt);
     var dr = car.drift;
 
-    if (up) vf += d.accel * pf.accel * (1 + 0.3 * dr) * Math.max(0, 1 - Math.pow(Math.max(vf, 0) / maxV, 1.6)) * dt;
-    if (inp.down && !air) { if (vf > 0.5) vf -= 40 * dt; else vf = Math.max(vf - 13 * dt, -12); }
+    var gasAmt = inp.gas == null ? 1 : inp.gas, brkAmt = inp.brk == null ? 1 : inp.brk;
+    if (up) vf += d.accel * gasAmt * pf.accel * (1 + 0.3 * dr) * Math.max(0, 1 - Math.pow(Math.max(vf, 0) / maxV, 1.6)) * dt;
+    if (inp.down && !air) { if (vf > 0.5) vf -= 40 * brkAmt * dt; else vf = Math.max(vf - 13 * brkAmt * dt, -12); }
     if (!up && !inp.down) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 3 * dt);
     vf -= (vf * 0.05 + Math.sign(vf) * 0.0012 * vf * vf) * dt;
     if (off) vf -= vf * (gravel ? 2.2 : 1.1) * dt;
@@ -3960,6 +4039,7 @@ window.__apexBoot = function () {
     skipN = 0;
     var dt = (now - last) / 1000; last = now;
     if (!(dt > 0)) return;
+    pollPad(Math.min(dt, 0.1));
     if (state === 'racing' && dt * 1000 > rawAvg * frameEvery * 1.7) {
       hitchN++;
       if (dt <= 0.12) logEv('hitch ' + Math.round(dt * 1000) + ' ms at ' + Math.round(100 * car.idx / N) + '% of lap on ' + TRACKS[tsel].id);
@@ -3967,7 +4047,8 @@ window.__apexBoot = function () {
     shT += dt; shN++;
     if (shT >= 0.5) {
       // game logic ms + drawing ms per frame, and how many objects were drawn
-      if (showFps) $('fps').textContent = Math.round(shN / shT) + ' FPS · ' + (pfU / shN).toFixed(1) + ' + ' + (pfR / shN).toFixed(1) + ' ms · ' + renderer.info.render.calls + ' draws · screen ' + Math.round(rawN / shT) + ' Hz';
+      if (showFps && isTouch) $('fps').textContent = Math.round(shN / shT) + ' FPS'; // a phone gets the short version
+      else if (showFps) $('fps').textContent = Math.round(shN / shT) + ' FPS · ' + (pfU / shN).toFixed(1) + ' + ' + (pfR / shN).toFixed(1) + ' ms · ' + renderer.info.render.calls + ' draws · screen ' + Math.round(rawN / shT) + ' Hz';
       if (state !== 'menu' && LOG.rows.length < 2400) {
         LOG.rows.push([((now - LOG.t0) / 1000).toFixed(1), state, mode, TRACKS[tsel].id, Math.round(100 * car.idx / N), Math.round(shN / shT),
           Math.round(rawN / shT), (pfU / shN).toFixed(1), (pfR / shN).toFixed(1), renderer.info.render.calls, renderer.info.render.triangles,
