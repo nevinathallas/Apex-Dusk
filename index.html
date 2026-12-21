@@ -2914,6 +2914,7 @@ window.__apexBoot = function () {
     partyClear();
     raceOn = mode !== 'time';
     if (raceOn) setupRace(); else { clearRivals(); placeOnGrid(); }
+    ghostSetup();
     $('result').hidden = true;
     $('bestRow').hidden = raceOn; $('pos').hidden = !raceOn || (party.on && party.ev.id === 'drift');
     $('pos').querySelector('small').textContent = '/ ' + (rivals.length + 1);
@@ -2949,6 +2950,7 @@ window.__apexBoot = function () {
     $('hud').hidden = true; $('intro').hidden = false;
     pit.active = false;
     clearRivals(); raceOn = false; finished = null;
+    ghostClear();
     partyClear();
     if (party.on) { party.on = false; useTrack(party.t0); }
     $('result').hidden = true;
@@ -3667,10 +3669,70 @@ window.__apexBoot = function () {
     if (sub) { var s = document.createElement('small'); s.textContent = sub; el.appendChild(s); }
     el.classList.add('show'); toastT = 3;
   }
+  // ---------- ghost: your best lap with this car on this track, driven again beside you in time attack ----------
+  var ghost = { obj: null, mats: [], best: null, rec: [], recT: 0, alpha: 0 };
+  var GHOST_DT = 0.1;
+  function ghostKey() { return bestKey() + '.ghost'; }
+  function ghostClear() {
+    if (ghost.obj) { scene.remove(ghost.obj.group); disposeGroup(ghost.obj.group); ghost.obj = null; }
+    ghost.mats = []; ghost.best = null; ghost.rec = []; ghost.recT = 0;
+  }
+  function ghostSetup() {
+    ghostClear();
+    if (mode !== 'time' || party.on || net.racing) return;
+    var best0 = null;
+    try { best0 = JSON.parse(recall(ghostKey()) || 'null'); } catch (e) { best0 = null; }
+    if (best0 && Array.isArray(best0.p) && best0.p.length >= 30 && best0.p.length % 3 === 0 && num(best0.t, 36000) &&
+        best0.p.every(function (v) { return typeof v === 'number' && isFinite(v); })) ghost.best = best0;
+    ghost.obj = makeCar(CARS[sel]);
+    ghost.obj.group.traverse(function (o) {
+      if (o.isLight) { o.visible = false; return; }
+      if (!o.isMesh && !o.isSprite) return;
+      o.castShadow = false; o.receiveShadow = false;
+      var list = Array.isArray(o.material) ? o.material : [o.material];
+      var mine = list.map(function (m) { var c = m.clone(); c.transparent = true; c.opacity = 0.32; c.depthWrite = false; ghost.mats.push(c); return c; });
+      o.material = Array.isArray(o.material) ? mine : mine[0];
+    });
+    ghost.obj.group.visible = false;
+    scene.add(ghost.obj.group);
+    ghost.say = !!ghost.best;
+  }
+  // record this lap and move the ghost to where the best lap was at the same moment
+  function ghostUpdate() {
+    if (!ghost.obj) return;
+    var t = raceTime - lapStart;
+    if (state === 'racing') {
+      while (ghost.recT <= t && ghost.rec.length < 60000) {
+        ghost.rec.push(Math.round(car.x * 10) / 10, Math.round(car.z * 10) / 10, Math.round(car.h * 1000) / 1000);
+        ghost.recT += GHOST_DT;
+      }
+    }
+    var b = ghost.best, g = ghost.obj.group;
+    if (!b || state !== 'racing') { g.visible = false; return; }
+    if (ghost.say) { ghost.say = false; toast('Ghost car: your best lap', fmt(b.t)); }
+    var n = b.p.length / 3, f = t / GHOST_DT, i = Math.floor(f);
+    if (i >= n - 1) { g.visible = false; return; }
+    var u = f - i, o = i * 3, p = b.p;
+    var x = p[o] + (p[o + 3] - p[o]) * u, z = p[o + 1] + (p[o + 4] - p[o + 1]) * u, h = p[o + 2] + angDiff(p[o + 2], p[o + 5]) * u;
+    g.visible = true; g.position.set(x, yAt(x, z), z); g.rotation.y = h;
+    // fade it when it sits right on top of your own car, so it never hides the road
+    var a = Math.hypot(x - car.x, z - car.z) < 5 ? 0.1 : 0.32;
+    if (a !== ghost.alpha) { ghost.alpha = a; ghost.mats.forEach(function (m) { m.opacity = a; }); }
+  }
+  function ghostLap(isBest, t) {
+    if (!ghost.obj) return;
+    if ((isBest || !ghost.best) && ghost.rec.length >= 30) {
+      ghost.best = { car: CARS[sel].id, t: Math.round(t * 1000) / 1000, p: ghost.rec };
+      store(ghostKey(), JSON.stringify(ghost.best));
+    }
+    ghost.rec = []; ghost.recT = 0;
+  }
+
   function completeLap() {
     var t = raceTime - lapStart; lapStart = raceTime; laps++;
     cps = [false, false, false, false];
     var isBest = best == null || t < best;
+    ghostLap(isBest, t);
     if (isBest) {
       best = t; store(bestKey(), String(t));
       $('bestTime').textContent = fmt(best); $('statBest').textContent = fmt(best);
@@ -3810,6 +3872,7 @@ window.__apexBoot = function () {
     if (state === 'menu') { info.speed = 0; info.vf = 0; info.vr = 0; menuAngle += dt * 0.25; }
     else if (bench.on) info = benchDrive(dt);
     else info = physics(dt, inp);
+    if (ghost.obj) ghostUpdate();
 
     // pit stop
     if (state === 'racing') {
