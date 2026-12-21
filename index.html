@@ -1237,7 +1237,15 @@
             <button type="button" id="sound-off" data-v="off">Off</button>
             <button type="button" id="sound-on" data-v="on">On</button>
           </div>
-          <div class="seg-note">Engine and wind.</div>
+          <div class="seg-note">Engine, wind, kerbs and menu clicks.</div>
+        </div>
+        <div data-tab="audio" class="seg-wrap">
+          <div class="label">Music</div>
+          <div class="seg" id="musicSeg" role="group" aria-label="Music">
+            <button type="button" data-v="off">Off</button>
+            <button type="button" data-v="on">On</button>
+          </div>
+          <div class="seg-note">An original track in the menus and the lobby. It stops when the race starts.</div>
         </div>
         <div data-tab="graphics" class="seg-wrap">
           <div class="label">Problem report</div>
@@ -1247,6 +1255,14 @@
             <button class="small-btn tall" id="logTest" type="button">Run speed test</button>
           </div>
           <div class="seg-note" id="logNote">Records frame rate, graphics chip and errors while you drive. Nothing personal. The speed test drives a lap by itself for about 100 seconds, then you save the report.</div>
+        </div>
+        <div data-tab="controls" class="seg-wrap">
+          <div class="label">Vibration</div>
+          <div class="seg" id="vibSeg" role="group" aria-label="Vibration">
+            <button type="button" data-v="off">Off</button>
+            <button type="button" data-v="on">On</button>
+          </div>
+          <div class="seg-note" id="vibNote">Buzzes on the kerbs: on the controller, and on Android phones.</div>
         </div>
         <div data-tab="controls" class="seg-wrap touch-only">
           <div class="label">Phone controls</div>
@@ -1814,11 +1830,11 @@ window.__apexBoot = function () {
       // a flat, fast park circuit among old trees: gravel at the chicanes, grandstands on the straight, at the first chicane and the last bend
       env: { kind: 'forest', base: 4, outW: 20, inW: 9, asphalt: 0.45, gravel: true, barrier: 'armco', treeMul: 2.4, treeScale: 1.2, noise: 3,
              stands: [[0.008, 90, 1], [0.1, 60], [0.38, 40], [0.84, 70], [0.93, 60]] },
-      corners: [[0.112, 'Rettifilo'], [0.209, 'Curva Grande'], [0.316, 'Roggia'], [0.381, 'Lesmo 1'], [0.441, 'Lesmo 2'], [0.635, 'Ascari'], [0.842, 'Parabolica']],
+      corners: [[0.101, 'Rettifilo'], [0.21, 'Curva Grande'], [0.314, 'Roggia'], [0.379, 'Lesmo 1'], [0.441, 'Lesmo 2'], [0.51, 'Serraglio'], [0.632, 'Ascari'], [0.84, 'Parabolica']],
       blurb: 'Laid out like Monza: long straights, two tight chicanes, the Lesmos and the Parabolica.',
       level: [160, 40],
-      pts: [[0,0],[12,0],[24,0],[36,0],[48,0],[60,0],[72,0],[84,0],[96,0],[108,0],[120,0],[132,0],[144,0],[156,0],[168,0],[180,0],[192,0],[204,0],[216,0],[228,0],[241,0],[253,0],[265,1],[276,4],[283,14],[294,17],[305,13],[317,9],[328,5],[340,2],[351,0],[363,0],[376,0],[388,0],[400,-1],[412,-1],[424,-1],[436,1],[447,3],[459,6],[470,10],[481,16],[491,22],[501,30],[509,38],[518,46],[525,56],[532,66],[538,76],[543,87],[548,98],[552,109],[555,121],[558,133],[560,145],[562,156],[564,168],[566,180],[568,192],[570,204],[572,216],[574,228],[575,239],[577,251],[579,263],[581,275],[582,287],[584,299],[589,309],[601,313],[607,322],[610,334],[614,345],[619,356],[623,367],[628,378],[633,389],[638,400],[643,411],[647,422],[652,433],[656,445],[657,457],[653,468],[646,477],[636,484],[624,487],[612,489],[600,491],[589,493],[577,495],[565,497],[553,500],[541,502],[530,504],[518,504],[509,497],[502,487],[495,477],[489,466],[482,456],[476,446],[469,436],[462,426],[455,416],[449,406],[442,396],[435,386],[429,376],[422,367],[414,357],[406,348],[398,339],[389,331],[381,323],[372,314],[364,306],[355,297],[347,289],[338,281],[329,272],[320,264],[312,256],[303,248],[294,239],[286,231],[277,222],[268,214],[260,206],[251,197],[242,189],[234,181],[225,172],[216,164],[208,156],[198,148],[186,148],[175,150],[163,151],[151,149],[140,143],[131,135],[123,127],[111,123],[99,123],[87,122],[75,122],[63,122],[51,121],[39,121],[27,120],[15,120],[3,120],[-9,120],[-21,120],[-33,119],[-45,119],[-57,119],[-69,119],[-81,118],[-93,118],[-105,118],[-117,118],[-129,118],[-141,117],[-153,117],[-165,117],[-177,117],[-189,116],[-201,116],[-213,116],[-225,116],[-237,116],[-250,115],[-262,115],[-274,115],[-286,115],[-298,115],[-310,114],[-322,113],[-332,108],[-341,100],[-346,89],[-348,77],[-347,65],[-343,54],[-337,44],[-329,34],[-320,26],[-310,20],[-299,15],[-288,11],[-276,8],[-264,6],[-252,4],[-240,3],[-228,2],[-216,0],[-204,-1],[-192,-2],[-180,-3],[-168,-3],[-156,-3],[-144,-3],[-132,-3],[-120,-3],[-108,-3],[-96,-3],[-84,-2],[-72,-2],[-60,-2],[-48,-2],[-36,-1],[-24,-1],[-12,0]],
-      hills: [[0.2,0],[0.38,1.6],[0.5,0.4],[0.7,-1.2],[0.9,0]] },
+      pts: [[0,0],[55,0],[111,0],[167,0],[223,0],[279,0],[335,1],[362,-2],[368,0],[373,6],[374,21],[376,28],[381,32],[388,34],[396,31],[416,16],[444,6],[460,2],[476,0],[521,-1],[567,-1],[592,2],[618,9],[634,15],[661,31],[688,55],[703,72],[724,105],[739,143],[750,191],[759,244],[768,298],[776,353],[773,406],[776,412],[781,416],[803,417],[808,420],[812,426],[822,457],[841,502],[861,547],[880,592],[880,611],[872,629],[859,641],[844,647],[799,655],[753,663],[707,672],[697,672],[688,669],[680,659],[654,620],[628,581],[602,542],[575,502],[548,468],[508,428],[467,387],[427,350],[388,312],[348,274],[308,236],[278,201],[267,192],[255,192],[221,202],[206,201],[190,194],[164,168],[146,164],[97,162],[47,161],[-11,160],[-70,158],[-129,157],[-188,156],[-247,155],[-306,154],[-365,153],[-424,152],[-434,150],[-448,143],[-460,129],[-467,110],[-466,92],[-460,71],[-449,54],[-431,37],[-411,24],[-385,14],[-355,8],[-314,3],[-271,-1],[-228,-5],[-171,-4],[-114,-3],[-57,-2]],
+      hills: [[0.2,0],[0.38,0.5],[0.5,0.2],[0.7,-0.4],[0.9,0]] },
     { id: 'airfield', w: 7, name: 'Airfield Circuit', tag: 'Classic', theme: 'blue', color: '#7fb0e0',
       // an old airfield: open and windswept, wide paved run-off, few trees, grandstands all round
       env: { kind: 'forest', base: 3, outW: 24, inW: 10, asphalt: 0.85, gravel: true, barrier: 'armco', treeMul: 0.6, treeScale: 1, noise: 3,
@@ -2352,6 +2368,9 @@ window.__apexBoot = function () {
   function pitU(i) { return i > N / 2 ? i - N : i; }
   function inPitR(i, pad) { var u = pitU(i); return u >= P0 - (pad || 0) && u <= P1 + (pad || 0); }
   // the lane's centre line: it leaves the track edge over the entry taper and rejoins it over the exit taper
+  // the concrete wall between the track and the pit lane: halfway between the track edge and the lane, wherever there is room for it
+  function wallLat(u) { return (-(W + K) + laneLat(u) + 2.8) / 2; }
+  function wallOn(u) { return u >= P0 && u <= P1 && laneLat(u) + 2.8 < -(W + K) - 1.4; }
   function laneLat(u) {
     var a = (u - P0) / PTAP, b = (P1 - u) / PTAP, t = Math.max(0, Math.min(1, Math.min(a, b)));
     t = t * t * (3 - 2 * t);
@@ -3127,10 +3146,14 @@ window.__apexBoot = function () {
     var step = LEN / N;
     // pit lane: in after the last corner before the line, out before the first corner after it, inside the level ground
     var lv0 = (def.level || [135, 70])[0], inM = 140, outM = Math.max(80, lv0 - 12);
-    for (var bq = 8; bq * step < 160; bq++) if (RAD[(N - bq) % N] < 55) { inM = bq * step - 12; break; }
+    // the lane leaves the track only once the road is straight again, never inside the last corner
+    for (var bq = 4; bq * step < 170; bq++) if (RAD[(N - bq) % N] < 55) {
+      while (bq > 4 && RAD[(N - bq + 1) % N] < 95) bq--; // walk out to where the corner opens up
+      inM = bq * step - 20; break;
+    }
     for (var fq = 4; fq * step < lv0; fq++) if (RAD[fq] < 55) { outM = fq * step - 18; break; }
     if (def.pit) { inM = def.pit[0]; outM = def.pit[1]; }
-    inM = Math.max(95, Math.min(145, inM)); outM = Math.max(80, Math.min(lv0 - 8, outM));
+    inM = Math.max(62, Math.min(145, inM)); outM = Math.max(80, Math.min(lv0 - 8, outM));
     P0 = -Math.round(inM / step); P1 = Math.round(outM / step); PTAP = Math.round(32 / step);
     PB = Math.round(Math.min(14, (P1 - PTAP) * step - 26) / step);
     BOXI = []; for (var bi = 0; bi < 10; bi++) BOXI.push(Math.max(P0 + PTAP + 2, PB - Math.round((bi + 1) * 11 / step)));
@@ -3241,14 +3264,29 @@ window.__apexBoot = function () {
       var rf = new THREE.Mesh(new THREE.BoxGeometry(10, 0.4, gl + 0.6), roofM);
       rf.position.set(sideX(gm, go + 1.5), 4.7, sideZ(gm, go + 1.5)); rf.rotation.y = headingAt(gm); rf.castShadow = true; G.add(rf);
     }
-    // the pit wall between the track and the lane, low concrete with a red top
-    var wsN = Math.round(6 / step);
-    for (var ws = P0 + PTAP; ws < P1 - PTAP; ws += wsN) {
-      var we = Math.min(P1 - PTAP, ws + wsN), wm = wrapI((ws + we) / 2), wl2 = (we - ws) * step + 0.1;
-      var wb = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.95, wl2), wallM);
-      wb.position.set(sideX(wm, PWALL), PY[wm] + 0.47, sideZ(wm, PWALL)); wb.rotation.y = headingAt(wm); G.add(wb);
-      var wt = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.12, wl2), wallTop);
-      wt.position.set(sideX(wm, PWALL), PY[wm] + 0.98, sideZ(wm, PWALL)); wt.rotation.y = headingAt(wm); G.add(wt);
+    // the pit wall between the track and the lane: concrete with a red top and a catch fence, from the entry nose to the exit
+    var wsN = Math.max(1, Math.round(3 / step)), fenceM = new THREE.MeshLambertMaterial({ color: 0x9aa0a8, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false });
+    var wFirst = null, wLast = null;
+    for (var ws = P0; ws < P1; ws += wsN) {
+      var we = Math.min(P1, ws + wsN);
+      if (!wallOn(ws) || !wallOn(we)) continue;
+      if (wFirst == null) wFirst = ws; wLast = we;
+      var ia = wrapI(ws), ib = wrapI(we), la = wallLat(ws), lb = wallLat(we);
+      var ax = sideX(ia, la), az = sideZ(ia, la), bx = sideX(ib, lb), bz = sideZ(ib, lb), wl2 = Math.hypot(bx - ax, bz - az) + 0.08, wy = (PY[ia] + PY[ib]) / 2, wh = Math.atan2(bx - ax, bz - az);
+      var wb = new THREE.Mesh(new THREE.BoxGeometry(0.6, 1.1, wl2), wallM);
+      wb.position.set((ax + bx) / 2, wy + 0.55, (az + bz) / 2); wb.rotation.y = wh; wb.castShadow = true; G.add(wb);
+      var wt = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.14, wl2), (Math.floor((ws - P0) / wsN) % 2) ? wallTop : wallM);
+      wt.position.set((ax + bx) / 2, wy + 1.12, (az + bz) / 2); wt.rotation.y = wh; G.add(wt);
+      var fn = new THREE.Mesh(new THREE.PlaneGeometry(wl2, 1.6), fenceM);
+      fn.position.set((ax + bx) / 2, wy + 2.0, (az + bz) / 2); fn.rotation.y = wh + Math.PI / 2; G.add(fn);
+    }
+    // a crash cushion on the nose of the wall, where the lane splits from the track
+    if (wFirst != null) {
+      var ni = wrapI(wFirst), nl = wallLat(wFirst), noseC = document.createElement('canvas'); noseC.width = 64; noseC.height = 32;
+      var nc = noseC.getContext('2d'); for (var nb = 0; nb < 8; nb++) { nc.fillStyle = nb % 2 ? '#111' : '#f2c21b'; nc.beginPath(); nc.moveTo(nb * 12 - 16, 32); nc.lineTo(nb * 12, 0); nc.lineTo(nb * 12 + 6, 0); nc.lineTo(nb * 12 - 10, 32); nc.fill(); }
+      var noseT = new THREE.CanvasTexture(noseC);
+      var nose = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.2, 3.2), new THREE.MeshLambertMaterial({ map: noseT }));
+      nose.position.set(sideX(ni, nl), PY[ni] + 0.6, sideZ(ni, nl)); nose.rotation.y = headingAt(ni); nose.castShadow = true; G.add(nose);
     }
     var mid = wrapI((P0 + PTAP + P1 - PTAP) / 2);
     var sign = new THREE.Mesh(new THREE.PlaneGeometry(10, 2.5), new THREE.MeshBasicMaterial({
@@ -4112,12 +4150,29 @@ window.__apexBoot = function () {
       return r.width > 0 && r.height > 0;
     });
   }
-  function padMove(d) {
+  // move to the nearest button in the direction pushed, the way a console menu does (dx, dy: -1, 0 or 1)
+  function padMove(dx, dy) {
     var list = padTargets(); if (!list.length) return;
-    var at = list.indexOf(document.activeElement);
-    var el = list[at < 0 ? 0 : (at + d + list.length) % list.length];
+    var cur = document.activeElement, at = list.indexOf(cur), el = null;
+    if (at < 0) el = list.filter(function (x) { return x.classList.contains('primary') || x.getAttribute('aria-pressed') === 'true' || x.getAttribute('aria-selected') === 'true'; })[0] || list[0];
+    else if (dx || dy) {
+      var a = cur.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2, best = 1e9;
+      list.forEach(function (x) {
+        if (x === cur) return;
+        var r = x.getBoundingClientRect(), bx = r.left + r.width / 2, by = r.top + r.height / 2;
+        // distance along the push, and how far off to the side; edges count, so a wide button next door is close
+        var along = dx ? (dx > 0 ? r.left - a.right : a.left - r.right) : (dy > 0 ? r.top - a.bottom : a.top - r.bottom);
+        var mainD = dx ? (bx - ax) * dx : (by - ay) * dy;
+        if (mainD <= 4) return;
+        var side = dx ? Math.max(0, Math.max(r.top - a.bottom, a.top - r.bottom)) : Math.max(0, Math.max(r.left - a.right, a.left - r.right));
+        var cost = Math.max(0, along) + side * 3 + Math.abs(dx ? by - ay : bx - ax) * 0.15;
+        if (cost < best) { best = cost; el = x; }
+      });
+      if (!el) return; // already at the edge: stay put
+    } else el = cur;
     document.documentElement.classList.add('pad-nav');
-    try { el.focus(); if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest' }); } catch (e) {}
+    if (el !== cur) sfx('move');
+    try { el.focus({ preventScroll: true }); if (el.scrollIntoView) el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } catch (e) {}
   }
   function pollPad(dt) {
     var list = null, gp = null;
@@ -4145,18 +4200,26 @@ window.__apexBoot = function () {
     pad.hand = !menuish && now[0];
     if (menuish) {
       // move between buttons with the d-pad, or the stick with a repeat while held
-      var dir = (now[13] || now[15] ? 1 : 0) - (now[12] || now[14] ? 1 : 0);
-      if (!dir) { var sv = Math.abs(ay) > Math.abs(ax) ? ay : ax; dir = sv > 0.6 ? 1 : sv < -0.6 ? -1 : 0; }
-      if (!dir) pad.navT = 0;
-      else if (pad.navT <= 0) { padMove(dir); pad.navT = pad.navT === 0 && !pad.held ? 0.38 : 0.16; pad.held = true; }
-      else pad.navT -= dt;
-      if (!dir) pad.held = false;
-      if (hit(0) && (!document.activeElement || document.activeElement === document.body || padTargets().indexOf(document.activeElement) < 0)) padMove(0);
+      var ndx = (now[15] ? 1 : 0) - (now[14] ? 1 : 0), ndy = (now[13] ? 1 : 0) - (now[12] ? 1 : 0);
+      if (!ndx && !ndy) {
+        if (Math.abs(ax) > 0.55 && Math.abs(ax) >= Math.abs(ay)) ndx = ax > 0 ? 1 : -1;
+        else if (Math.abs(ay) > 0.55) ndy = ay > 0 ? 1 : -1;
+      }
+      var dkey = ndx + ',' + ndy;
+      if (!ndx && !ndy) { pad.navT = 0; pad.held = false; pad.dkey = ''; }
+      else if (dkey !== pad.dkey) { padMove(ndx, ndy); pad.navT = 0.34; pad.held = true; pad.dkey = dkey; } // a fresh push moves at once
+      else if ((pad.navT -= dt) <= 0) { padMove(ndx, ndy); pad.navT = 0.12; } // held: repeat, quicker after the first
+      // the shoulder buttons flip the Options tabs
+      if (screenNow === 'settings' && (hit(4) || hit(5)) && !paused && state === 'menu') {
+        var tb = Array.prototype.slice.call($('oTabs').children), ti = tb.findIndex(function (x) { return x.getAttribute('aria-selected') === 'true'; });
+        var nt = tb[(ti + (hit(5) ? 1 : -1) + tb.length) % tb.length]; if (nt) { nt.click(); sfx('move'); }
+      }
+      if (hit(0) && (!document.activeElement || document.activeElement === document.body || padTargets().indexOf(document.activeElement) < 0)) padMove(0, 0);
       else if (hit(0)) {
         var el = document.activeElement;
         if (el.tagName === 'INPUT') { /* typing stays on the keyboard */ } else el.click();
       }
-      if (hit(1)) { if (paused) setPause(false); else if (state === 'menu' && screenNow !== 'main') back(); }
+      if (hit(1)) { if (paused) setPause(false); else if (state === 'menu' && screenNow !== 'main') { sfx('back'); back(); } }
       if (hit(9) && paused) setPause(false);
     } else {
       if (hit(9)) setPause(true);
@@ -4170,7 +4233,7 @@ window.__apexBoot = function () {
       }
       // the controller buzzes on the kerbs, harder on a sausage kerb
       pad.buzzT = (pad.buzzT || 0) - dt;
-      if (car.rumble && state === 'racing' && pad.buzzT <= 0 && gp.vibrationActuator && gp.vibrationActuator.playEffect) {
+      if (vibOn && car.rumble && state === 'racing' && pad.buzzT <= 0 && gp.vibrationActuator && gp.vibrationActuator.playEffect) {
         pad.buzzT = 0.09;
         try { gp.vibrationActuator.playEffect('dual-rumble', { duration: 100, weakMagnitude: 0.25 * car.rumble, strongMagnitude: car.rumble > 0.5 ? 0.6 : 0 }).catch(function () {}); } catch (e) {}
       }
@@ -4181,14 +4244,186 @@ window.__apexBoot = function () {
   window.addEventListener('pointerdown', function () { document.documentElement.classList.remove('pad-nav'); }, true);
   window.addEventListener('keydown', function () { document.documentElement.classList.remove('pad-nav'); }, true);
 
+  // ---------- vibration on the kerbs ----------
+  // Android phones have navigator.vibrate. iPhones have no vibration for web pages; Safari on iOS 18 and later gives a
+  // short tick when a switch control flips, so the game flips a hidden one. Older iPhones stay still.
+  var vibOn = recall('apex-dusk.vib') !== 'off', hapT = 0, hapSw = null;
+  var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function haptic(ms) {
+    if (!vibOn) return;
+    var t = performance.now(); if (t - hapT < (IOS ? 70 : 90)) return; hapT = t;
+    try {
+      if (navigator.vibrate) { navigator.vibrate(ms); return; }
+      if (IOS) {
+        if (!hapSw) {
+          var lb = document.createElement('label'), cb = document.createElement('input');
+          cb.type = 'checkbox'; cb.setAttribute('switch', ''); lb.appendChild(cb);
+          lb.style.cssText = 'position:fixed;left:-60px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;';
+          lb.setAttribute('aria-hidden', 'true'); document.body.appendChild(lb); hapSw = lb;
+        }
+        hapSw.click();
+      }
+    } catch (e) {}
+  }
+  function kerbHaptics(dt) {
+    if (state !== 'racing' || paused || !car.rumble || bench.on) return;
+    var spdH = Math.hypot(car.vx, car.vz); if (spdH < 4) return;
+    haptic(car.rumble > 0.5 ? 35 : 18);
+  }
   // ---------- audio ----------
-  var audio = null, muted = recall('apex-dusk.mute') === 'on';
+  var audio = null, muted = recall('apex-dusk.mute') === 'on', musicOn = recall('apex-dusk.music') !== 'off';
+  // short menu sounds, made on the spot
+  function sfx(kind) {
+    if (!audio || muted || bench.on) return;
+    try {
+      var ctx = audio.ctx, t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+      o.connect(g); g.connect(audio.bus); g.gain.value = 0;
+      var f0 = 880, f1 = 880, len = 0.06, vol = 0.07, type = 'square';
+      if (kind === 'move') { f0 = 1320; f1 = 1500; len = 0.045; vol = 0.045; }
+      else if (kind === 'ok') { f0 = 660; f1 = 1320; len = 0.11; vol = 0.07; }
+      else if (kind === 'back') { f0 = 880; f1 = 440; len = 0.1; vol = 0.06; }
+      else if (kind === 'toggle') { f0 = 990; f1 = 990; len = 0.05; vol = 0.05; type = 'triangle'; }
+      else if (kind === 'whoosh') { f0 = 300; f1 = 900; len = 0.16; vol = 0.035; type = 'sawtooth'; }
+      o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0005, t + len);
+      if (kind === 'ok') { var o2 = ctx.createOscillator(); o2.type = 'square'; o2.frequency.setValueAtTime(990, t + 0.05); o2.connect(g); o2.start(t + 0.05); o2.stop(t + len + 0.02); }
+      o.start(t); o.stop(t + len + 0.02);
+    } catch (e) {}
+  }
+  // every button in the menus clicks; the touch pedals in a race don't
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest && e.target.closest('button, .card, [role="button"]');
+    if (!b || b.classList.contains('tbtn') || !audio) return;
+    var txt = (b.textContent || '').trim().toLowerCase();
+    sfx(/^(back|menu|close|cancel|leave)/.test(txt) || b.classList.contains('back') ? 'back' : b.closest('.seg') ? 'toggle' : 'ok');
+  }, true);
+  // ---------- music: an original synthwave loop for the menus and the lobby, written for this game ----------
+  var music = { on: false, step: 0, next: 0, timer: 0, g: null };
+  var MUS_BPM = 104, MUS_16 = 60 / MUS_BPM / 4;
+  // A minor: Am F C G, then Dm Am F E, two bars each
+  var MUS_CH = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62], [50, 53, 57], [57, 60, 64], [53, 57, 60], [52, 56, 59]];
+  function mHz(n) { return 440 * Math.pow(2, (n - 69) / 12); }
+  function musicNote(type, freq, t, len, vol, cut, dest) {
+    var ctx = audio.ctx, o = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+    o.type = type; o.frequency.value = freq; f.type = 'lowpass'; f.frequency.value = cut; f.Q.value = 2;
+    o.connect(f); f.connect(g); g.connect(dest || music.g);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0008, t + len);
+    o.start(t); o.stop(t + len + 0.05);
+  }
+  function musicNoise(t, len, vol, hp) {
+    var ctx = audio.ctx, s = ctx.createBufferSource(); s.buffer = audio.noise;
+    var f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp; var g = ctx.createGain();
+    s.connect(f); f.connect(g); g.connect(music.g);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + len);
+    s.start(t, Math.random() * 1.5); s.stop(t + len + 0.02);
+  }
+  function musicStep(st, t) {
+    var ctx = audio.ctx, bar = Math.floor(st / 16), pos = st % 16, ch = MUS_CH[Math.floor(bar / 2) % MUS_CH.length];
+    // drums
+    if (pos % 4 === 0) { var k = ctx.createOscillator(), kg = ctx.createGain(); k.frequency.setValueAtTime(140, t); k.frequency.exponentialRampToValueAtTime(42, t + 0.12); kg.gain.setValueAtTime(0.5, t); kg.gain.exponentialRampToValueAtTime(0.001, t + 0.28); k.connect(kg); kg.connect(music.g); k.start(t); k.stop(t + 0.3); }
+    if (pos === 4 || pos === 12) { musicNoise(t, 0.18, 0.22, 1400); musicNote('triangle', 190, t, 0.09, 0.12, 2000); }
+    if (pos % 2 === 0) musicNoise(t, pos % 4 === 2 ? 0.11 : 0.035, pos % 4 === 2 ? 0.07 : 0.045, 7000);
+    // bass: the root, driving eighths
+    if (pos % 2 === 0) musicNote('sawtooth', mHz(ch[0] - 24), t, MUS_16 * 1.8, 0.16, 420 + (pos % 4 === 0 ? 260 : 0));
+    // pads at the start of each chord
+    if (pos === 0 && bar % 2 === 0) ch.forEach(function (n, j) { [-6, 6].forEach(function (dt) {
+      var o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter(); o.type = 'sawtooth'; o.frequency.value = mHz(n); o.detune.value = dt;
+      f.type = 'lowpass'; f.frequency.value = 1300; o.connect(f); f.connect(g); g.connect(music.g);
+      var L = MUS_16 * 32; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.022, t + 0.6); g.gain.setValueAtTime(0.022, t + L - 0.4); g.gain.linearRampToValueAtTime(0, t + L);
+      o.start(t); o.stop(t + L + 0.05); }); });
+    // the arpeggio, up an octave, into the echo
+    var arp = [0, 1, 2, 1, 2, 0, 1, 2][pos % 8], an = ch[arp] + 12 + (pos >= 8 && bar % 4 === 3 ? 12 : 0);
+    musicNote('square', mHz(an), t, MUS_16 * 0.9, 0.05, 2600, music.echo);
+    // a lead hook every other pair of bars
+    if (bar % 4 >= 2 && [0, 3, 6, 10, 12].indexOf(pos) >= 0) musicNote('sawtooth', mHz(ch[[2, 1, 0, 1, 2][[0, 3, 6, 10, 12].indexOf(pos)]] + 12), t, MUS_16 * 2.6, 0.04, 3200, music.echo);
+  }
+  function musicTick() {
+    if (!audio || !music.on) return;
+    var ctx = audio.ctx;
+    if (music.next < ctx.currentTime) music.next = ctx.currentTime + 0.05;
+    while (music.next < ctx.currentTime + 0.25) { musicStep(music.step, music.next); music.step++; music.next += MUS_16; }
+  }
+  function musicWanted() { return !!audio && musicOn && !muted && state === 'menu' && !bench.on; }
+  function musicUpdate() {
+    var want = musicWanted();
+    if (want === music.on) return;
+    if (!music.g) {
+      var ctx = audio.ctx;
+      music.g = ctx.createGain(); music.g.gain.value = 0; music.g.connect(audio.bus);
+      // a dotted-eighth echo for the arpeggio and the lead
+      music.echo = ctx.createGain(); var dl = ctx.createDelay(1), fb = ctx.createGain(), wet = ctx.createGain();
+      dl.delayTime.value = MUS_16 * 3; fb.gain.value = 0.32; wet.gain.value = 0.5;
+      music.echo.connect(music.g); music.echo.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet); wet.connect(music.g);
+    }
+    var t = audio.ctx.currentTime;
+    music.on = want;
+    music.g.gain.cancelScheduledValues(t); music.g.gain.setTargetAtTime(want ? 0.5 : 0, t, want ? 0.6 : 0.25);
+    if (want && !music.timer) { music.next = t + 0.08; music.timer = setInterval(musicTick, 50); }
+    if (!want && music.timer) { var tm = music.timer; setTimeout(function () { if (!music.on) { clearInterval(tm); if (music.timer === tm) music.timer = 0; } }, 1500); }
+  }
+  setInterval(function () { if (audio) musicUpdate(); }, 300);
+  // the browser only lets sound start after a touch, click or key, so the menus wake the audio on the first one
+  function wakeAudio() {
+    if (!audio) initAudio();
+    if (audio && audio.ctx.state === 'suspended') { try { audio.ctx.resume(); } catch (e) {} }
+    if (audio) musicUpdate();
+  }
+  ['pointerdown', 'keydown', 'touchend'].forEach(function (n) { window.addEventListener(n, wakeAudio, true); });
   // ---------- engine sound: a V8 made from scratch (no recordings), screaming to 18,500 rpm on the single-seater ----------
   // a V8 fires four times per turn of the crank, so the note is rpm / 60 * 4: about 270 Hz at idle and 1,230 Hz at the limiter
   function v8Wave(ctx, n, tilt, evenK) {
     var re = new Float32Array(n + 1), im = new Float32Array(n + 1);
     for (var k = 1; k <= n; k++) im[k] = Math.pow(k, -tilt) * (k % 2 ? 1 : evenK) * (k === 3 || k === 5 ? 1.25 : 1);
     return ctx.createPeriodicWave(re, im);
+  }
+
+  // the engine itself, sample by sample: eight cylinders fire in turn, each firing a pulse of exhaust gas that rings the
+  // pipes (fixed resonances, so the tone changes as the revs sweep through them), with a crack of noise on every pulse
+  var V8_WORKLET = [
+    'var RES = { f: [[180, 1.2, 0.55], [620, 2.2, 1], [1450, 2.6, 0.8], [3100, 3.2, 0.38]], r: [[105, 1.1, 1], [300, 1.8, 0.95], [780, 2.4, 0.55], [1900, 3, 0.22]] };',
+    'var BANK = { f: [0.05, -0.03, 0.04, -0.05, 0.03, -0.04, 0.05, -0.02], r: [0.2, -0.12, 0.14, -0.18, 0.16, -0.08, 0.18, -0.14] };',
+    'class ApexV8 extends AudioWorkletProcessor {',
+    '  static get parameterDescriptors() { return [{ name: "rpm", defaultValue: 4000, minValue: 300, maxValue: 22000 }, { name: "thr", defaultValue: 0, minValue: 0, maxValue: 1 }, { name: "open", defaultValue: 1, minValue: 0, maxValue: 1 }]; }',
+    '  constructor() { super(); this.ph = 0; this.cyl = 0; this.t = 1e9; this.w = 40; this.amp = 0; this.prev = 0; this.seed = 12345; this.kind = ""; this.bq = []; this.dc1 = 0; this.dc2 = 0; this.click = 0; }',
+    '  rnd() { this.seed = (this.seed * 1103515245 + 12345) & 0x7fffffff; return this.seed / 0x7fffffff; }',
+    '  setup(kind) {',
+    '    this.kind = kind; this.bq = [];',
+    '    for (var k = 0; k < 4; k++) { var r = RES[kind][k], w0 = 2 * Math.PI * r[0] / sampleRate, al = Math.sin(w0) / (2 * r[1]), a0 = 1 + al;',
+    '      this.bq.push({ b0: al / a0 * r[2], b2: -al / a0 * r[2], a1: -2 * Math.cos(w0) / a0, a2: (1 - al) / a0, x1: 0, x2: 0, y1: 0, y2: 0 }); }',
+    '  }',
+    '  process(ins, outs, P) {',
+    '    var out = outs[0][0]; if (!out) return true;',
+    '    var open = P.open[0] > 0.5, kind = open ? "f" : "r"; if (kind !== this.kind) this.setup(kind);',
+    '    var bank = BANK[kind], thr = P.thr[0];',
+    '    for (var i = 0; i < out.length; i++) {',
+    '      var rpm = P.rpm.length > 1 ? P.rpm[i] : P.rpm[0], fF = rpm / 15;',
+    '      this.ph += fF / sampleRate;',
+    '      if (this.ph >= 1) {',
+    '        this.ph -= 1; this.cyl = (this.cyl + 1) & 7; this.t = 0;',
+    '        this.w = Math.max(5, (open ? 0.32 : 0.5) * sampleRate / fF);',
+    '        var a = (0.35 + 0.65 * thr) * (1 + bank[this.cyl]) * (1 + (this.rnd() - 0.5) * (open ? 0.025 : 0.1));',
+    '        if (thr < 0.1 && rpm > (open ? 9000 : 3500)) { var q = this.rnd(); if (q < 0.06) a *= 2.4; else if (q < 0.3) a *= 0.3; }',
+    '        this.amp = a; this.click = Math.floor(sampleRate * 0.0007);',
+    '      }',
+    '      var p = 0; if (this.t < this.w) { p = this.amp * 0.5 * (1 - Math.cos(2 * Math.PI * this.t / this.w)); } this.t++;',
+    '      var e = p - 0.55 * this.prev; this.prev = p;',
+    '      var nz = (this.rnd() * 2 - 1);',
+    '      var x = e + nz * p * (0.04 + 0.08 * thr) + (this.click > 0 ? nz * this.amp * (open ? 0.12 : 0.06) : 0); if (this.click > 0) this.click--;',
+    '      var y = 0.4 * x;',
+    '      for (var k = 0; k < 4; k++) { var b = this.bq[k], v = b.b0 * x + b.b2 * b.x2 - b.a1 * b.y1 - b.a2 * b.y2; b.x2 = b.x1; b.x1 = x; b.y2 = b.y1; b.y1 = v; y += v; }',
+    '      var d = y - this.dc1 + 0.995 * this.dc2; this.dc1 = y; this.dc2 = d;',
+    '      out[i] = Math.tanh(1.7 * d) * 0.6;',
+    '    }',
+    '    return true;',
+    '  }',
+    '}',
+    'registerProcessor("apex-v8", ApexV8);'
+  ].join('\n');
+  var v8Mods = typeof WeakMap === 'function' ? new WeakMap() : null;
+  function v8Module(ctx) {
+    if (!ctx.audioWorklet || !window.Blob || !window.URL || !v8Mods) return Promise.reject(new Error('no worklet'));
+    if (!v8Mods.has(ctx)) v8Mods.set(ctx, ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([V8_WORKLET], { type: 'application/javascript' }))));
+    return v8Mods.get(ctx);
   }
   function buildV8(ctx, dest) {
     var out = ctx.createGain(); out.gain.value = 0;
@@ -4222,11 +4457,26 @@ window.__apexBoot = function () {
     var popG = ctx.createGain(); popG.gain.value = 0; pop.connect(popG); popG.connect(dest);
     a.start(); b.start(); c.start(); m.start(); ns.start();
     function set(p, v, t, k) { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, k); }
+    var wk = null;
     var eng = {
+      ready: v8Module(ctx).then(function () {
+        wk = new AudioWorkletNode(ctx, 'apex-v8', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1] });
+        sum.disconnect(); wk.connect(ws);
+        try { a.stop(); b.stop(); c.stop(); m.stop(); ns.stop(); } catch (e) {}
+        pk.gain.value = 0; eng.worklet = true;
+      }).catch(function () { eng.worklet = false; }),
       out: out,
       // rpm in revolutions per minute, thr 0..1, on: engine heard at all, open: single-seater (brighter, higher)
       set: function (rpm, thr, vol, open, t) {
         var f = rpm / 15, n = clamp((rpm - (open ? 4000 : 900)) / (open ? 14500 : 7600), 0, 1), k = 0.025;
+        if (wk) {
+          var WP = wk.parameters;
+          set(WP.get('rpm'), rpm, t, 0.02); set(WP.get('thr'), thr, t, 0.03); WP.get('open').value = open ? 1 : 0;
+          set(lp.frequency, (open ? 5200 : 2600) + thr * (open ? 6000 : 3000), t, 0.04);
+          set(pk.gain, 0, t, 0.1);
+          if (t >= (eng.cutT || 0)) set(out.gain, vol * 1.25 * (0.6 + 0.4 * thr), t, 0.04);
+          return;
+        }
         set(a.frequency, f, t, k); set(b.frequency, f, t, k); set(c.frequency, f / 2, t, k); set(m.frequency, f, t, k);
         set(nbp.frequency, Math.min(9000, f * 3.2), t, k);
         set(gc.gain, (open ? 0.28 : 0.42) * (1 - 0.75 * n), t, 0.05);
@@ -4254,6 +4504,9 @@ window.__apexBoot = function () {
       var ctx = new AC();
       var master = ctx.createDynamicsCompressor(); master.threshold.value = -14; master.ratio.value = 3; master.connect(ctx.destination);
       var eng = buildV8(ctx, master);
+      // the nearest rival gets an engine too, quieter with distance and bent in pitch as it passes (the Doppler effect)
+      var rpan = ctx.createStereoPanner ? ctx.createStereoPanner() : null; if (rpan) rpan.connect(master);
+      var eng2 = buildV8(ctx, rpan || master);
       // wind: looped noise through a band-pass, louder and brighter with speed
       var nb = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), nd = nb.getChannelData(0);
       for (var ni = 0; ni < nd.length; ni++) nd[ni] = Math.random() * 2 - 1;
@@ -4261,7 +4514,14 @@ window.__apexBoot = function () {
       var wf = ctx.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 400; wf.Q.value = 0.6;
       var wg = ctx.createGain(); wg.gain.value = 0;
       ns.connect(wf); wf.connect(wg); wg.connect(master); ns.start();
-      audio = { ctx: ctx, eng: eng, wf: wf, wg: wg, rpm: 0, g: 1, lift: 0, nextPop: 0, thr: 0 };
+      var bus = ctx.createGain(); bus.gain.value = 1; bus.connect(master);
+      // kerb rumble: low noise chopped at the rate the stripes pass under the wheels
+      var kf = ctx.createBiquadFilter(); kf.type = 'lowpass'; kf.frequency.value = 220;
+      var kam = ctx.createGain(); kam.gain.value = 0; var ko = ctx.createOscillator(); ko.type = 'square'; ko.frequency.value = 20;
+      var kd = ctx.createGain(); kd.gain.value = 0.5; ko.connect(kd); kd.connect(kam.gain);
+      var kg = ctx.createGain(); kg.gain.value = 0;
+      var ks = ctx.createBufferSource(); ks.buffer = nb; ks.loop = true; ks.connect(kf); kf.connect(kam); kam.connect(kg); kg.connect(master); ks.start(); ko.start();
+      audio = { ctx: ctx, eng: eng, eng2: eng2, rpan: rpan, r2: 0, wf: wf, wg: wg, rpm: 0, g: 1, lift: 0, nextPop: 0, thr: 0, bus: bus, noise: nb, ko: ko, kam: kam, kg: kg };
       audio.shift = function () { if (!muted && state === 'racing') eng.cut(ctx.currentTime); };
     } catch (e) { audio = null; }
   }
@@ -4296,6 +4556,25 @@ window.__apexBoot = function () {
     if (on && !thr && audio.lift < 0.9 && audio.rpm > idle + (red - idle) * 0.45 && v > 12 && t >= audio.nextPop) {
       audio.eng.pop(t + 0.005, 0.1 * (1 - audio.lift / 0.9)); audio.nextPop = t + 0.04 + Math.random() * 0.14;
     }
+    // the nearest rival
+    var near = null, nd = 1e9;
+    if (on && state === 'racing' && raceOn) rivals.forEach(function (r) { if (r.remote && !r.obj) return; var dd = Math.hypot(r.x - car.x, r.z - car.z); if (dd < nd) { nd = dd; near = r; } });
+    if (near && nd < 120) {
+      var rv = near.v || 0, rop = !!(near.def && near.def.open), rI = rop ? 4000 : 900, rR = rop ? 18500 : 8200;
+      var rTop = Math.max(20, (near.def && near.def.maxV) || 60), G2 = rop ? 8 : 6, gq = Math.min(G2, Math.max(1, Math.ceil(G2 * Math.pow(rv / rTop, 1 / 0.78) + 0.0001)));
+      var rr = clamp(rv / (Math.pow(gq / G2, 0.78) * 1.04 * rTop), 0.3, 1.02), rwant = rI + (rR - rI) * rr;
+      audio.r2 += (rwant - audio.r2) * Math.min(1, dt * 8);
+      // Doppler: closing speed along the line between the cars
+      var dx2 = near.x - car.x, dz2 = near.z - car.z, inv = 1 / Math.max(1, nd);
+      var rvx = Math.sin(near.h) * rv, rvz = Math.cos(near.h) * rv, close = -((rvx - car.vx) * dx2 + (rvz - car.vz) * dz2) * inv;
+      var dop = clamp(343 / (343 - clamp(close, -60, 60)), 0.8, 1.25);
+      var vol2 = 0.09 / (1 + nd * nd / 260);
+      audio.eng2.set(audio.r2 * dop, 0.9, vol2, rop, t);
+      if (audio.rpan) { var side = (dx2 * Math.cos(camH) - dz2 * Math.sin(camH)) * inv; aim(audio.rpan.pan, clamp(-side, -0.8, 0.8), t, 0.05); }
+    } else audio.eng2.set(audio.r2 || 4000, 0, 0, true, t);
+    var kr = on && state === 'racing' && car.rumble && v > 3 ? car.rumble : 0;
+    aim(audio.ko.frequency, Math.max(6, v / 3.8), t, 0.03); aim(audio.kam.gain, 0.5, t, 0.05);
+    aim(audio.kg.gain, kr * (0.18 + Math.min(0.2, v / 300)), t, 0.03);
     var ws = Math.min(1, v / 60);
     aim(audio.wf.frequency, 350 + ws * 900, t, 0.1);
     aim(audio.wg.gain, !muted && state === 'racing' ? ws * ws * 0.06 : 0, t, 0.12);
@@ -4303,7 +4582,7 @@ window.__apexBoot = function () {
   function quietAudio() {
     if (!audio) return;
     var t = audio.ctx.currentTime;
-    aim(audio.eng.out.gain, 0, t, 0.05); aim(audio.wg.gain, 0, t, 0.05);
+    aim(audio.eng.out.gain, 0, t, 0.05); aim(audio.eng2.out.gain, 0, t, 0.05); aim(audio.wg.gain, 0, t, 0.05);
   }
   function setMute(v) {
     muted = v; store('apex-dusk.mute', v ? 'on' : 'off');
@@ -4313,6 +4592,11 @@ window.__apexBoot = function () {
   }
   function toggleMute() { setMute(!muted); }
   wireSeg('soundSeg', function (v) { setMute(v === 'off'); });
+  function paintAudioRows() { paintSeg('musicSeg', musicOn ? 'on' : 'off'); paintSeg('vibSeg', vibOn ? 'on' : 'off'); }
+  wireSeg('musicSeg', function (v) { musicOn = v === 'on'; store('apex-dusk.music', v); paintAudioRows(); if (audio) musicUpdate(); });
+  wireSeg('vibSeg', function (v) { vibOn = v === 'on'; store('apex-dusk.vib', v); paintAudioRows(); if (vibOn) haptic(30); });
+  paintAudioRows();
+  if (IOS) $('vibNote').textContent = 'Buzzes on the kerbs. On iPhone this is a light tick and needs iOS 18 or later; a controller buzzes fully.';
   setMute(muted);
   $('mute').addEventListener('click', toggleMute);
   $('gfx').addEventListener('click', function () {
@@ -5059,9 +5343,14 @@ window.__apexBoot = function () {
       // move over for a car close ahead, and do not drive into the back of it
       function look(prog, lat, spd) {
         var gap = (((prog - myP) * step) % LEN + LEN) % LEN;
-        if (gap > 16 || Math.abs(lat - r.off) > 2.6) return;
-        want = lat > 0 ? lat - 4.2 : lat + 4.2;
-        if (gap < 7 && Math.abs(lat - r.off) < 2.2 && spd < target) target = Math.max(spd, 3);
+        // look further ahead for a slow or stopped car: far enough to brake for it
+        var close = Math.max(0, r.v - spd), seeM = 16 + close * close / 30;
+        if (gap > seeM || Math.abs(lat - r.off) > 3.2) return;
+        // go round it on the side with more room
+        var roomL = (W - 2.5) - lat, roomR = lat - (2.5 - W);
+        want = roomL > roomR ? lat + 4.4 : lat - 4.4;
+        var lim = Math.sqrt(spd * spd + 2 * 22 * Math.max(0, gap - 7));
+        if (Math.abs(lat - r.off) < 2.4 && lim < target) target = Math.max(spd, Math.min(target, lim), 2);
       }
       look(pProg, pLat, pSpd);
       rivals.forEach(function (o) { if (o !== r && !o.out) look(rivalProg(o), o.off, o.v); });
@@ -5089,9 +5378,16 @@ window.__apexBoot = function () {
       var dx = car.x - r.x, dz = car.z - r.z, d = Math.hypot(dx, dz);
       if (d < 2.5 && d > 0.001 && Math.abs(r.obj.group.position.y - car.y) < 3) {
         var nx = dx / d, nz = dz / d, ov = 2.5 - d;
-        car.x += nx * ov * 0.8; car.z += nz * ov * 0.8;
-        var vn = car.vx * nx + car.vz * nz, rvn = (Math.sin(r.h) * nx + Math.cos(r.h) * nz) * r.v;
-        if (vn < rvn) { car.vx += nx * (rvn - vn) * 0.9; car.vz += nz * (rvn - vn) * 0.9; }
+        // push apart, half each, a little at a time: a big shove in one frame sent a spun car flying across the track
+        var push = Math.min(ov * 0.5, 0.3);
+        car.x += nx * push; car.z += nz * push;
+        var vn = car.vx * nx + car.vz * nz, rdir = Math.sin(r.h) * nx + Math.cos(r.h) * nz, rvn = rdir * r.v;
+        if (vn < rvn) {
+          // two cars of the same weight: they share the closing speed, and the one behind loses what the other gains
+          var jimp = Math.min(14, (rvn - vn) * 0.6);
+          car.vx += nx * jimp; car.vz += nz * jimp;
+          if (rdir > 0.2) r.v = Math.max(0, r.v - jimp / rdir);
+        }
         // a little scrub on contact, the same at any frame rate; a car leaning on another no longer drags both to a crawl
         var scrub = Math.exp(-0.5 * dt); car.vx *= scrub; car.vz *= scrub;
         r.v *= Math.exp(-0.4 * dt);
@@ -5104,7 +5400,7 @@ window.__apexBoot = function () {
     if (bench.on) return;
     var u = pitU(car.idx), lat = lateral(car.idx, car.x, car.z);
     if (!pitAuto.on) {
-      var into = (u >= P0 && u <= P0 + PTAP && lat < -(W + K) + 0.3) || (u > P0 + PTAP && u < P1 - PTAP && lat < PWALL);
+      var into = (u >= P0 && u <= P0 + PTAP && lat < -(W + K) + 0.3) || (wallOn(u) && lat < wallLat(u));
       if (into) { pitAuto.on = true; pitAuto.ph = u < PB ? 'in' : 'out'; toast('PIT LANE', 'Limiter on: 80 km/h' + (fm.on ? ' · ' + CMP[tyreSt.pick].name + ' tyres ready' : '')); }
       return;
     }
@@ -5600,9 +5896,16 @@ window.__apexBoot = function () {
   var MODE_NAME = { time: 'Time trial', race: 'Race', party: 'Dusk Party', formula: 'Formula race' };
   var screenNow = 'main', paused = false;
   function show(name) {
+    var was = screenNow;
     screenNow = name;
     SCREENS.forEach(function (s) { $('scr-' + s).hidden = s !== name; });
     $('intro').scrollTop = 0;
+    if (was !== name) {
+      sfx('whoosh');
+      if (document.documentElement.classList.contains('pad-nav') || pad.on) setTimeout(function () {
+        var l = padTargets(); if (l.length && l.indexOf(document.activeElement) < 0) padMove(0, 0);
+      }, 30);
+    }
     if (name === 'track') redrawOutlines();
   }
   function chooseMode(v) {
@@ -7123,8 +7426,13 @@ window.__apexBoot = function () {
         var thr = assist.esc === 2 ? 0.04 : 0.22, gain = assist.esc === 2 ? 9 : 4;
         if (Math.abs(err) > thr) { rdot += gain * (err - Math.sign(err) * thr); if (Math.abs(r) > Math.abs(rd)) Fx -= Math.min(Fx > 0 ? Fx : 0, drive * 0.6); }
       }
-      var du = Fx + w * r, dw = Fy - u * r;
+      var du = Fx + w * r, dw = Fy - u * r, spd0 = spd;
       u += du * h; w += dw * h; r += rdot * h;
+      // tires and brakes only ever take speed away; only the engine adds it. A spin (above all a backwards one) could
+      // otherwise feed on itself, and the car shot off across the map
+      r = clamp(r, -6, 6);
+      var spd1 = Math.sqrt(u * u + w * w), cap1 = spd0 + Math.max(0, drive) * h + 0.02;
+      if (spd1 > cap1 && spd1 > 0.001) { var kk = cap1 / spd1; u *= kk; w *= kk; du = (u - (spd0 ? car.vx * s + car.vz * c : 0)) / h; }
       // at a crawl the tires can't make slip angles: steer like a cart instead
       if (Math.abs(u) < 3 && !o.hand) {
         var k = 1 - Math.abs(u) / 3, rk = u * Math.tan(delta) / L;
@@ -7133,7 +7441,7 @@ window.__apexBoot = function () {
       car.h += r * h;
       s = Math.sin(car.h); c = Math.cos(car.h);
       car.vx = u * s + w * c; car.vz = u * c - w * s;
-      car.axS = (car.axS || 0) + (du - (car.axS || 0)) * Math.min(1, 12 * h);
+      car.axS = clamp((car.axS || 0) + (du - (car.axS || 0)) * Math.min(1, 12 * h), -45, 30);
       res.slip = Math.max(res.slip, Math.abs(aR), Math.abs(aF - delta) * 0.5);
     }
     car.yr = r;
@@ -7143,6 +7451,8 @@ window.__apexBoot = function () {
   }
   function physics(dt, inp) {
     var d = cur;
+    // a last line of defence: if the numbers ever go bad, put the car back on the track where it was
+    if (!isFinite(car.x + car.z + car.vx + car.vz + car.h + (car.yr || 0) + (car.axS || 0))) { car.yr = 0; car.axS = 0; placeAt(car.idx || 0); }
     var s = Math.sin(car.h), c = Math.cos(car.h);
     var fx = s, fz = c, rx = -c, rz = s;
     var vf = car.vx * fx + car.vz * fz, vr = car.vx * rx + car.vz * rz;
@@ -7230,8 +7540,8 @@ window.__apexBoot = function () {
     if (WALL[n.i]) {
       var wl = lateral(n.i, car.x, car.z), over = Math.abs(wl) - (W + K - 0.9);
       if (over > 0 && over < 4) {
-        var sg = wl > 0 ? 1 : -1, lx = TZ[n.i], lz = -TX[n.i];
-        car.x -= sg * over * lx; car.z -= sg * over * lz;
+        var sg = wl > 0 ? 1 : -1, lx = TZ[n.i], lz = -TX[n.i], om = Math.min(over, 0.3 + 8 * dt);
+        car.x -= sg * om * lx; car.z -= sg * om * lz;
         var vl = car.vx * lx + car.vz * lz;
         if (vl * sg > 0) { car.vx -= vl * lx; car.vz -= vl * lz; }
         var scrape = Math.max(0, 1 - 1.5 * dt); car.vx *= scrape; car.vz *= scrape;
@@ -7254,8 +7564,8 @@ window.__apexBoot = function () {
     }
     // the pit wall: the track and the pit lane are kept apart between the entry and exit tapers
     var pu = pitU(n.i);
-    if (pu >= P0 + PTAP && pu <= P1 - PTAP) {
-      var pl = lateral(n.i, car.x, car.z), side = (car.pwSide && Math.abs(pl - PWALL) < 2.5) ? car.pwSide : (pl > PWALL ? 1 : -1), gap = (pl - PWALL) * side;
+    if (wallOn(pu)) {
+      var PWu = wallLat(pu), pl = lateral(n.i, car.x, car.z), side = (car.pwSide && Math.abs(pl - PWu) < 2.5) ? car.pwSide : (pl > PWu ? 1 : -1), gap = (pl - PWu) * side;
       if (gap < 1.3) {
         var px2 = TZ[n.i], pz2 = -TX[n.i], mv = Math.min(1.3 - gap, 0.25 + 6 * dt);
         car.x += side * mv * px2; car.z += side * mv * pz2;
@@ -7539,6 +7849,7 @@ window.__apexBoot = function () {
       if (!(bench.on && bench.cur.o.map)) drawMap();
     }
     if (!(bench.on && bench.cur.o.audio)) updateAudio(spd, bench.on || (inp.up && car.fuel > 0));
+    kerbHaptics(dt);
   }
 
   // ---------- speed test: the game drives a lap by itself and switches one part off at a time ----------
