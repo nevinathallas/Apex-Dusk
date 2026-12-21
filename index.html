@@ -364,6 +364,15 @@
   .board li.first .t { color: var(--good); }
   .board li.fresh, .board li.me { background: rgba(255, 255, 255, 0.06); }
   .board-name { margin-top: 10px; max-width: 260px; }
+  .champ-cal { list-style: none; margin: 8px 0 14px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .champ-cal li { border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font-size: 12px; color: var(--ink-dim); }
+  .champ-cal li.next { border-color: var(--ink); color: var(--ink); font-weight: 600; }
+  .champ-cal li.done { opacity: 0.6; }
+  .standings { list-style: none; margin: 0 0 14px; padding: 0; max-width: 440px; }
+  .standings li { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; padding: 7px 10px; border-bottom: 1px solid var(--line); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .standings li.me { background: rgba(255, 255, 255, 0.06); }
+  .standings li b { font-weight: 700; }
+  .standings li span:first-child { color: var(--ink-dim); font-size: 12px; }
   #boardView { margin-bottom: 8px; }
   .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
   .text-in {
@@ -548,6 +557,7 @@
         <button class="menu-btn" id="m-time" type="button" disabled>Time attack<small>You against the clock on all nine tracks. Best laps are saved.</small></button>
         <button class="menu-btn" id="m-race" type="button" disabled>Race<small>Three laps against three AI rivals.</small></button>
         <button class="menu-btn" id="m-formula" type="button" disabled>Formula race<small>Formula cars, no fuel. Tyres wear, so pit for Soft, Medium or Hard.</small></button>
+        <button class="menu-btn" id="m-champ" type="button" disabled>Championship<small>A run of races against the AI. Points for every finish, 25 for a win.</small></button>
         <button class="menu-btn" id="m-party" type="button" disabled>Dusk Party<small>Four wild events, ten cars, four party tracks with hills and jumps.</small></button>
         <button class="menu-btn" id="m-online" type="button" disabled>Online race<small>Up to 4 players with a room code.</small></button>
         <button class="menu-btn minor" id="m-board" type="button">Leaderboard</button>
@@ -724,6 +734,36 @@
       </div>
     </section>
 
+    <section class="screen" id="scr-champ" hidden>
+      <div class="scr-head">
+        <button class="small-btn back" type="button">&larr; Back</button>
+        <div><span class="label" id="champSub">Points: 25, 18, 15, 12</span><h2>Championship</h2></div>
+      </div>
+      <div class="label">Calendar</div>
+      <ol class="champ-cal" id="champCal"></ol>
+      <div class="label">Standings</div>
+      <ol class="standings" id="champTable"></ol>
+      <div class="settings" id="champSet">
+        <div class="seg-wrap">
+          <div class="label">Length</div>
+          <div class="seg" id="chLen" role="group" aria-label="Championship length">
+            <button type="button" data-v="short">3 races</button><button type="button" data-v="full">5 races</button>
+          </div>
+        </div>
+        <div class="seg-wrap">
+          <div class="label">Rules</div>
+          <div class="seg" id="chRules" role="group" aria-label="Championship rules">
+            <button type="button" data-v="race">Race</button><button type="button" data-v="formula">Formula</button>
+          </div>
+          <div class="seg-note" id="chNote"></div>
+        </div>
+      </div>
+      <div class="run-row">
+        <button class="go" id="champGo" type="button">Start round 1</button>
+        <button class="small-btn" id="champReset" type="button" hidden>Start over</button>
+      </div>
+    </section>
+
     <section class="screen" id="scr-board" hidden>
       <div class="scr-head">
         <button class="small-btn back" type="button">&larr; Back</button>
@@ -748,6 +788,7 @@
       </div>
       <p class="howto">Low on fuel or tires? Drive into the <b>yellow pit box</b> beside the start straight and stop. The crew refuels you and fits new tires while the clock keeps running.</p>
       <p class="howto">In <b>Race</b> and <b>Online race</b> you run three laps, and fuel and tires last twice as long.</p>
+      <p class="howto"><b>Championship</b> runs three or five races in a row against the same rivals. Each finish scores 25, 18, 15, 12 and so on, and the standings stay saved between visits. Online, the host can turn on a championship in the room, and the points add up after every race.</p>
       <p class="howto"><b>Formula race</b> has no fuel. Soft tyres are fastest and wear quickest, Hard last longest. Stop in the pit box and pick the next set: tap it, or press <span class="kb">1</span> <span class="kb">2</span> <span class="kb">3</span>, or LB/RB on a controller. With the two-compound rule on, race on at least two kinds of tyre or 10 s is added at the finish. The host can pick Formula in an online room too.</p>
       <p class="howto"><b>Rain:</b> in Settings, Weather, choose Changeable for a one in two chance of rain at Ardennes Ridge, or Rain for every track. A wet road has less grip, so brake earlier. The boards marked 150, 100 and 50 count down the metres to the big braking points.</p>
       <p class="howto"><b>Dusk Party</b> is four short events for points: Knockout Sprint, Elimination, Drift Challenge and Checkpoint Rush, each on its own party track. Drive through a yellow box to get one item, then use it. Each new lap brings a surprise such as fog or low grip.</p>
@@ -793,6 +834,7 @@
         <button class="small-btn" id="roomCopy" type="button">Copy code</button>
       </div>
       <ol class="lobby-list" id="lobbyList" aria-label="Players in this room"></ol>
+      <div id="lobChWrap" hidden><div class="label" id="lobChLabel">Standings</div><ol class="standings" id="lobChTable"></ol></div>
       <div class="settings">
         <div class="seg-wrap">
           <div class="label">Track <span id="lobTrackWho"></span></div>
@@ -808,6 +850,14 @@
             <button type="button" id="lobModePrev" aria-label="Previous mode">&#9664;</button>
             <span id="lobModeName">Race</span>
             <button type="button" id="lobModeNext" aria-label="Next mode">&#9654;</button>
+          </div>
+        </div>
+        <div class="seg-wrap">
+          <div class="label">Championship</div>
+          <div class="stepper">
+            <button type="button" id="lobChPrev" aria-label="Championship">&#9664;</button>
+            <span id="lobCh">Off</span>
+            <button type="button" id="lobChNext" aria-label="Championship">&#9654;</button>
           </div>
         </div>
         <div class="seg-wrap" id="lobCarWrap">
@@ -876,7 +926,7 @@ window.__apexBoot = function () {
     document.documentElement.classList.add('is-touch');
     Array.prototype.forEach.call(document.querySelectorAll('.kb'), function (el) { el.textContent = '↺'; });
   }
-  var PLAY_BTNS = ['m-time', 'm-race', 'm-formula', 'm-party', 'm-online'];
+  var PLAY_BTNS = ['m-time', 'm-race', 'm-formula', 'm-champ', 'm-party', 'm-online'];
   function showError(text) {
     var el = $('errmsg'); el.textContent = text; el.hidden = false;
     logEv('START FAILED: ' + text);
@@ -3945,10 +3995,11 @@ window.__apexBoot = function () {
       return b.prog - a.prog;
     });
     var ol = $('resList'); ol.textContent = '';
+    var pp = (champ.active && !net.racing) || (net.racing && net.rules.ch);
     rows.forEach(function (row, k) {
       var li = document.createElement('li');
       if (row.me) li.className = 'me';
-      [String(k + 1), row.name, row.t != null ? fmt(row.t) : 'still racing'].forEach(function (txt) {
+      [String(k + 1), row.name + (pp && PTS[k] ? '  +' + PTS[k] : ''), row.t != null ? fmt(row.t) : 'still racing'].forEach(function (txt) {
         var sp = document.createElement('span'); sp.textContent = txt; li.appendChild(sp);
       });
       ol.appendChild(li);
@@ -3965,11 +4016,17 @@ window.__apexBoot = function () {
     finished = { pos: racePos, time: raceTime + tyreSt.pen };
     releaseAll();
     renderResult();
+    if (champ.active && !net.racing) $('again').textContent = champ.round + 1 >= champ.cal.length ? 'Final standings' : 'Standings';
     $('result').hidden = false;
     $('pitPanel').hidden = true; pit.active = false;
   }
-  $('again').addEventListener('click', function () { if (party.on) partyNext(); else if (net.racing) toLobby(); else startRun(); });
-  $('resMenu').addEventListener('click', function () { toMenu(); });
+  $('again').addEventListener('click', function () {
+    if (party.on) partyNext();
+    else if (net.racing) { netChampScore(); toLobby(); }
+    else if (champ.active) { champScore(); champ.active = false; leaveRun(); renderChamp(); show('champ'); }
+    else startRun();
+  });
+  $('resMenu').addEventListener('click', function () { if (champ.active && !net.racing) { champScore(); champ.active = false; } toMenu(); });
 
   applyTheme(TRACKS[tsel].theme);
   buildTrack(TRACKS[tsel]);
@@ -3992,7 +4049,7 @@ window.__apexBoot = function () {
   onTrackChange = function () { applyTheme(TRACKS[tsel].theme); buildTrack(TRACKS[tsel]); placeOnGrid(); };
 
   // ---------- menu screens ----------
-  var SCREENS = ['main', 'track', 'car', 'settings', 'help', 'online', 'lobby', 'board'];
+  var SCREENS = ['main', 'track', 'car', 'settings', 'help', 'online', 'lobby', 'board', 'champ'];
   // ---------- Formula race: no fuel; tyres wear by compound, and a pit stop fits Soft, Medium or Hard ----------
   var CMP = {
     S: { name: 'Soft', grip: 1.06, wear: 1.7, css: '#ff4a4a' },
@@ -4061,6 +4118,90 @@ window.__apexBoot = function () {
   wireSeg('fStart', function (v) { frules.start = v; saveFormula(); fPaint(); if (screenNow === 'lobby') renderLobby(); });
   fPaint();
 
+  // ---------- Championship: a run of races, with points for every finish ----------
+  var PTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1];
+  var CHAMP_CAL = { short: ['island', 'pine', 'ardennes'], full: ['island', 'harbor', 'pine', 'dusk', 'ardennes'] };
+  var champ = { len: 'short', rules: 'race', round: 0, pts: {}, cal: CHAMP_CAL.short.slice(), done: false, active: false, scored: false, last: {} };
+  try {
+    var ch0 = JSON.parse(recall('apex-dusk.champ') || 'null');
+    if (ch0 && typeof ch0 === 'object' && CHAMP_CAL[ch0.len]) {
+      champ.len = ch0.len; champ.rules = ch0.rules === 'formula' ? 'formula' : 'race'; champ.cal = CHAMP_CAL[champ.len].slice();
+      champ.round = Math.max(0, Math.min(champ.cal.length, ch0.round | 0)); champ.done = champ.round >= champ.cal.length;
+      if (ch0.pts && typeof ch0.pts === 'object') Object.keys(ch0.pts).slice(0, 12).forEach(function (k) { if (num(ch0.pts[k], 1000)) champ.pts[cleanName(k)] = ch0.pts[k] | 0; });
+      if (ch0.last && typeof ch0.last === 'object') Object.keys(ch0.last).slice(0, 12).forEach(function (k) { if (num(ch0.last[k], 30)) champ.last[cleanName(k)] = ch0.last[k] | 0; });
+    }
+  } catch (e) {}
+  function champSave() { store('apex-dusk.champ', JSON.stringify({ len: champ.len, rules: champ.rules, round: champ.round, pts: champ.pts, last: champ.last })); }
+  function champNew() { champ.cal = CHAMP_CAL[champ.len].slice(); champ.round = 0; champ.pts = {}; champ.last = {}; champ.done = false; champSave(); }
+  // the finishing order of the race just run: finishers by time, then the rest by how far they got
+  function resultRows() {
+    var rows = [{ name: 'You', key: cleanName(myName || 'You'), me: true, t: finished ? finished.time : null, prog: 1e9 }];
+    rivals.forEach(function (r) { rows.push({ name: r.name, key: cleanName(r.name), me: false, t: r.finish, prog: rivalProg(r) }); });
+    rows.sort(function (a, b) {
+      if (a.t != null && b.t != null) return a.t - b.t;
+      if (a.t != null) return -1;
+      if (b.t != null) return 1;
+      return b.prog - a.prog;
+    });
+    return rows;
+  }
+  function standings(pts) {
+    return Object.keys(pts).map(function (k) { return [k, pts[k]]; }).sort(function (a, b) { return b[1] - a[1] || (a[0] < b[0] ? -1 : 1); });
+  }
+  function drawStandings(ol, list, last) {
+    ol.textContent = '';
+    list.forEach(function (e, k) {
+      var li = document.createElement('li'), me = e[0] === cleanName(myName || 'You');
+      if (me) li.className = 'me';
+      var a = document.createElement('span'), b = document.createElement('span'), c = document.createElement('b');
+      a.textContent = String(k + 1); b.textContent = e[0] + (me ? ' (you)' : '') + (last && last[e[0]] ? '  +' + last[e[0]] : '');
+      c.textContent = e[1] + ' pts';
+      li.appendChild(a); li.appendChild(b); li.appendChild(c); ol.appendChild(li);
+    });
+  }
+  function champScore() {
+    if (!champ.active || champ.scored || !finished) return;
+    champ.scored = true; champ.last = {};
+    resultRows().forEach(function (r, k) { var p = PTS[k] || 0; champ.pts[r.key] = (champ.pts[r.key] || 0) + p; champ.last[r.key] = p; });
+    champ.round++; champ.done = champ.round >= champ.cal.length;
+    champSave();
+  }
+  function renderChamp() {
+    var cal = $('champCal'); cal.textContent = '';
+    champ.cal.forEach(function (id, k) {
+      var li = document.createElement('li'), t = TRACKS[trackById(id)];
+      li.className = k < champ.round ? 'done' : k === champ.round ? 'next' : '';
+      li.textContent = (k < champ.round ? '✓ ' : k === champ.round ? '▶ ' : '') + 'R' + (k + 1) + ' ' + t.name;
+      cal.appendChild(li);
+    });
+    var list = standings(champ.pts);
+    if (!list.length) list = [[cleanName(myName || 'You'), 0]].concat(RIVAL_LOOK.slice(0, 3).map(function (l) { return [l.name, 0]; }));
+    drawStandings($('champTable'), list, champ.round ? champ.last : null);
+    var busy = champ.round > 0 && !champ.done;
+    paintSeg('chLen', champ.len); paintSeg('chRules', champ.rules);
+    Array.prototype.forEach.call(document.querySelectorAll('#chLen button, #chRules button'), function (b) { b.disabled = busy; });
+    $('chNote').textContent = busy ? 'Locked until this championship ends.' : champ.rules === 'formula' ? 'Formula cars, tyre rules from Formula race.' : 'Your pick of car, three laps a race.';
+    $('champReset').hidden = champ.round === 0;
+    var nx = champ.done ? null : TRACKS[trackById(champ.cal[champ.round])];
+    $('champGo').textContent = champ.done ? 'New championship' : 'Start round ' + (champ.round + 1) + ': ' + nx.name;
+    if (champ.done && list.length) $('champSub').textContent = 'Champion: ' + list[0][0] + ' with ' + list[0][1] + ' points';
+    else $('champSub').textContent = 'Round ' + Math.min(champ.round + 1, champ.cal.length) + ' of ' + champ.cal.length + ' · points 25, 18, 15, 12';
+  }
+  wireSeg('chLen', function (v) { if (champ.round > 0 && !champ.done) return; champ.len = v; champNew(); renderChamp(); });
+  wireSeg('chRules', function (v) { if (champ.round > 0 && !champ.done) return; champ.rules = v; champSave(); renderChamp(); });
+  $('champReset').addEventListener('click', function () { champNew(); renderChamp(); });
+  $('champGo').addEventListener('click', function () {
+    if (champ.done) { champNew(); renderChamp(); return; }
+    selectTrack(trackById(champ.cal[champ.round]));
+    mode = champ.rules === 'formula' ? 'formula' : 'race';
+    champ.active = true; champ.scored = false;
+    if (mode === 'formula') { startRun(); return; }
+    $('carStep').textContent = 'Championship · Round ' + (champ.round + 1) + ' of ' + champ.cal.length;
+    $('go').textContent = 'Start round'; $('bestWrap').hidden = true;
+    show('car');
+  });
+  $('m-champ').addEventListener('click', function () { champ.active = false; renderChamp(); show('champ'); });
+
   var MODE_NAME = { time: 'Time attack', race: 'Race', party: 'Dusk Party', formula: 'Formula race' };
   var screenNow = 'main', paused = false;
   function show(name) {
@@ -4070,7 +4211,7 @@ window.__apexBoot = function () {
     if (name === 'track') redrawOutlines();
   }
   function chooseMode(v) {
-    mode = v;
+    mode = v; champ.active = false;
     // the four party circuits can be driven in Time attack, but not raced against the AI
     var solo = v === 'time';
     Array.prototype.forEach.call($('tracks').children, function (el, k) { if (TRACKS[k] && TRACKS[k].party) el.hidden = !solo; });
@@ -4086,7 +4227,8 @@ window.__apexBoot = function () {
     show(v === 'party' ? 'car' : 'track');
   }
   function back() {
-    if (screenNow === 'car') show(mode === 'party' ? 'main' : 'track');
+    if (screenNow === 'car' && champ.active) { champ.active = false; renderChamp(); show('champ'); }
+    else if (screenNow === 'car') show(mode === 'party' ? 'main' : 'track');
     else if (screenNow === 'lobby') { netLeave(); show('online'); }
     else if (screenNow === 'online') { netLeave(); show('main'); }
     else show('main');
@@ -4219,7 +4361,7 @@ window.__apexBoot = function () {
     $('offhint').textContent = 'Lost? Pause and tap Back to track';
     $('warn').textContent = 'Out of fuel. Coast into the pit box, or pause and tap Tow to pits';
   }
-  $('pQuit').addEventListener('click', toMenu);
+  $('pQuit').addEventListener('click', function () { champ.active = false; toMenu(); });
 
   // ---------- online: peer-to-peer rooms through PeerJS ----------
   // One player hosts. Every guest connects to the host, and the host passes each car's position on to the others.
@@ -4248,10 +4390,24 @@ window.__apexBoot = function () {
   ];
   var net = { stage: '', on: false, host: false, busy: false, racing: false, peer: null, hostConn: null, conns: [], players: [],
               id: 0, code: '', track: 0, tok: 0, timer: 0, sendT: 0,
-              rules: { f: 0, laps: frules.laps, wear: frules.wear, two: frules.two ? 1 : 0 } };
+              rules: { f: 0, laps: frules.laps, wear: frules.wear, two: frules.two ? 1 : 0, ch: 0, rd: 0, st: [] } };
+  // host: add this race's points to the room's standings, which travel to everyone with the rules
+  function netChampScore() {
+    if (!net.on || !net.host || !net.rules.ch || !finished || net.scoredRace === net.start + ':' + raceTime.toFixed(2)) return;
+    net.scoredRace = net.start + ':' + raceTime.toFixed(2);
+    var pts = {}; net.rules.st.forEach(function (e) { pts[e[0]] = e[1]; });
+    var got = {};
+    resultRows().forEach(function (r, k) { var p = PTS[k] || 0; pts[r.key] = (pts[r.key] || 0) + p; got[r.key] = p; });
+    net.rules.st = standings(pts).slice(0, 8).map(function (e) { return [e[0], e[1], got[e[0]] || 0]; });
+    net.rules.rd = (net.rules.rd | 0) + 1;
+    sendLobby();
+  }
   function cleanRules(r) {
     if (!r || typeof r !== 'object') return { f: 0, laps: 5, wear: 'normal', two: 1 };
-    return { f: r.f ? 1 : 0, laps: F_LAPS.indexOf(r.laps) >= 0 ? r.laps : 5, wear: F_LIFE[r.wear] ? r.wear : 'normal', two: r.two ? 1 : 0 };
+    var st = [];
+    if (Array.isArray(r.st)) r.st.slice(0, 8).forEach(function (e) { if (Array.isArray(e) && num(e[1], 1000)) st.push([cleanName(e[0]), e[1] | 0, num(e[2], 30) ? e[2] | 0 : 0]); });
+    return { f: r.f ? 1 : 0, laps: F_LAPS.indexOf(r.laps) >= 0 ? r.laps : 5, wear: F_LIFE[r.wear] ? r.wear : 'normal', two: r.two ? 1 : 0,
+             ch: r.ch ? 1 : 0, rd: num(r.rd, 99) ? r.rd | 0 : 0, st: st };
   }
   var myName = recall('apex-dusk.name') || '';
 
@@ -4793,6 +4949,14 @@ window.__apexBoot = function () {
     $('lobWear').textContent = R.wear.charAt(0).toUpperCase() + R.wear.slice(1);
     $('lobTwo').textContent = R.two ? 'On' : 'Off';
     $('lobTyre').textContent = CMP[frules.start].name;
+    $('lobCh').textContent = R.ch ? 'On' : 'Off';
+    $('lobChPrev').disabled = $('lobChNext').disabled = !net.host;
+    $('lobChWrap').hidden = !R.ch;
+    if (R.ch) {
+      $('lobChLabel').textContent = R.rd ? 'Standings after ' + R.rd + (R.rd === 1 ? ' race' : ' races') : 'Standings: no races yet';
+      var last = {}; R.st.forEach(function (e) { last[e[0]] = e[2]; });
+      drawStandings($('lobChTable'), R.st.length ? R.st.map(function (e) { return [e[0], e[1]]; }) : net.players.map(function (p) { return [p.name, 0]; }), R.rd ? last : null);
+    }
     $('lobbyStart').hidden = !net.host;
     $('lobbyMsg').textContent = !net.host ? 'Waiting for the host to start the race.'
       : net.players.length < 2 ? 'Share the code. Your friends pick Online race, type it, and press Join room.'
@@ -4912,6 +5076,9 @@ window.__apexBoot = function () {
   $('lobCarPrev').addEventListener('click', function () { stepCar(-1); });
   function stepRule(fn) { if (!net.on || !net.host) return; fn(net.rules); sendLobby(); }
   function stepIn(list, v, d) { return list[(list.indexOf(v) + d + list.length) % list.length]; }
+  function chToggle() { stepRule(function (R) { R.ch = R.ch ? 0 : 1; R.rd = 0; R.st = []; }); }
+  $('lobChPrev').addEventListener('click', chToggle);
+  $('lobChNext').addEventListener('click', chToggle);
   $('lobModePrev').addEventListener('click', function () { stepRule(function (R) { R.f = R.f ? 0 : 1; }); });
   $('lobModeNext').addEventListener('click', function () { stepRule(function (R) { R.f = R.f ? 0 : 1; }); });
   $('lobLapsPrev').addEventListener('click', function () { stepRule(function (R) { R.laps = stepIn(F_LAPS, R.laps, -1); }); });
