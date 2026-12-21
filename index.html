@@ -154,6 +154,16 @@
   }
   .pit-panel h2 { font-family: var(--display); font-weight: 900; font-size: 30px; line-height: 1; margin: 0; color: var(--warn); letter-spacing: 0.04em; }
   .pit-panel .gauge { grid-template-columns: 52px 1fr 44px; }
+  .pit-cmp { display: flex; gap: 6px; pointer-events: auto; }
+  .pit-cmp button {
+    flex: 1; font: inherit; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 5px; min-height: 44px;
+    cursor: pointer; pointer-events: auto; touch-action: manipulation; display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .pit-cmp button i { width: 12px; height: 12px; border-radius: 50%; border: 3px solid currentColor; display: inline-block; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45); }
+  .pit-cmp button[aria-pressed="true"] { background: var(--ink); color: var(--accent-ink); }
+  .pit-note { font-size: 11px; color: var(--ink-dim); }
+  .tyre-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; border: 2px solid currentColor; margin-right: 4px; vertical-align: -1px; }
 
   .notice {
     position: absolute; left: 50%; transform: translateX(-50%);
@@ -447,8 +457,8 @@
     <div class="best" id="bestRow">Best <b id="bestTime">--:--.---</b></div>
     <div class="pos" id="pos" hidden>P4<small>/ 4</small></div>
     <div class="gauges">
-      <div class="gauge"><span class="label">Fuel</span><div class="gbar"><i id="fuelBar"></i></div><b id="fuelPct">100%</b></div>
-      <div class="gauge"><span class="label">Tires</span><div class="gbar"><i id="tireBar"></i></div><b id="tirePct">100%</b></div>
+      <div class="gauge" id="fuelG"><span class="label">Fuel</span><div class="gbar"><i id="fuelBar"></i></div><b id="fuelPct">100%</b></div>
+      <div class="gauge"><span class="label" id="tireLbl">Tires</span><div class="gbar"><i id="tireBar"></i></div><b id="tirePct">100%</b></div>
     </div>
     <div class="chip" id="boxChip" hidden>Box this lap</div>
     <div class="chip evt" id="evtChip" hidden></div>
@@ -478,8 +488,14 @@
   <div id="corner" aria-live="off"></div>
   <div class="pit-panel" id="pitPanel" hidden>
     <h2>PIT STOP</h2>
-    <div class="gauge"><span class="label">Fuel</span><div class="gbar"><i id="pitFuelBar"></i></div><b id="pitFuelPct">0%</b></div>
+    <div class="gauge" id="pitFuelG"><span class="label">Fuel</span><div class="gbar"><i id="pitFuelBar"></i></div><b id="pitFuelPct">0%</b></div>
     <div class="gauge"><span class="label">Tires</span><div class="gbar"><i id="pitTireBar"></i></div><b id="pitTirePct">0%</b></div>
+    <div class="pit-cmp" id="pitCmp" hidden role="group" aria-label="Tyres to fit">
+      <button type="button" data-c="S"><i style="color:#ff4a4a"></i>Soft</button>
+      <button type="button" data-c="M"><i style="color:#ffd23b"></i>Medium</button>
+      <button type="button" data-c="H"><i style="color:#f2f2f2"></i>Hard</button>
+    </div>
+    <div class="pit-note" id="pitNote" hidden></div>
   </div>
   <div class="result" id="result" hidden>
     <div class="label" id="resLabel">Race finished</div>
@@ -529,6 +545,7 @@
       <nav class="menu" aria-label="Main menu">
         <button class="menu-btn" id="m-time" type="button" disabled>Time attack<small>You against the clock on all nine tracks. Best laps are saved.</small></button>
         <button class="menu-btn" id="m-race" type="button" disabled>Race<small>Three laps against three AI rivals.</small></button>
+        <button class="menu-btn" id="m-formula" type="button" disabled>Formula race<small>Formula cars, no fuel. Tyres wear, so pit for Soft, Medium or Hard.</small></button>
         <button class="menu-btn" id="m-party" type="button" disabled>Dusk Party<small>Four wild events, ten cars, four party tracks with hills and jumps.</small></button>
         <button class="menu-btn" id="m-online" type="button" disabled>Online race<small>Up to 4 players with a room code.</small></button>
         <button class="menu-btn minor" id="m-board" type="button">Leaderboard</button>
@@ -554,6 +571,34 @@
             <button type="button" id="ai-hard" data-v="hard">Hard</button>
           </div>
           <div class="seg-note" id="aiNote"></div>
+        </div>
+      </div>
+      <div class="settings" id="fWrap" hidden>
+        <div class="seg-wrap">
+          <div class="label">Laps</div>
+          <div class="seg" id="fLaps" role="group" aria-label="Laps">
+            <button type="button" data-v="3">3</button><button type="button" data-v="5">5</button><button type="button" data-v="8">8</button><button type="button" data-v="12">12</button>
+          </div>
+        </div>
+        <div class="seg-wrap">
+          <div class="label">Tyre wear</div>
+          <div class="seg" id="fWear" role="group" aria-label="Tyre wear">
+            <button type="button" data-v="low">Low</button><button type="button" data-v="normal">Normal</button><button type="button" data-v="high">High</button>
+          </div>
+          <div class="seg-note" id="fWearNote"></div>
+        </div>
+        <div class="seg-wrap">
+          <div class="label">Two compounds</div>
+          <div class="seg" id="fTwo" role="group" aria-label="Two compound rule">
+            <button type="button" data-v="off">Off</button><button type="button" data-v="on">On</button>
+          </div>
+          <div class="seg-note">On: you must race on at least two compounds, or 10 s is added at the finish.</div>
+        </div>
+        <div class="seg-wrap">
+          <div class="label">Starting tyres</div>
+          <div class="seg" id="fStart" role="group" aria-label="Starting tyres">
+            <button type="button" data-v="S">Soft</button><button type="button" data-v="M">Medium</button><button type="button" data-v="H">Hard</button>
+          </div>
         </div>
       </div>
       <div class="run-row">
@@ -694,6 +739,7 @@
       </div>
       <p class="howto">Low on fuel or tires? Drive into the <b>yellow pit box</b> beside the start straight and stop. The crew refuels you and fits new tires while the clock keeps running.</p>
       <p class="howto">In <b>Race</b> and <b>Online race</b> you run three laps, and fuel and tires last twice as long.</p>
+      <p class="howto"><b>Formula race</b> has no fuel. Soft tyres are fastest and wear quickest, Hard last longest. Stop in the pit box and pick the next set: tap it, or press <span class="kb">1</span> <span class="kb">2</span> <span class="kb">3</span>, or LB/RB on a controller. With the two-compound rule on, race on at least two kinds of tyre or 10 s is added at the finish. The host can pick Formula in an online room too.</p>
       <p class="howto"><b>Rain:</b> in Settings, Weather, choose Changeable for a one in two chance of rain at Ardennes Ridge, or Rain for every track. A wet road has less grip, so brake earlier. The boards marked 150, 100 and 50 count down the metres to the big braking points.</p>
       <p class="howto"><b>Dusk Party</b> is four short events for points: Knockout Sprint, Elimination, Drift Challenge and Checkpoint Rush, each on its own party track. Drive through a yellow box to get one item, then use it. Each new lap brings a surprise such as fog or low grip.</p>
       <p class="howto"><b>Drifting:</b> tap the handbrake as you turn in, keep the throttle down, and steer against the slide to hold the angle. Let go of the wheel to straighten up. Long held drifts are for the Drift Challenge; in other modes the car grips again when you release the handbrake.</p>
@@ -748,11 +794,53 @@
           </div>
         </div>
         <div class="seg-wrap">
+          <div class="label">Mode <span id="lobModeWho"></span></div>
+          <div class="stepper">
+            <button type="button" id="lobModePrev" aria-label="Previous mode">&#9664;</button>
+            <span id="lobModeName">Race</span>
+            <button type="button" id="lobModeNext" aria-label="Next mode">&#9654;</button>
+          </div>
+        </div>
+        <div class="seg-wrap" id="lobCarWrap">
           <div class="label">Your car</div>
           <div class="stepper">
             <button type="button" id="lobCarPrev" aria-label="Previous car">&#9664;</button>
             <span id="lobCarName">Comet</span>
             <button type="button" id="lobCarNext" aria-label="Next car">&#9654;</button>
+          </div>
+        </div>
+      </div>
+      <div class="settings" id="lobF" hidden>
+        <div class="seg-wrap">
+          <div class="label">Laps</div>
+          <div class="stepper">
+            <button type="button" id="lobLapsPrev" aria-label="Fewer laps">&#9664;</button>
+            <span id="lobLaps">5</span>
+            <button type="button" id="lobLapsNext" aria-label="More laps">&#9654;</button>
+          </div>
+        </div>
+        <div class="seg-wrap">
+          <div class="label">Tyre wear</div>
+          <div class="stepper">
+            <button type="button" id="lobWearPrev" aria-label="Less wear">&#9664;</button>
+            <span id="lobWear">Normal</span>
+            <button type="button" id="lobWearNext" aria-label="More wear">&#9654;</button>
+          </div>
+        </div>
+        <div class="seg-wrap">
+          <div class="label">Two compounds</div>
+          <div class="stepper">
+            <button type="button" id="lobTwoPrev" aria-label="Two compound rule">&#9664;</button>
+            <span id="lobTwo">On</span>
+            <button type="button" id="lobTwoNext" aria-label="Two compound rule">&#9654;</button>
+          </div>
+        </div>
+        <div class="seg-wrap">
+          <div class="label">Your starting tyres</div>
+          <div class="stepper">
+            <button type="button" id="lobTyrePrev" aria-label="Previous compound">&#9664;</button>
+            <span id="lobTyre">Medium</span>
+            <button type="button" id="lobTyreNext" aria-label="Next compound">&#9654;</button>
           </div>
         </div>
       </div>
@@ -779,7 +867,7 @@ window.__apexBoot = function () {
     document.documentElement.classList.add('is-touch');
     Array.prototype.forEach.call(document.querySelectorAll('.kb'), function (el) { el.textContent = '↺'; });
   }
-  var PLAY_BTNS = ['m-time', 'm-race', 'm-party', 'm-online'];
+  var PLAY_BTNS = ['m-time', 'm-race', 'm-formula', 'm-party', 'm-online'];
   function showError(text) {
     var el = $('errmsg'); el.textContent = text; el.hidden = false;
     logEv('START FAILED: ' + text);
@@ -3099,6 +3187,7 @@ window.__apexBoot = function () {
     keys[e.code] = true;
     if ((e.code === 'KeyE' || e.code === 'ShiftLeft') && !e.repeat && !paused) useItem();
     if (e.code === 'KeyR' && !e.repeat && !paused) resetAction();
+    if (pit.active && fm.on && !e.repeat) { if (e.code === 'Digit1') pickCmp('S'); if (e.code === 'Digit2') pickCmp('M'); if (e.code === 'Digit3') pickCmp('H'); }
     if (assist.gears === 'manual' && state === 'racing' && !e.repeat && !paused) { if (e.code === 'KeyX') shiftGear(1); if (e.code === 'KeyZ') shiftGear(-1); }
     if (e.code === 'KeyM' && !e.repeat) toggleMute();
     if (e.code === 'Escape' && !e.repeat) {
@@ -3247,6 +3336,7 @@ window.__apexBoot = function () {
       if (hit(9)) setPause(true);
       if (hit(3)) resetAction();
       if (party.on) { if (hit(4) || hit(5)) useItem(); }
+      else if (pit.active && fm.on) { if (hit(4)) cycleCmp(-1); if (hit(5)) cycleCmp(1); }
       else if (assist.gears === 'manual' && state === 'racing') {
         if (hit(5) || hit(2)) shiftGear(1);
         if (hit(4) || hit(1)) shiftGear(-1);
@@ -3737,7 +3827,9 @@ window.__apexBoot = function () {
       }
       var slot = gridSlot(k);
       var r = { name: look.name, css: look.css, def: def, obj: makeCar(def, RIVAL_NUMS[k % RIVAL_NUMS.length]), vt: vt, top: top,
-                s: slot.i, lap: -1, off: slot.off, lane: (k % 3 - 1) * W * 0.44, v: 0, x: 0, z: 0, h: 0, wheel: 0, finish: null };
+                s: slot.i, lap: -1, off: slot.off, lane: (k % 3 - 1) * W * 0.44, v: 0, x: 0, z: 0, h: 0, wheel: 0, finish: null,
+                cmp: ['M', 'S', 'H'][k % 3], tw: 100, used: {}, pit: null, pitNext: null };
+      r.used[r.cmp] = 1;
       if (inParty) r.obj.group.traverse(function (o) { o.castShadow = false; }); // nine extra shadows cost too much
       scene.add(r.obj.group);
       rivals.push(r);
@@ -3757,6 +3849,11 @@ window.__apexBoot = function () {
       var i = Math.floor(r.s) % N;
       if (r.out) return;
       var target = r.vt[i] * (party.on ? partyRivalMul(r, dt) : 1);
+      if (fm.on) {
+        target *= Math.sqrt(CMP[r.cmp].grip * tyreGrip(r.tw / 100));
+        r.tw = Math.max(0, r.tw - fPerLap(r.cmp) * r.v * dt / LEN);
+        if (r.pitNext && !r.pit && r.s > N - 140 / step) { r.pit = { ph: 'in', c: r.pitNext, t: 0 }; r.pitNext = null; }
+      }
       if (r.finish != null) target = Math.min(target, 20);
       var want = r.lane, myP = rivalProg(r);
       // move over for a car close ahead, and do not drive into the back of it
@@ -3769,7 +3866,9 @@ window.__apexBoot = function () {
       look(pProg, pLat, pSpd);
       rivals.forEach(function (o) { if (o !== r && !o.out) look(rivalProg(o), o.off, o.v); });
       want = clamp(want, 2.5 - W, W - 2.5);
-      r.off += clamp(want - r.off, -3.2 * dt, 3.2 * dt);
+      if (r.pit) { var pw = rivalPit(r, dt, step); want = pw.want; target = Math.min(target, pw.target); }
+      var latR = r.pit ? 9 : 3.2;
+      r.off += clamp(want - r.off, -latR * dt, latR * dt);
 
       if (r.v < target) r.v = Math.min(target, r.v + r.def.accel * 0.8 * Math.max(0.15, 1 - r.v / (r.top * 1.05)) * dt);
       else r.v = Math.max(target, r.v - 24 * dt);
@@ -3778,6 +3877,7 @@ window.__apexBoot = function () {
       if (r.s >= N) {
         r.s -= N; r.lap++;
         if (r.lap >= LAPS && r.finish == null) { r.finish = raceTime; if (finished) renderResult(); }
+        if (fm.on && r.finish == null) rivalPlan(r);
       }
       poseRival(r);
       r.wheel += r.v * dt / r.obj.wheelR;
@@ -3792,9 +3892,38 @@ window.__apexBoot = function () {
         if (vn < rvn) { car.vx += nx * (rvn - vn) * 0.9; car.vz += nz * (rvn - vn) * 0.9; }
         car.vx *= 0.985; car.vz *= 0.985;
         r.v *= 0.97;
-        r.off = clamp(r.off - (nx * TZ[i] - nz * TX[i]) * ov * 0.4, 2 - W, W - 2);
+        if (!r.pit) r.off = clamp(r.off - (nx * TZ[i] - nz * TX[i]) * ov * 0.4, 2 - W, W - 2);
       }
     });
+  }
+  // Formula: after each lap, decide whether to stop at the start of the next one, and on which tyres
+  function rivalPlan(r) {
+    var after = LAPS - r.lap - 1; // laps still to run after a stop at the next pass of the line
+    if (after < 1 || r.pitNext || r.pit) return;
+    var per = fPerLap(r.cmp), ruleNeed = fm.two && LAPS >= 3 && Object.keys(r.used).length < 2;
+    var lowSoon = r.tw - 2 * per < 12 && r.tw - per * (LAPS - r.lap) < 20;
+    if (!lowSoon && !(ruleNeed && after <= Math.ceil(LAPS / 2))) return;
+    var pick = null;
+    CMP_KEYS.forEach(function (c) { if (!pick && fPerLap(c) * after <= 80 && !(ruleNeed && c === r.cmp)) pick = c; });
+    if (!pick) pick = ruleNeed && r.cmp === 'H' ? 'M' : 'H';
+    r.pitNext = pick;
+  }
+  // Formula: drive into the pit box, stand for the tyre change, and rejoin at the end of the pit lane
+  function rivalPit(r, dt, step) {
+    var p = r.pit, s = r.s;
+    if (p.ph === 'in') {
+      if (s < P0 || s > PB + 6) return { want: 2.5 - W, target: 28 };
+      var dist = (PB - s) * step;
+      if (dist <= 0.5) { p.ph = 'stop'; p.t = 0; r.v = 0; return { want: BOXO, target: 0 }; }
+      return { want: BOXO, target: Math.max(1.5, Math.sqrt(2 * 7 * dist)) };
+    }
+    if (p.ph === 'stop') {
+      r.v = 0; p.t += dt;
+      if (p.t >= TIRE_TIME + 0.5) { r.tw = 100; r.cmp = p.c; r.used[r.cmp] = 1; p.ph = 'out'; }
+      return { want: BOXO, target: 0 };
+    }
+    if (s > P1) { r.pit = null; return { want: r.lane, target: 99 }; }
+    return { want: s < PB + 25 / step ? BOXO : r.lane, target: 22 };
   }
   function renderResult() {
     if (party.on) return; // the party draws its own results
@@ -3823,7 +3952,8 @@ window.__apexBoot = function () {
   function finishRace() {
     if (party.on) { partyEnd(''); return; }
     state = 'finished';
-    finished = { pos: racePos, time: raceTime };
+    if (fm.on && !fRuleMet()) { tyreSt.pen = 10; toast('10 s penalty', 'You raced on one compound only'); }
+    finished = { pos: racePos, time: raceTime + tyreSt.pen };
     releaseAll();
     renderResult();
     $('result').hidden = false;
@@ -3854,7 +3984,75 @@ window.__apexBoot = function () {
 
   // ---------- menu screens ----------
   var SCREENS = ['main', 'track', 'car', 'settings', 'help', 'online', 'lobby', 'board'];
-  var MODE_NAME = { time: 'Time attack', race: 'Race', party: 'Dusk Party' };
+  // ---------- Formula race: no fuel; tyres wear by compound, and a pit stop fits Soft, Medium or Hard ----------
+  var CMP = {
+    S: { name: 'Soft', grip: 1.06, wear: 1.7, css: '#ff4a4a' },
+    M: { name: 'Medium', grip: 1, wear: 1, css: '#ffd23b' },
+    H: { name: 'Hard', grip: 0.955, wear: 0.6, css: '#f2f2f2' }
+  };
+  var CMP_KEYS = ['S', 'M', 'H'];
+  // how much of the race a set of Mediums lasts before its grip falls away: Low needs no stop, Normal one, High two
+  var F_LIFE = { low: 1.15, normal: 0.65, high: 0.42 }, F_WEAR = ['low', 'normal', 'high'], F_LAPS = [3, 5, 8, 12];
+  var frules = { laps: 5, wear: 'normal', two: true, start: 'M' };
+  try {
+    var fr0 = JSON.parse(recall('apex-dusk.formula') || 'null');
+    if (fr0 && typeof fr0 === 'object') {
+      if (F_LAPS.indexOf(fr0.laps) >= 0) frules.laps = fr0.laps;
+      if (F_LIFE[fr0.wear]) frules.wear = fr0.wear;
+      if (typeof fr0.two === 'boolean') frules.two = fr0.two;
+      if (CMP[fr0.start]) frules.start = fr0.start;
+    }
+  } catch (e) {}
+  function saveFormula() { store('apex-dusk.formula', JSON.stringify(frules)); }
+  var fm = { on: false, laps: 5, wear: 'normal', two: true, keepSel: -1 }; // the rules of the race being driven
+  var tyreSt = { c: 'M', used: {}, pick: 'M', pen: 0 };
+  var FORMULA_I = Math.max(0, CARS.findIndex(function (c) { return c.id === 'formula'; }));
+  // grip of a worn tyre: a slow fade, then a drop below a quarter left
+  function tyreGrip(t) { return t >= 0.25 ? 1 - 0.08 * (1 - t) : 0.94 - 0.24 * (0.25 - t) / 0.25; }
+  // tyre % lost per lap on this race's settings, for a compound
+  function fPerLap(c) { return 75 / (LAPS * F_LIFE[fm.wear]) * CMP[c].wear; }
+  // the wear model loses about 0.9 % per 100 m at a steady pace; scale it so a lap costs fPerLap
+  function fWearEcon(c) { return fPerLap(c) / (0.0091 * LEN); }
+  function fRuleOn() { return fm.on && fm.two && LAPS >= 3; }
+  function fRuleMet() { return !fRuleOn() || Object.keys(tyreSt.used).length > 1; }
+  function fLapsLeft() { return Math.max(0, LAPS - Math.floor(Math.max(0, pProg) / N)); }
+  // what the crew gets ready: a different compound while the rule still needs one, Softs for a short run to the flag
+  function fSuggest() {
+    var left = fLapsLeft();
+    if (!fRuleMet()) return tyreSt.c === 'M' ? 'H' : 'M';
+    if (left * fPerLap('S') <= 80) return 'S';
+    if (left * fPerLap('M') <= 80) return 'M';
+    return 'H';
+  }
+  function paintPitCmp() {
+    Array.prototype.forEach.call($('pitCmp').querySelectorAll('button'), function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-c') === tyreSt.pick ? 'true' : 'false');
+    });
+    var note = fRuleMet() ? '' : 'You still need a second compound.';
+    if (tyreSt.pick === tyreSt.c && !fRuleMet()) note = 'Same compound again: the two-compound rule is not met yet.';
+    $('pitNote').textContent = note; $('pitNote').hidden = !note;
+  }
+  function pickCmp(c) { if (!CMP[c] || !pit.active || !fm.on) return; tyreSt.pick = c; paintPitCmp(); }
+  function cycleCmp(d) { pickCmp(CMP_KEYS[(CMP_KEYS.indexOf(tyreSt.pick) + d + 3) % 3]); }
+  Array.prototype.forEach.call($('pitCmp').querySelectorAll('button'), function (b) {
+    b.addEventListener('click', function () { pickCmp(b.getAttribute('data-c')); });
+  });
+  function tyreLabel() {
+    var el = $('tireLbl');
+    if (!fm.on) { el.textContent = 'Tires'; el.style.color = ''; return; }
+    el.textContent = CMP[tyreSt.c].name; el.style.color = CMP[tyreSt.c].css;
+  }
+  function fPaint() {
+    paintSeg('fLaps', String(frules.laps)); paintSeg('fWear', frules.wear); paintSeg('fTwo', frules.two ? 'on' : 'off'); paintSeg('fStart', frules.start);
+    $('fWearNote').textContent = frules.wear === 'low' ? 'Mediums last the whole race.' : frules.wear === 'normal' ? 'About one pit stop.' : 'About two pit stops.';
+  }
+  wireSeg('fLaps', function (v) { frules.laps = +v; saveFormula(); fPaint(); });
+  wireSeg('fWear', function (v) { frules.wear = v; saveFormula(); fPaint(); });
+  wireSeg('fTwo', function (v) { frules.two = v === 'on'; saveFormula(); fPaint(); });
+  wireSeg('fStart', function (v) { frules.start = v; saveFormula(); fPaint(); if (screenNow === 'lobby') renderLobby(); });
+  fPaint();
+
+  var MODE_NAME = { time: 'Time attack', race: 'Race', party: 'Dusk Party', formula: 'Formula race' };
   var screenNow = 'main', paused = false;
   function show(name) {
     screenNow = name;
@@ -3868,8 +4066,10 @@ window.__apexBoot = function () {
     var solo = v === 'time';
     Array.prototype.forEach.call($('tracks').children, function (el, k) { if (TRACKS[k] && TRACKS[k].party) el.hidden = !solo; });
     if (!solo && TRACKS[tsel].party) selectTrack(0);
-    $('aiWrap').hidden = v !== 'race' && v !== 'party';
-    $('trackStep').textContent = MODE_NAME[v] + ' · Step 1 of 2';
+    $('aiWrap').hidden = v !== 'race' && v !== 'party' && v !== 'formula';
+    $('fWrap').hidden = v !== 'formula';
+    $('trackNext').textContent = v === 'formula' ? 'Start race' : 'Next: car';
+    $('trackStep').textContent = v === 'formula' ? 'Formula race · Formula cars only' : MODE_NAME[v] + ' · Step 1 of 2';
     $('carStep').textContent = MODE_NAME[v] + ' · Step 2 of 2';
     $('go').textContent = v === 'race' ? 'Start race' : v === 'party' ? 'Start party' : 'Start engine';
     $('bestWrap').hidden = v !== 'time';
@@ -3884,18 +4084,28 @@ window.__apexBoot = function () {
   }
   $('m-time').addEventListener('click', function () { chooseMode('time'); });
   $('m-race').addEventListener('click', function () { chooseMode('race'); });
+  $('m-formula').addEventListener('click', function () { chooseMode('formula'); });
   $('m-party').addEventListener('click', function () { chooseMode('party'); });
   $('m-online').addEventListener('click', function () { netMsg(''); show('online'); });
   $('m-settings').addEventListener('click', function () { show('settings'); });
   $('m-help').addEventListener('click', function () { show('help'); });
   $('m-board').addEventListener('click', function () { boardTrack = null; renderBoard(); show('board'); });
-  $('trackNext').addEventListener('click', function () { show('car'); });
+  $('trackNext').addEventListener('click', function () { if (mode === 'formula') startRun(); else show('car'); });
   Array.prototype.forEach.call(document.querySelectorAll('.back'), function (b) { b.addEventListener('click', back); });
 
   function startRun() {
     requestLandscape();
     if (!audio) initAudio();
     if (audio && audio.ctx.state === 'suspended') { try { audio.ctx.resume(); } catch (e) {} }
+    var wasF = fm.on;
+    fm.on = mode === 'formula' || (mode === 'online' && !!(net.rules && net.rules.f));
+    if (fm.on) {
+      var src = mode === 'online' ? net.rules : frules;
+      fm.laps = src.laps; fm.wear = src.wear; fm.two = !!src.two;
+      if (!wasF || fm.keepSel < 0) fm.keepSel = sel;
+      sel = FORMULA_I; // Formula rules are for the single-seater only
+      if (rebuildCar) rebuildCar();
+    }
     cur = CARS[sel];
     if (isTouch && ctrl === 'tilt' && !tilt.ok) enableTilt(); // iOS grants motion access only from a tap
     $('intro').hidden = true; $('hud').hidden = false;
@@ -3906,7 +4116,7 @@ window.__apexBoot = function () {
     }
     buildMap();
     if (mode === 'party') {}
-    else { party.on = false; LAPS = 3; }
+    else { party.on = false; LAPS = fm.on ? fm.laps : 3; }
     partyClear();
     setWeather(!party.on && mode !== 'online' && !bench.on && (weatherPref === 'rain' || (weatherPref === 'mix' && TRACKS[tsel].id === 'ardennes' && Math.random() < 0.5)));
     raceOn = mode !== 'time';
@@ -3919,6 +4129,9 @@ window.__apexBoot = function () {
     $('again').textContent = net.racing ? 'Back to lobby' : 'Race again';
     $('resMenu').textContent = net.racing ? 'Leave room' : 'Menu';
     car.fuel = 100; car.tires = 100;
+    tyreSt.c = frules.start; tyreSt.used = {}; tyreSt.used[tyreSt.c] = 1; tyreSt.pick = tyreSt.c; tyreSt.pen = 0;
+    $('fuelG').hidden = fm.on; $('pitFuelG').hidden = fm.on; $('pitCmp').hidden = !fm.on; $('pitNote').hidden = true;
+    tyreLabel();
     gear.n = 1; gear.shiftT = 0; gear.cut = 0; car.yr = 0; car.axS = 0;
     pit.active = false; pit.cool = false; $('pitPanel').hidden = true;
     laps = 0; cps = [false, false, false, false]; raceTime = 0; lapStart = 0; lapCut = false;
@@ -3928,6 +4141,7 @@ window.__apexBoot = function () {
     logEv('start ' + mode + ' on ' + TRACKS[tsel].id + ' in ' + CARS[sel].id + (party.on ? ', event ' + party.ev.id : '') + ', ' + (rivals.length + 1) + ' cars');
     if (party.on) toast(party.ev.name, TRACKS[tsel].name + ' · ' + party.ev.note);
     else if (weather.wet) toast('Rain', 'Wet track · less grip');
+    else if (fm.on) toast('Formula race · ' + LAPS + ' laps', 'Starting on ' + CMP[tyreSt.c].name + (fRuleOn() ? ' · two compounds needed' : ''));
     warmUp();
   }
   // Build every shader during the countdown. A shader that is first needed mid-race (tire smoke, the wind,
@@ -3951,6 +4165,7 @@ window.__apexBoot = function () {
     $('hud').hidden = true; $('intro').hidden = false;
     pit.active = false;
     clearRivals(); raceOn = false; finished = null;
+    if (fm.on) { fm.on = false; if (fm.keepSel >= 0 && fm.keepSel !== sel) { sel = fm.keepSel; if (rebuildCar) rebuildCar(); } fm.keepSel = -1; }
     ghostClear();
     partyClear();
     if (party.on) { party.on = false; useTrack(party.t0); }
@@ -4023,7 +4238,12 @@ window.__apexBoot = function () {
     { color: 0x4f8cff, css: '#4f8cff' }
   ];
   var net = { stage: '', on: false, host: false, busy: false, racing: false, peer: null, hostConn: null, conns: [], players: [],
-              id: 0, code: '', track: 0, tok: 0, timer: 0, sendT: 0 };
+              id: 0, code: '', track: 0, tok: 0, timer: 0, sendT: 0,
+              rules: { f: 0, laps: frules.laps, wear: frules.wear, two: frules.two ? 1 : 0 } };
+  function cleanRules(r) {
+    if (!r || typeof r !== 'object') return { f: 0, laps: 5, wear: 'normal', two: 1 };
+    return { f: r.f ? 1 : 0, laps: F_LAPS.indexOf(r.laps) >= 0 ? r.laps : 5, wear: F_LIFE[r.wear] ? r.wear : 'normal', two: r.two ? 1 : 0 };
+  }
   var myName = recall('apex-dusk.name') || '';
 
   function netMsg(text, bad) { var el = $('netMsg'); el.textContent = text || ''; el.classList.toggle('bad', !!bad); }
@@ -4123,7 +4343,7 @@ window.__apexBoot = function () {
   function pushHost() {
     if (!net.R) return;
     net.R.presence({ app: 'apex', code: net.code, role: 'host', name: myName, car: sel, track: net.track,
-                     players: net.players, start: net.start, deny: net.deny });
+                     players: net.players, start: net.start, deny: net.deny, rules: net.rules });
   }
   function roomHost(tok, room) {
     var code = roomCode();
@@ -4224,7 +4444,7 @@ window.__apexBoot = function () {
       if (net.timer) { clearTimeout(net.timer); net.timer = 0; }
       net.busy = false; net.on = true; net.host = false; net.id = seat.id; net.hostPeer = host.peer;
       net.lastStart = hp.start | 0; net.lastHost = hp;
-      net.players = list; net.track = trackIdx(hp.track);
+      net.players = list; net.track = trackIdx(hp.track); net.rules = cleanRules(hp.rules);
       logEv('online: joined room ' + code + ' as player ' + (seat.id + 1));
       netMsg('');
       mode = 'online';
@@ -4251,7 +4471,7 @@ window.__apexBoot = function () {
       }
       if (net.seatGone) { clearTimeout(net.seatGone); net.seatGone = 0; }
       var gone = net.players.filter(function (o) { return !players.some(function (n) { return n.id === o.id; }); });
-      net.players = players; net.track = trackIdx(hp.track);
+      net.players = players; net.track = trackIdx(hp.track); net.rules = cleanRules(hp.rules);
       gone.forEach(function (o) { dropRemote(o.id); });
       if ((hp.start | 0) > net.lastStart) { net.lastStart = hp.start | 0; beginOnline(); }
       else if (state === 'menu') {
@@ -4386,7 +4606,7 @@ window.__apexBoot = function () {
   }
   function sendLobby() {
     if (net.R) pushHost();
-    else broadcast({ t: 'lobby', players: net.players, track: net.track });
+    else broadcast({ t: 'lobby', players: net.players, track: net.track, rules: net.rules });
     if (screenNow === 'lobby') renderLobby();
   }
   function hostAccept(tok, c) {
@@ -4492,13 +4712,13 @@ window.__apexBoot = function () {
     } else if (!net.on) {
       return;
     } else if (m.t === 'lobby') {
-      net.players = cleanPlayers(m.players); net.track = trackIdx(m.track);
+      net.players = cleanPlayers(m.players); net.track = trackIdx(m.track); net.rules = cleanRules(m.rules);
       if (state === 'menu') {
         if (tsel !== net.track) selectTrack(net.track);
         if (screenNow === 'lobby') renderLobby();
       }
     } else if (m.t === 'start') {
-      net.players = cleanPlayers(m.players); net.track = trackIdx(m.track);
+      net.players = cleanPlayers(m.players); net.track = trackIdx(m.track); net.rules = cleanRules(m.rules);
       beginOnline();
     } else if (m.t === 's') {
       onState(m);
@@ -4531,7 +4751,7 @@ window.__apexBoot = function () {
       var li = document.createElement('li'), sw = document.createElement('i'), a = document.createElement('span'), b = document.createElement('span');
       sw.style.background = SLOT_LOOK[p.id % SLOT_LOOK.length].css;
       a.textContent = p.name + (p.id === net.id ? ' (you)' : '') + (p.id === 0 ? ' · host' : '');
-      b.textContent = CARS[carIdx(p.car)].name;
+      b.textContent = net.rules.f ? 'Formula' : CARS[carIdx(p.car)].name;
       li.appendChild(sw); li.appendChild(a); li.appendChild(b); ol.appendChild(li);
     });
     for (var k = net.players.length; k < MAX_PLAYERS; k++) {
@@ -4544,9 +4764,19 @@ window.__apexBoot = function () {
     $('lobTrackPrev').disabled = $('lobTrackNext').disabled = !net.host;
     $('lobTrackWho').textContent = net.host ? '' : '(the host picks)';
     $('lobCarName').textContent = CARS[sel].name;
+    var R = net.rules, f = !!R.f;
+    $('lobModeName').textContent = f ? 'Formula' : 'Race';
+    $('lobModeWho').textContent = net.host ? '' : '(the host picks)';
+    ['lobModePrev', 'lobModeNext', 'lobLapsPrev', 'lobLapsNext', 'lobWearPrev', 'lobWearNext', 'lobTwoPrev', 'lobTwoNext'].forEach(function (id) { $(id).disabled = !net.host; });
+    $('lobCarWrap').hidden = f; $('lobF').hidden = !f;
+    $('lobLaps').textContent = String(R.laps);
+    $('lobWear').textContent = R.wear.charAt(0).toUpperCase() + R.wear.slice(1);
+    $('lobTwo').textContent = R.two ? 'On' : 'Off';
+    $('lobTyre').textContent = CMP[frules.start].name;
     $('lobbyStart').hidden = !net.host;
     $('lobbyMsg').textContent = !net.host ? 'Waiting for the host to start the race.'
       : net.players.length < 2 ? 'Share the code. Your friends pick Online race, type it, and press Join room.'
+      : f ? 'Start when everyone is in. Formula rules, ' + R.laps + ' laps, everyone in the Formula car.'
       : 'Start when everyone is in. Three laps.';
   }
   function stepTrack(d) {
@@ -4586,7 +4816,7 @@ window.__apexBoot = function () {
     clearRivals();
     net.players.forEach(function (p) {
       if (p.id === net.id) return;
-      var base = CARS[carIdx(p.car)], look = SLOT_LOOK[p.id % SLOT_LOOK.length];
+      var base = fm.on ? CARS[FORMULA_I] : CARS[carIdx(p.car)], look = SLOT_LOOK[p.id % SLOT_LOOK.length];
       var def = {}; for (var key in base) def[key] = base[key];
       def.color = look.color;
       var slot = gridSlot(p.id);
@@ -4660,11 +4890,23 @@ window.__apexBoot = function () {
   $('lobTrackPrev').addEventListener('click', function () { stepTrack(-1); });
   $('lobTrackNext').addEventListener('click', function () { stepTrack(1); });
   $('lobCarPrev').addEventListener('click', function () { stepCar(-1); });
+  function stepRule(fn) { if (!net.on || !net.host) return; fn(net.rules); sendLobby(); }
+  function stepIn(list, v, d) { return list[(list.indexOf(v) + d + list.length) % list.length]; }
+  $('lobModePrev').addEventListener('click', function () { stepRule(function (R) { R.f = R.f ? 0 : 1; }); });
+  $('lobModeNext').addEventListener('click', function () { stepRule(function (R) { R.f = R.f ? 0 : 1; }); });
+  $('lobLapsPrev').addEventListener('click', function () { stepRule(function (R) { R.laps = stepIn(F_LAPS, R.laps, -1); }); });
+  $('lobLapsNext').addEventListener('click', function () { stepRule(function (R) { R.laps = stepIn(F_LAPS, R.laps, 1); }); });
+  $('lobWearPrev').addEventListener('click', function () { stepRule(function (R) { R.wear = stepIn(F_WEAR, R.wear, -1); }); });
+  $('lobWearNext').addEventListener('click', function () { stepRule(function (R) { R.wear = stepIn(F_WEAR, R.wear, 1); }); });
+  $('lobTwoPrev').addEventListener('click', function () { stepRule(function (R) { R.two = R.two ? 0 : 1; }); });
+  $('lobTwoNext').addEventListener('click', function () { stepRule(function (R) { R.two = R.two ? 0 : 1; }); });
+  $('lobTyrePrev').addEventListener('click', function () { frules.start = stepIn(CMP_KEYS, frules.start, -1); saveFormula(); fPaint(); renderLobby(); });
+  $('lobTyreNext').addEventListener('click', function () { frules.start = stepIn(CMP_KEYS, frules.start, 1); saveFormula(); fPaint(); renderLobby(); });
   $('lobCarNext').addEventListener('click', function () { stepCar(1); });
   $('lobbyStart').addEventListener('click', function () {
     if (!net.on || !net.host) return;
     if (net.R) { net.start = (net.start | 0) + 1; pushHost(); }
-    else broadcast({ t: 'start', track: net.track, players: net.players });
+    else broadcast({ t: 'start', track: net.track, players: net.players, rules: net.rules });
     beginOnline();
   });
   $('roomCopy').addEventListener('click', function () {
@@ -4888,7 +5130,7 @@ window.__apexBoot = function () {
   function tireF(alpha, cap, B) { return cap * Math.sin(1.45 * Math.atan(B * alpha)); }
   function simDrive(dt, d, inp, o) {
     var L = d.len * 0.6, a = L * (d.open ? 0.55 : 0.52), b = L - a, hcg = d.open ? 0.2 : 0.3, k2 = a * b * 1.1;
-    var mu = d.grip * 0.42 * o.surf * (0.8 + 0.2 * o.tire) * (weather.wet ? 0.8 : 1) * o.pf.grip * (1 - 0.4 * (car.unsettle || 0));
+    var mu = d.grip * 0.42 * o.surf * (fm.on ? CMP[tyreSt.c].grip * tyreGrip(o.tire) : 0.8 + 0.2 * o.tire) * (weather.wet ? 0.8 : 1) * o.pf.grip * (1 - 0.4 * (car.unsettle || 0));
     var r = car.yr || 0, n = 4, h = dt / n, res = { spin: 0, lock: 0, slip: 0 };
     for (var it = 0; it < n; it++) {
       var s = Math.sin(car.h), c = Math.cos(car.h);
@@ -4965,7 +5207,7 @@ window.__apexBoot = function () {
     var gravel = ENV && off && GRVL[n.i] && OUTS[n.i] === (lat > 0 ? 1 : -1);
     var tire = car.tires / 100;
     var pf = partyFx();
-    var maxV = (off ? (gravel ? 17 : 26) : d.maxV) * (0.9 + 0.1 * tire) * pf.maxV;
+    var maxV = (off ? (gravel ? 17 : 26) : d.maxV) * (fm.on ? 1 : 0.9 + 0.1 * tire) * pf.maxV;
     var air = car.air;
     var up = inp.up && car.fuel > 0 && !air;
     // Drift state, 0 to 1. The handbrake starts a slide; throttle keeps it alive while the car is still sideways.
@@ -5021,7 +5263,7 @@ window.__apexBoot = function () {
     } else {
     car.yr = 0; car.wheelspin = 0; car.locked = 0;
     // rear grip falls away in a drift, so the car keeps sliding until you ease off or straighten up
-    var baseGrip = off ? 4 : d.grip * (0.45 + 0.55 * tire);
+    var baseGrip = off ? 4 : d.grip * (fm.on ? CMP[tyreSt.c].grip * tyreGrip(tire) : 0.45 + 0.55 * tire);
     var driftGrip = 1.4 + (d.grip - 5.7) * 0.15;
     var grip = (inp.hand ? 1.2 : baseGrip + (driftGrip - baseGrip) * dr) * pf.grip * (1 - 0.45 * (car.unsettle || 0)) * (weather.wet ? 0.8 : 1);
     vr *= Math.exp(-(air ? 0.1 : grip) * dt); // no tire grip in the air
@@ -5076,7 +5318,8 @@ window.__apexBoot = function () {
     if (state === 'racing') {
       var spf = clamp(Math.abs(vf) / d.maxV, 0, 1);
       var econ = party.on ? 0 : raceOn ? 0.5 : 1; // a race is three laps, so fuel and tires last twice as long
-      car.fuel = Math.max(0, car.fuel - d.burn * econ * dt * (up ? 0.55 + 0.6 * spf : 0.04));
+      if (!fm.on) car.fuel = Math.max(0, car.fuel - d.burn * econ * dt * (up ? 0.55 + 0.6 * spf : 0.04));
+      else econ = fWearEcon(tyreSt.c); // Formula: no fuel, and the tyres wear by compound
       var slip = clamp(Math.abs(vr) / 8, 0, 1);
       var moving = Math.abs(vf) > 5;
       car.tires = Math.max(0, car.tires - d.wear * econ * dt * (0.35 * spf + 1.5 * slip + (inp.hand && moving ? 0.8 : 0) + (off && moving ? 0.5 : 0)));
@@ -5115,14 +5358,23 @@ window.__apexBoot = function () {
       if (pit.active) {
         car.vx = car.vz = 0;
         pit.t += dt;
+        if (fm.on) {
+          if (pit.t >= TIRE_TIME) {
+            car.tires = 100; tyreSt.c = tyreSt.pick; tyreSt.used[tyreSt.c] = 1; tyreLabel();
+            pit.active = false; pit.cool = true; $('pitPanel').hidden = true;
+            toast('Pit stop ' + pit.t.toFixed(1) + ' s', CMP[tyreSt.c].name + ' tyres on. Go!');
+          }
+        } else {
         car.fuel = Math.min(100, car.fuel + FUEL_RATE * dt);
         if (pit.t >= TIRE_TIME) car.tires = 100;
-        if (pit.t >= TIRE_TIME && car.fuel >= 100) {
+        }
+        if (!fm.on && pit.t >= TIRE_TIME && car.fuel >= 100) {
           pit.active = false; pit.cool = true; $('pitPanel').hidden = true;
           toast('Pit stop ' + pit.t.toFixed(1) + ' s', 'Full tank and new tires. Go!');
         }
       } else if (!pit.cool && bd < 2.8 && info.speed < 2.2) {
         pit.active = true; pit.t = 0; car.vx = car.vz = 0; $('pitPanel').hidden = false;
+        if (fm.on) { tyreSt.pick = fSuggest(); paintPitCmp(); }
       }
       if (pit.cool && bd > 5) pit.cool = false;
     }
@@ -5262,7 +5514,11 @@ window.__apexBoot = function () {
       setWidth('tireBar', car.tires); setLevel('tireBar', level(car.tires, 45, 25));
       setText('fuelPct', Math.ceil(car.fuel) + '%');
       setText('tirePct', Math.ceil(car.tires) + '%');
-      setHidden('boxChip', !(state === 'racing' && !party.on && !pit.active && (car.fuel < 25 || car.tires < 35)));
+      if (fm.on) {
+        var needCmp = !fRuleMet() && fLapsLeft() <= 2 && fLapsLeft() >= 1;
+        setText('boxChip', needCmp ? 'Pit: second compound needed' : 'Box this lap');
+        setHidden('boxChip', !(state === 'racing' && !pit.active && (car.tires < 28 || needCmp)));
+      } else setHidden('boxChip', !(state === 'racing' && !party.on && !pit.active && (car.fuel < 25 || car.tires < 35)));
       if (pit.active) {
         var tp = Math.min(1, pit.t / TIRE_TIME) * 100;
         $('pitFuelBar').style.width = car.fuel.toFixed(1) + '%'; $('pitFuelPct').textContent = Math.floor(car.fuel) + '%';
