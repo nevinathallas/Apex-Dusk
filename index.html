@@ -131,6 +131,13 @@
     text-shadow: 0 4px 28px rgba(20, 16, 40, 0.65); white-space: nowrap;
   }
   #toast.show { opacity: 1; }
+  #corner {
+    position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 11%); transform: translateX(-50%);
+    opacity: 0; transition: opacity 0.35s; pointer-events: none; white-space: nowrap;
+    font-family: var(--mono); font-weight: 600; font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase;
+    color: #fff; background: rgba(12, 12, 18, 0.55); padding: 5px 14px; border-radius: 999px;
+  }
+  #corner.show { opacity: 1; }
   #toast small { display: block; font-family: var(--mono); font-weight: 500; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--good); margin-top: 4px; }
 
   .pit-panel {
@@ -442,6 +449,7 @@
   </div>
   <div class="center-msg"><div id="count">3</div></div>
   <div id="toast"></div>
+  <div id="corner" aria-live="off"></div>
   <div class="pit-panel" id="pitPanel" hidden>
     <h2>PIT STOP</h2>
     <div class="gauge"><span class="label">Fuel</span><div class="gbar"><i id="pitFuelBar"></i></div><b id="pitFuelPct">0%</b></div>
@@ -938,6 +946,8 @@ window.__apexBoot = function () {
       // forest hills all around; grandstands at La Source, Eau Rouge, Pouhon, Blanchimont, the Bus Stop and opposite the pits
       env: { kind: 'forest', base: 7, outW: 26, inW: 10, asphalt: 0.55, gravel: true, barrier: 'armco', treeMul: 3, treeScale: 1.35, noise: 14,
              stands: [[0.008, 90, 1], [0.05, 50], [0.15, 70], [0.57, 50], [0.86, 50], [0.955, 60]] },
+      corners: [[0.042, 'La Source'], [0.132, 'Eau Rouge'], [0.153, 'Raidillon'], [0.33, 'Les Combes'], [0.368, 'Malmedy'], [0.416, 'Bruxelles'],
+                [0.53, 'Pouhon'], [0.627, 'Fagnes'], [0.691, 'Campus'], [0.723, 'Stavelot'], [0.819, 'Blanchimont'], [0.953, 'Bus Stop']],
       blurb: 'Laid out like Spa: plunge into Eau Rouge, climb the Raidillon, flat out at Blanchimont.',
       level: [120, 35], // the start straight and La Source stay level
       pts: [[0,0],[40,0],[80,0],[121,1],[129,5],[133,13],[132,22],[126,29],[96,49],[77,60],[53,71],[31,79],[8,85],[-51,95],[-110,106],[-119,109],[-145,122],[-158,126],[-167,126],[-178,125],[-208,114],[-218,112],[-259,113],[-301,115],[-343,116],[-371,114],[-423,101],[-477,88],[-530,75],[-583,63],[-636,50],[-690,37],[-710,36],[-717,32],[-721,25],[-721,17],[-717,1],[-719,-6],[-722,-11],[-729,-15],[-742,-17],[-775,-27],[-784,-33],[-790,-42],[-792,-53],[-795,-93],[-799,-134],[-802,-175],[-802,-187],[-800,-192],[-796,-197],[-791,-201],[-786,-203],[-780,-203],[-773,-201],[-768,-198],[-764,-194],[-760,-188],[-759,-181],[-756,-123],[-751,-113],[-747,-109],[-741,-107],[-712,-101],[-682,-95],[-658,-89],[-620,-75],[-581,-62],[-541,-48],[-531,-47],[-519,-50],[-510,-54],[-502,-61],[-482,-88],[-477,-99],[-473,-119],[-474,-133],[-477,-145],[-488,-164],[-516,-199],[-544,-234],[-572,-269],[-579,-282],[-581,-289],[-581,-297],[-579,-305],[-576,-311],[-568,-320],[-552,-330],[-545,-335],[-538,-346],[-536,-358],[-537,-366],[-540,-374],[-559,-412],[-579,-450],[-582,-460],[-580,-467],[-578,-473],[-574,-476],[-569,-480],[-518,-503],[-504,-505],[-495,-504],[-482,-499],[-471,-490],[-448,-462],[-438,-446],[-429,-428],[-421,-403],[-412,-369],[-408,-346],[-408,-327],[-410,-287],[-411,-246],[-410,-231],[-406,-210],[-397,-187],[-386,-169],[-368,-144],[-343,-113],[-335,-107],[-327,-102],[-314,-97],[-262,-91],[-210,-85],[-179,-76],[-134,-57],[-111,-57],[-90,-55],[-85,-54],[-82,-52],[-79,-48],[-78,-44],[-79,-39],[-82,-34],[-95,-20],[-97,-12],[-95,-5],[-92,-2],[-88,0],[-44,0]],
@@ -949,6 +959,7 @@ window.__apexBoot = function () {
       env: { kind: 'island', base: 3.5, outW: 13, inW: 4, asphalt: 1, asphaltIn: 0.4, barrier: 'concrete', shore: 40, treeMul: 1.3, noise: 0,
              stands: [[0.008, 90, 1], [0.11, 60], [0.655, 60], [0.94, 50]],
              city: { dir: [-0.7, 0.7], dist: 680, depth: 260, width: 1200, count: 80, tall: 210, dome: [-700, -170, 42] } },
+      corners: [[0.101, 'Turns 1 and 2'], [0.206, 'Turns 3 and 4'], [0.301, 'Turns 6 and 7'], [0.51, 'Turns 8 and 9'], [0.664, "L'Epingle"], [0.93, 'Wall of Champions']],
       blurb: 'Laid out like Montreal: flat and fast, a hairpin, the long back straight and a last chicane.',
       pts: [[0,0],[43,0],[87,0],[115,1],[137,5],[192,23],[197,23],[201,21],[205,18],[210,12],[216,9],[223,8],[231,11],[235,15],[237,21],[237,26],[235,32],[217,65],[199,86],[193,107],[176,139],[169,149],[164,153],[158,156],[151,155],[146,153],[143,150],[123,125],[116,121],[109,121],[102,124],[60,146],[34,166],[12,176],[3,178],[-8,177],[-31,167],[-65,159],[-73,159],[-80,162],[-84,166],[-86,172],[-88,186],[-91,191],[-95,195],[-101,199],[-108,202],[-128,204],[-146,204],[-177,200],[-207,195],[-253,185],[-303,169],[-337,151],[-373,133],[-376,129],[-378,124],[-379,112],[-380,105],[-385,97],[-393,91],[-401,86],[-431,71],[-463,56],[-499,41],[-527,33],[-577,32],[-627,32],[-632,30],[-637,26],[-640,21],[-640,16],[-639,10],[-636,5],[-632,2],[-625,0],[-580,0],[-534,-1],[-477,-11],[-419,-22],[-372,-23],[-325,-25],[-277,-26],[-230,-26],[-182,-26],[-134,-25],[-129,-24],[-125,-21],[-109,-1],[-101,3],[-95,3],[-84,0],[-42,0]] },
     // Dusk Party circuits: one per event. Time attack can use them too; Race and Online cannot
@@ -1807,6 +1818,100 @@ window.__apexBoot = function () {
     if (boardTex) mesh(Bd, new THREE.MeshBasicMaterial({ map: boardTex, side: THREE.DoubleSide }));
     if (solid.length) { var sm = new THREE.Mesh(mergeGeos(solid, solidC), new THREE.MeshLambertMaterial({ vertexColors: true })); sm.castShadow = true; G.add(sm); }
   }
+  // braking boards: 150, 100 and 50 metres before each hard stop, on the outside of the corner, facing the cars
+  var boardNumTex = {};
+  function brakeBoardTex(n) {
+    if (boardNumTex[n] !== undefined) return boardNumTex[n];
+    var cv, x;
+    try { cv = document.createElement('canvas'); cv.width = 128; cv.height = 96; x = cv.getContext('2d'); } catch (e) { x = null; }
+    if (!x || !x.fillRect) return (boardNumTex[n] = null);
+    x.fillStyle = '#f4f1ea'; x.fillRect(0, 0, 128, 96);
+    x.strokeStyle = '#d8402c'; x.lineWidth = 8; x.strokeRect(4, 4, 120, 88);
+    var img = wordImg(String(n), '#141418', false);
+    if (img) x.drawImage(img, 64 - img.width * 0.55 / 2, 48 - img.height * 0.55 / 2, img.width * 0.55, img.height * 0.55);
+    var t = new THREE.CanvasTexture(cv); t.anisotropy = 4;
+    return (boardNumTex[n] = t);
+  }
+  function brakeZones() {
+    var step = LEN / N, out = [];
+    for (var i = 0; i < N; i++) {
+      if (RAD[i] > 35) continue;
+      var ok = true;
+      for (var d = -8; d <= 8 && ok; d++) if (RAD[(i + d + N) % N] < RAD[i]) ok = false;
+      if (!ok) continue;
+      // where the corner starts: back along the road while it still bends
+      var entry = i, back = 0;
+      while (back < 60 / step && RAD[(entry - 1 + N) % N] < 120) { entry = (entry - 1 + N) % N; back++; }
+      // only after a real straight: the road before the boards runs nearly straight
+      var straight = true;
+      for (var k = Math.round(35 / step); k < Math.round(140 / step) && straight; k++) if (RAD[(entry - k + N) % N] < 90) straight = false;
+      if (!straight) continue;
+      if (out.length && ((i - out[out.length - 1].apex + N) % N) * step < 120) continue;
+      out.push({ apex: i, entry: entry });
+    }
+    return out;
+  }
+  function buildBrakeBoards(G, def) {
+    if (!lookCfg() || def.party) return;
+    var step = LEN / N, posts = [], postC = [], postCol = new THREE.Color(0x4a4d55), e = W + K;
+    var perNum = { 150: [], 100: [], 50: [] };
+    brakeZones().forEach(function (z) {
+      var t = 0; for (var k = -6; k <= 6; k++) { var q = (z.apex + k + N) % N, q2 = (q + 3) % N; t += TX[q] * TZ[q2] - TZ[q] * TX[q2]; }
+      var s = t > 0 ? 1 : -1; // the outside of the corner
+      [150, 100, 50].forEach(function (m) {
+        var i = (z.entry - Math.round(m / step) + N) % N;
+        var off = s * (e + (ENV ? Math.min(1.4, (s > 0 ? ROP[i] : RON[i]) - 0.6) : 1.2));
+        var x = sideX(i, off), zz = sideZ(i, off), y = PY[i], h = headingAt(i) + Math.PI;
+        var pg = new THREE.BoxGeometry(0.12, 2.3, 0.12); pg.translate(x, y + 1.15, zz); posts.push(pg); postC.push(postCol);
+        var bg = new THREE.PlaneGeometry(1.7, 1.28); bg.rotateY(h - s * 0.35); bg.translate(x, y + 2.0, zz);
+        perNum[m].push(bg);
+      });
+    });
+    if (!posts.length) return;
+    var pm = new THREE.Mesh(mergeGeos(posts, postC), new THREE.MeshLambertMaterial({ vertexColors: true })); pm.castShadow = true; G.add(pm);
+    [150, 100, 50].forEach(function (m) {
+      if (!perNum[m].length) return;
+      var geo = mergeGeosUV(perNum[m]), tex = brakeBoardTex(m);
+      var mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, color: tex ? 0xffffff : 0xf4f1ea, side: THREE.DoubleSide }));
+      mesh.castShadow = true; G.add(mesh);
+    });
+  }
+  // like mergeGeos, keeping texture coordinates (for pieces that share one picture)
+  function mergeGeosUV(list) {
+    var pos = [], nor = [], uv = [], idx = [], base = 0;
+    list.forEach(function (g) {
+      var p = g.attributes.position, n = g.attributes.normal, t = g.attributes.uv;
+      for (var v = 0; v < p.count; v++) { pos.push(p.getX(v), p.getY(v), p.getZ(v)); nor.push(n.getX(v), n.getY(v), n.getZ(v)); uv.push(t.getX(v), t.getY(v)); }
+      if (g.index) for (var k = 0; k < g.index.count; k++) idx.push(base + g.index.getX(k)); else for (var u = 0; u < p.count; u++) idx.push(base + u);
+      base += p.count; g.dispose();
+    });
+    var out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    out.setIndex(idx);
+    return out;
+  }
+  // corner names: the name of the next corner shows at the top of the screen as you come up to it
+  var cornerList = [], cornerShown = null;
+  function setupCorners(def) {
+    cornerList = (def.corners || []).map(function (c) { return { i: Math.round(c[0] * N) % N, name: c[1] }; });
+    cornerShown = null; var el = $('corner'); if (el) el.classList.remove('show');
+  }
+  function updateCorner() {
+    var el = $('corner'); if (!el) return;
+    var name = null;
+    if (state === 'racing' && cornerList.length) {
+      var step = LEN / N;
+      for (var k = 0; k < cornerList.length; k++) {
+        var d = (cornerList[k].i - car.idx + N) % N;
+        if (d * step < 170 || (N - d) * step < 25) { name = cornerList[k].name; break; }
+      }
+    }
+    if (name === cornerShown) return;
+    cornerShown = name;
+    if (name) { el.textContent = name; el.classList.add('show'); } else el.classList.remove('show');
+  }
   // grandstands: stepped seating with a roof, facing the track, all in one mesh
   function buildStands(G) {
     var geos = [], cols = [], seatCols = [0x3a6fd8, 0xd8402c, 0xf2b233, 0x3fc7c0, 0xe9e4da], conc = new THREE.Color(0x8f8c96), roofC = new THREE.Color(0x4a4860);
@@ -2041,6 +2146,7 @@ window.__apexBoot = function () {
     }
     G.add(B.mesh());
     if (ENV) { buildTerrain(G, minX, maxX, minZ, maxZ); buildStands(G); buildTrackside(G); buildCity(G, (minX + maxX) / 2, (minZ + maxZ) / 2); }
+    buildBrakeBoards(G, def); setupCorners(def);
 
     // start line and gantry
     var h0 = headingAt(0);
@@ -4610,6 +4716,7 @@ window.__apexBoot = function () {
     carObj.spins.forEach(function (w) { w.rotation.x = wheelAng; });
     carObj.fronts.forEach(function (p) { p.rotation.y = -car.steer * 0.45; });
     setBrakeLamps(carObj, state === 'racing' && (inp.down || inp.brk > 0.05) && spd > 1);
+    updateCorner();
 
     // smoke
     if (state === 'racing') {
