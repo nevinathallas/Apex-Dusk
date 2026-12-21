@@ -966,6 +966,10 @@
   #scr-main #gpuWarn, #scr-main .gpu-warn { max-width: min(46ch, 40vw); }
 
   .hud .keys-hint { background: rgba(8, 12, 32, 0.55); padding: 6px 10px; border-left: 3px solid var(--gold); }
+  /* DRS and safety-car tags sit beside the BEST time, never over the car */
+  .hud .drs { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 14.6vh); left: calc(50% + 25vh); transform: skewX(-12deg); font-size: clamp(11px, 3.4vh, 18px); padding: 0.2vh 1.6vh; }
+  .hud .drs.sc { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 14.6vh); left: auto; right: calc(50% + 25vh); }
+
 /* ===== COIN-OP 2 END ===== */
 </style>
 
@@ -3913,7 +3917,7 @@ window.__apexBoot = function () {
     // a wing swept along a path of leading-edge points: the section is a thin cambered foil whose chord runs back
     // (and up by aoa); the thickness always stands square to the path, so a tip that turns down becomes an end plate
     function sweep(path, chord, thick, camber, aoa, c, closeEnds) {
-      var n = 9, sec = [];
+      var n = 7, sec = [];
       for (var k = 0; k <= n; k++) {
         var xx = 0.5 - 0.5 * Math.cos(Math.PI * k / n), yt = 5 * thick * (0.2969 * Math.sqrt(xx) - 0.126 * xx - 0.3516 * xx * xx + 0.2843 * xx * xx * xx - 0.1036 * xx * xx * xx * xx), yc = camber * 4 * xx * (1 - xx);
         sec.push([xx, yc, yt]);
@@ -3947,10 +3951,10 @@ window.__apexBoot = function () {
     // ---------------- the spine: nose, cockpit, airbox and engine cover in one loft ----------------
     // stations along z (nose to tail): bottom y, lower half width, shoulder y, top half width, top y, cockpit dip
     var ST = [
-      [2.36, 0.15, 0.055, 0.2, 0.045, 0.255, 0],
-      [2.2, 0.15, 0.07, 0.22, 0.055, 0.285, 0],
-      [1.9, 0.16, 0.095, 0.26, 0.07, 0.34, 0],
-      [1.55, 0.16, 0.12, 0.31, 0.09, 0.41, 0],
+      [2.36, 0.13, 0.075, 0.2, 0.06, 0.27, 0],
+      [2.2, 0.13, 0.09, 0.23, 0.07, 0.31, 0],
+      [1.9, 0.14, 0.11, 0.28, 0.085, 0.38, 0],
+      [1.55, 0.15, 0.13, 0.33, 0.1, 0.44, 0],
       [1.2, 0.13, 0.15, 0.37, 0.115, 0.48, 0],
       [0.85, 0.1, 0.2, 0.45, 0.15, 0.57, 0],
       [0.55, 0.09, 0.235, 0.52, 0.17, 0.63, 0],
@@ -4032,6 +4036,7 @@ window.__apexBoot = function () {
       plate([[1.05, 0.085], [0.65, 0.085], [0.7, 0.2], [1.0, 0.13]], 0.012, sd * 0.42, carbon2);
       plate([[1.05, 0.085], [0.6, 0.085], [0.66, 0.17], [1.0, 0.12]], 0.012, sd * 0.52, carbon2);
     });
+    [-1, 1].forEach(function (sd) { add(new THREE.BoxGeometry(0.03, 0.035, 1.75), carbon2, sd * (fw - 0.005), 0.1, -0.35); });
     var dif = new THREE.Shape(); dif.moveTo(-1.45, 0.085); dif.lineTo(-2.25, 0.36); dif.lineTo(-2.25, 0.38); dif.lineTo(-1.45, 0.11);
     var difg = new THREE.ExtrudeGeometry(dif, { depth: 1.0, bevelEnabled: false }); difg.rotateY(-Math.PI / 2); difg.translate(0.5, 0, 0); add(difg, carbon);
     [-0.5, -0.25, 0, 0.25, 0.5].forEach(function (f) { plate([[-1.45, 0.085], [-2.25, 0.085], [-2.25, 0.37], [-1.45, 0.1]], 0.012, f * 0.98, carbon2); });
@@ -4051,8 +4056,8 @@ window.__apexBoot = function () {
     [-1, 1].forEach(function (sd) {
       // end plate: low at the front, rounded over the top, swept back to the tyre
       var ex = sd * (FW + 0.005);
-      plate([[2.48, 0.035], [2.0, 0.035], [1.97, 0.12], [2.0, 0.22], [2.1, 0.27], [2.28, 0.24], [2.42, 0.15], [2.48, 0.08]], 0.018, ex, carbon2);
-      add(rbox(0.09, 0.012, 0.52, 0.004), carbon, ex - sd * 0.03, 0.036, 2.23);
+      plate([[2.46, 0.04], [2.02, 0.04], [1.98, 0.1], [2.02, 0.2], [2.1, 0.25], [2.2, 0.255], [2.24, 0.2], [2.3, 0.17], [2.4, 0.12], [2.46, 0.08]], 0.01, ex, paint2);
+      add(rbox(0.06, 0.01, 0.46, 0.004), carbon, ex - sd * 0.02, 0.04, 2.24);
       // the nose sits on the second element on two short pylons
       plate([[2.32, 0.1], [2.05, 0.12], [2.08, 0.2], [2.3, 0.2]], 0.014, sd * 0.06, carbon);
     });
@@ -4070,7 +4075,7 @@ window.__apexBoot = function () {
       new THREE.Vector3(-0.27, 0.64, -0.21), new THREE.Vector3(-0.28, 0.78, -0.13), new THREE.Vector3(-0.24, hy - 0.01, 0.09),
       new THREE.Vector3(-0.12, hy + 0.01, 0.29), new THREE.Vector3(0, hy + 0.015, 0.35), new THREE.Vector3(0.12, hy + 0.01, 0.29),
       new THREE.Vector3(0.24, hy - 0.01, 0.09), new THREE.Vector3(0.28, 0.78, -0.13), new THREE.Vector3(0.27, 0.64, -0.21)]);
-    var haloG = new THREE.TubeGeometry(haloPath, 48, 0.03, 10, false); add(haloG, carbon);
+    var haloG = new THREE.TubeGeometry(haloPath, 36, 0.03, 8, false); add(haloG, carbon);
     strut([0, hy + 0.01, 0.35], [0, 0.6, 0.57], 0.055, carbon);                                   // the centre pillar
     // the airbox: a rounded intake over the driver's head, a camera pod on top, the roll hoop behind
     var ab = new THREE.Shape(); ab.moveTo(-0.1, 0.72); ab.lineTo(0.1, 0.72); ab.quadraticCurveTo(0.12, 0.88, 0, 0.92); ab.quadraticCurveTo(-0.12, 0.88, -0.1, 0.72);
@@ -4103,7 +4108,7 @@ window.__apexBoot = function () {
       for (k = 1; k <= 3; k++) r.push([half, y - rad - (y - rad - dropTo) * k / 3, z]);
       return r;
     }
-    sweep(uPath(rww, rwy, 0.4, 0.15, -2.0), 0.38, 0.11, 0.07, 0.12, paint);
+    sweep(uPath(rww, rwy, 0.5, 0.12, -2.0), function (t) { var e = Math.min(t, 1 - t); return 0.24 + 0.14 * smooth(e / 0.25); }, 0.09, 0.07, 0.12, paint);
     // the swan-neck pylon up to the main plane, and the beam wing below
     [-1, 1].forEach(function (sd) {
       plate([[-1.85, 0.36], [-2.0, 0.46], [-2.05, 0.66], [-2.02, 0.85], [-2.12, 0.85], [-2.14, 0.62], [-2.08, 0.36]], 0.02, sd * 0.05, carbon);
@@ -4113,7 +4118,7 @@ window.__apexBoot = function () {
     // the upper flap on its own group, so it can lie flat when DRS opens
     var flapG = new THREE.Group(); flapG.position.set(0, rwy + 0.06, -2.28);
     var save = parts.length;
-    sweep(uPath(rww - 0.015, 0.0, -0.08, 0.07, 0.0, 8), 0.25, 0.1, 0.07, 0.0, accentC);
+    sweep(uPath(rww - 0.02, 0.0, -0.06, 0.06, 0.0, 8), 0.22, 0.08, 0.07, 0.0, darkTone);
     var flapGeo = parts.pop(); cols.pop();
     add(rbox(0.03, 0.06, 0.03, 0.008), carbon, 0, rwy + 0.06, -2.26);                       // the DRS actuator pod
 
@@ -4149,20 +4154,20 @@ window.__apexBoot = function () {
     var allParts = [spine.trim, pods.trim, pods.paint].concat(parts), allCols = [null, null, null].concat(cols);
     var shell = new THREE.Mesh(mergeGeos(allParts, allCols), mats.trim); shell.castShadow = true; body.add(shell);
     var skin = new THREE.Mesh(spine.paint, mats.paint); skin.castShadow = true; body.add(skin);
-    var flap = new THREE.Mesh(mergeGeos([flapGeo], [accentC]), mats.trim); flap.castShadow = true; flapG.add(flap); flapG.rotation.x = 0.5; body.add(flapG);
+    var flap = new THREE.Mesh(mergeGeos([flapGeo], [darkTone]), mats.trim); flap.castShadow = true; flapG.add(flap); flapG.rotation.x = 0.5; body.add(flapG);
     var tailMat = new THREE.MeshBasicMaterial({ color: 0xb01a14 });
     var lamp = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.07, 0.03), tailMat); lamp.position.set(0, 0.33, -2.49); body.add(lamp);  // rain light
     var glow = glowSprite(); glow.position.set(0, 0.33, -2.55); glow.scale.set(0.6, 0.45, 1); body.add(glow);
 
     // ---------------- wheels: 18-inch rims under covers, low sidewalls, the compound band, the wake deflector over the front ----------------
     var spins = [], fronts = [], bandMats = [];
-    var rubberM = mats.rubber, coverM = new THREE.MeshStandardMaterial ? new THREE.MeshStandardMaterial({ color: 0x1a1b20, metalness: 0.3, roughness: 0.5 }) : new THREE.MeshLambertMaterial({ color: 0x1a1b20 });
+    var rubberM = mats.rubber;
     [[-1, ZF, TWF], [1, ZF, TWF], [-1, ZR, TWR], [1, ZR, TWR]].forEach(function (w) {
       var sd = w[0], tw = w[2], front = w[1] > 0;
       var pivot = new THREE.Group(); pivot.position.set(sd * (front ? XF : XR), RW, w[1]);
       var spin = new THREE.Group(), r = RW, rimR = r * 0.66;
       var prof = [[rimR, -tw / 2], [r * 0.92, -tw / 2], [r * 0.985, -tw / 2 + 0.03], [r, -tw / 2 + 0.07], [r, tw / 2 - 0.07], [r * 0.985, tw / 2 - 0.03], [r * 0.92, tw / 2], [rimR, tw / 2]];
-      var tyre = new THREE.LatheGeometry(prof.map(function (p) { return new THREE.Vector2(p[0], p[1]); }), 36); tyre.rotateZ(-Math.PI / 2);
+      var tyre = new THREE.LatheGeometry(prof.map(function (p) { return new THREE.Vector2(p[0], p[1]); }), 30); tyre.rotateZ(-Math.PI / 2);
       var tyreCols = new Float32Array(tyre.attributes.position.count * 3); for (var q = 0; q < tyreCols.length; q++) tyreCols[q] = 0.085;
       tyre.setAttribute('color', new THREE.BufferAttribute(tyreCols, 3));
       var tm = new THREE.Mesh(tyre, rubberM); tm.castShadow = true; spin.add(tm);
@@ -4170,12 +4175,21 @@ window.__apexBoot = function () {
       var bg = new THREE.RingGeometry(r * 0.8, r * 0.85, 40); bg.rotateY(Math.PI / 2 * sd);
       var bmesh = new THREE.Mesh(bg, bm); bmesh.position.x = sd * (tw / 2 + 0.003); spin.add(bmesh);
       // the wheel cover, slightly dished, with a ring and the wheel nut
-      var cov = new THREE.Mesh(new THREE.CylinderGeometry(rimR, rimR * 0.96, 0.02, 32), coverM); cov.rotation.z = Math.PI / 2; cov.position.x = sd * (tw / 2 - 0.012); spin.add(cov);
-      var cov2 = cov.clone(); cov2.position.x = -sd * (tw / 2 - 0.012); spin.add(cov2);
-      var lip = new THREE.Mesh(new THREE.TorusGeometry(rimR, 0.012, 4, 32), coverM); lip.rotation.y = Math.PI / 2; lip.position.x = sd * (tw / 2 - 0.004); spin.add(lip);
-      var nut = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.026, 0.04, 6), new THREE.MeshBasicMaterial({ color: 0x55565e })); nut.rotation.z = Math.PI / 2; nut.position.x = sd * (tw / 2 + 0.01); spin.add(nut);
-      // the inner rim and brake duct, which don't turn
-      var still = new THREE.Mesh(new THREE.CylinderGeometry(rimR * 0.98, rimR * 0.98, tw * 0.9, 20, 1, true), coverM); still.rotation.z = Math.PI / 2;
+      // one mesh for the rim, its covers (inside and out, with a ring in the car's colour) and the wheel nut
+      var wg = [], wc = [];
+      var cv1 = new THREE.CylinderGeometry(rimR, rimR * 0.96, 0.02, 28); cv1.rotateZ(Math.PI / 2); cv1.translate(sd * (tw / 2 - 0.012), 0, 0); wg.push(cv1); wc.push(new THREE.Color(0x1a1b20));
+      var cv2 = new THREE.CylinderGeometry(rimR, rimR, 0.02, 20); cv2.rotateZ(Math.PI / 2); cv2.translate(-sd * (tw / 2 - 0.012), 0, 0); wg.push(cv2); wc.push(new THREE.Color(0x1a1b20));
+      var lp = new THREE.TorusGeometry(rimR, 0.013, 4, 28); lp.rotateY(Math.PI / 2); lp.translate(sd * (tw / 2 - 0.004), 0, 0); wg.push(lp); wc.push(new THREE.Color(0x3a3b42));
+      var rr = new THREE.RingGeometry(rimR * 0.55, rimR * 0.66, 28); rr.rotateY(Math.PI / 2 * sd); rr.translate(sd * (tw / 2 - 0.001), 0, 0); wg.push(rr); wc.push(paint2);
+      var nt = new THREE.CylinderGeometry(0.03, 0.03, 0.04, 6); nt.rotateZ(Math.PI / 2); nt.translate(sd * (tw / 2 + 0.008), 0, 0); wg.push(nt); wc.push(new THREE.Color(0x55565e));
+      var wm2 = new THREE.Mesh(mergeGeos(wg, wc), mats.metal); spin.add(wm2);
+      // the inner rim barrel and the brake duct with its scoop, which don't turn
+      var sg = [], sc2 = [];
+      var brl = new THREE.CylinderGeometry(rimR * 0.98, rimR * 0.98, tw * 0.9, 18, 1, true); brl.rotateZ(Math.PI / 2); sg.push(brl); sc2.push(new THREE.Color(0x1a1b20));
+      var drum = new THREE.CylinderGeometry(rimR * 0.8, rimR * 0.8, 0.12, 16); drum.rotateZ(Math.PI / 2); drum.translate(-sd * (tw / 2 + 0.04), 0, 0); sg.push(drum); sc2.push(carbon);
+      var scoop = rbox(0.1, front ? 0.16 : 0.12, 0.16, 0.02); scoop.translate(-sd * (tw / 2 + 0.07), front ? 0.07 : 0.1, front ? 0.16 : 0.14); sg.push(scoop); sc2.push(carbon);
+      var mouth = new THREE.PlaneGeometry(0.08, front ? 0.13 : 0.1); mouth.translate(-sd * (tw / 2 + 0.07), front ? 0.07 : 0.1, (front ? 0.16 : 0.14) + 0.081); sg.push(mouth); sc2.push(dark);
+      var still = new THREE.Mesh(mergeGeos(sg, sc2), mats.metal);
       pivot.add(spin); pivot.add(still);
       if (front) {
         // the wake deflector: a small wing over the inside of the front tyre, on the brake duct
