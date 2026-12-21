@@ -601,260 +601,254 @@
      everything else sits in slanted navy bars, and the race screen is laid out like an arcade cabinet. */
   :root { --navy: rgba(10, 30, 110, 0.88); --navy2: rgba(16, 48, 150, 0.92); --red: #e8231c; --orange: #ff8a1a; }
 
-  /* ----- main menu ----- */
-  .intro { background: linear-gradient(90deg, rgba(8, 24, 90, 0.55) 0%, rgba(8, 24, 90, 0.25) 34%, rgba(8, 24, 90, 0) 55%); }
-  .intro:has(#scr-main:not([hidden])) { background: linear-gradient(90deg, rgba(8, 24, 90, 0.35) 0%, rgba(8, 24, 90, 0) 42%); }
+  /* ----- main menu: logo, six items, OPTIONS top right, the track bottom right; no panel over the scene ----- */
+  .intro { background: linear-gradient(180deg, rgba(36, 98, 232, 0.9) 0%, rgba(18, 62, 196, 0.92) 55%, rgba(12, 42, 150, 0.95) 100%); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+  .intro:has(#scr-main:not([hidden])), .intro:has(#scr-livery:not([hidden])) { background: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+  #scr-main { padding-left: clamp(0px, 9.5vh, 70px); }
   #scr-main h1 {
     position: relative; display: inline-block; align-self: flex-start; color: transparent; text-shadow: none;
-    font-size: clamp(44px, min(7.4vw, 11vh), 92px); line-height: 1; padding: 0 0.12em 0 0.02em; white-space: nowrap; letter-spacing: -0.005em;
+    font-size: clamp(42px, 14.5vh, 96px); line-height: 1; padding: 0 0.14em 0 0.04em; white-space: nowrap; letter-spacing: -0.01em; margin-top: -0.06em;
   }
   #scr-main h1::before, #scr-main h1::after {
     content: attr(data-text); position: absolute; left: 0; top: 0; padding: inherit; white-space: nowrap; display: block;
     width: auto; height: auto; margin: 0; border: 0; transform: none;
   }
-  #scr-main h1::before { color: #111; -webkit-text-stroke: 0.14em #111; text-shadow: 0.05em 0.07em 0 #111; }
+  #scr-main h1::before { color: #111; -webkit-text-stroke: 0.17em #111; text-shadow: 0.04em 0.09em 0 #111, 0.06em 0.11em 0 #111; }
   #scr-main h1::after {
-    background: linear-gradient(180deg, #fff27a 0%, #ffd21f 40%, #ffa51f 70%, #ff7417 100%);
+    background: linear-gradient(180deg, #fff38a 0%, #ffd21f 34%, #ffaa1c 62%, #ff6a12 100%);
     -webkit-background-clip: text; background-clip: text; color: transparent;
   }
-  .logo-bar { align-self: flex-start; width: clamp(230px, 36vw, 470px); height: clamp(8px, 1.3vh, 12px); margin: 4px 0 0 6px; background: var(--red); border: 2px solid #111; transform: skewX(-20deg); box-shadow: 3px 4px 0 #111; }
+  .logo-bar { align-self: flex-start; width: min(74vh, 500px); height: max(6px, 1.9vh); margin: 0.2vh 0 0 1.2vh; background: var(--red); border: 2px solid #111; transform: skewX(-24deg); box-shadow: 2px 3px 0 #111; }
   #scr-main .lede { display: none; }
-  #scr-main .menu { gap: 0; margin-top: 30px; max-width: none; grid-template-columns: max-content; }
+  #scr-main .menu { gap: 0; margin-top: 2.6vh; max-width: none; grid-template-columns: max-content; }
   #scr-main .menu-btn {
     position: relative; isolation: isolate; clip-path: none; background: transparent !important; overflow: visible;
-    font-size: clamp(22px, 3.6vh, 30px); line-height: 1.05; padding: 5px 22px 6px 26px; text-transform: uppercase; color: #fff;
-    display: inline-flex; flex-direction: row; flex-wrap: nowrap; white-space: nowrap; align-items: center; gap: 0; text-align: left; width: max-content;
+    font-size: clamp(18px, 5.9vh, 42px); line-height: 1; padding: 0.22em 0.5em 0.24em clamp(30px, 8.4vh, 64px); min-height: 0; text-transform: uppercase; color: #fff; text-shadow: var(--ol);
+    display: inline-flex; flex-direction: row; flex-wrap: nowrap; white-space: nowrap; align-items: center; gap: 0; text-align: left; width: max-content; letter-spacing: -0.005em;
   }
   #scr-main .menu-btn::before { content: none !important; }
   #scr-main .menu-btn small {
-    display: none; position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%); width: max-content; max-width: 30ch;
-    margin: 0; font-family: var(--display); font-style: italic; font-weight: 800; font-size: 13px; text-transform: none; color: #fff; text-shadow: var(--ol1); white-space: normal; line-height: 1.2;
+    display: none; position: absolute; left: calc(100% + 12px); top: 50%; transform: translateY(-50%); width: max-content;
+    margin: 0; font-family: var(--display); font-style: italic; font-weight: 900; font-size: 0.5em; text-transform: none; color: #fff; text-shadow: var(--ol1); white-space: nowrap; line-height: 1.2; letter-spacing: 0;
   }
-  #scr-main .menu-btn .arw { display: none; font-size: 0.72em; margin-right: 0.3em; color: var(--gold); }
-  #scr-main .menu-btn.sel { color: var(--gold); }
+  #scr-main .menu-btn .arw { display: none; font-size: 0.8em; margin-right: 0.36em; color: var(--gold); text-shadow: var(--ol1); }
+  #scr-main .menu-btn.sel { color: var(--gold); padding-left: clamp(18px, 5.2vh, 40px); padding-right: 0.7em; font-size: clamp(22px, 7.4vh, 52px); margin: 0.1em 0 0.1em -0.25em; }
   #scr-main .menu-btn.sel::after {
-    content: ""; position: absolute; inset: 0 -4px; z-index: -1; background: var(--red); border: 3px solid #111;
-    transform: skewX(-14deg); box-shadow: 4px 5px 0 rgba(0, 0, 0, 0.35);
+    content: ""; position: absolute; inset: 0 -0.1em 0 0; z-index: -1; background: var(--red); border: 3px solid #111;
+    transform: skewX(-12deg); box-shadow: 3px 4px 0 #111;
   }
   #scr-main .menu-btn.sel .arw { display: inline; }
   #scr-main .menu-btn.sel small { display: block; }
   #scr-main .menu-btn:disabled { opacity: 0.55; }
   .opt-btn {
-    position: fixed; z-index: 5; top: calc(env(safe-area-inset-top, 0px) + 18px); right: max(22px, env(safe-area-inset-right, 0px));
-    pointer-events: auto; cursor: pointer; background: transparent; border: 0; color: #fff; padding: 4px 6px;
-    font-family: var(--display); font-style: italic; font-weight: 900; font-size: 20px; text-transform: uppercase; text-shadow: var(--ol);
+    position: fixed; z-index: 5; top: calc(env(safe-area-inset-top, 0px) + 4.2vh); right: max(5.6vw, env(safe-area-inset-right, 0px));
+    pointer-events: auto; cursor: pointer; background: transparent; border: 0; color: #fff; padding: 2px 4px;
+    font-family: var(--display); font-style: italic; font-weight: 900; font-size: clamp(14px, 4.3vh, 30px); text-transform: uppercase; text-shadow: var(--ol1);
   }
   .opt-btn:hover, .opt-btn:focus-visible { color: var(--gold); outline: none; }
   .menu-track {
-    position: fixed; right: max(26px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 26px);
-    text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; pointer-events: none;
+    position: fixed; right: max(4.8vw, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 11vh);
+    text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 0.6vh; pointer-events: none;
     font-family: var(--display); font-style: italic; font-weight: 900; text-transform: uppercase;
   }
-  .menu-track b { font-size: clamp(18px, 3vh, 28px); color: var(--gold); text-shadow: var(--ol); }
-  .menu-track span { font-size: 14px; color: #fff; text-shadow: var(--ol1); }
+  .menu-track b { font-size: clamp(15px, 5.2vh, 38px); color: var(--gold); text-shadow: var(--ol); }
+  .menu-track span { font-size: clamp(11px, 3.6vh, 26px); color: #fff; text-shadow: var(--ol1); }
   .menu-track i { font-style: inherit; }
   #scr-main .credit {
-    position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); margin: 0;
-    font-family: var(--display); font-style: italic; font-weight: 800; font-size: 12px; color: #fff; text-shadow: var(--ol1); text-transform: uppercase; white-space: nowrap;
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 4.6vh); margin: 0;
+    font-family: var(--display); font-style: italic; font-weight: 900; font-size: clamp(10px, 3vh, 20px); color: #fff; text-shadow: var(--ol1); text-transform: uppercase; white-space: nowrap;
   }
   #scr-main #gpuWarn { order: 9; max-width: 44ch; font-size: 11px; margin: 12px 0 0; text-shadow: var(--ol1); color: #fff; }
-  @media (max-height: 460px) {
-    #scr-main .menu { margin-top: 16px; grid-template-columns: max-content; max-width: none; }
-    #scr-main .menu-btn { font-size: 19px; padding: 3px 18px 4px 22px; }
-    #scr-main .menu-btn.minor { font-size: 19px; }
-    #scr-main .menu-btn small { display: none !important; }
-    .opt-btn { font-size: 16px; top: calc(env(safe-area-inset-top, 0px) + 10px); }
-    .menu-track b { font-size: 16px; } .menu-track span { font-size: 11px; }
-    .menu-track { bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); }
-  }
+  #scr-main .rotate-hint { display: none; }
+  .mode-pick { margin-top: 8px; }
+  .mode-pick button { min-width: 200px; font-size: 26px; padding: 16px 22px 16px 26px; }
+  .mode-pick button small { font-size: 13px; }
+  .help-btn { align-self: flex-start; }
 
-  /* ----- race screen ----- */
-  .hud .lap-panel { width: auto; gap: 4px; }
-  .lap-panel > #lapLabel, .lap-panel > #pos { display: none !important; }
-  .hpos { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; align-items: end; column-gap: 4px; line-height: 0.85; font-family: var(--display); font-style: italic; font-weight: 900; }
-  .hpos b { grid-row: 1 / 3; font-size: 76px; color: var(--gold); text-shadow: var(--ol); font-variant-numeric: tabular-nums; }
-  .hpos i { align-self: center; font-style: italic; font-size: 26px; color: var(--red); text-shadow: var(--ol1); }
-  .hpos span { grid-column: 2; align-self: start; font-size: 20px; color: #fff; text-shadow: var(--ol1); white-space: nowrap; margin-top: 2px; }
-  .hpos b[hidden] + i[hidden] + span { grid-column: 1; font-size: 26px; }
+  /* ----- race screen, laid out like the mock-up (sizes in vh so a phone and a monitor look the same) ----- */
+  .hud .lap-panel { width: auto; gap: 0.8vh; padding: 0; background: transparent; border: 0; top: calc(env(safe-area-inset-top, 0px) + 3.4vh); left: max(6.4vw, env(safe-area-inset-left, 0px)); }
+  .lap-panel > #lapLabel, .lap-panel > #pos, .hud #bestRow { display: none !important; }
+  .hpos { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; align-items: end; column-gap: 0.6vh; line-height: 0.8; font-family: var(--display); font-style: italic; font-weight: 900; }
+  .hpos b { grid-row: 1; grid-column: 1; font-size: clamp(36px, 17vh, 120px); color: var(--gold); text-shadow: 3px 0 0 #111, -3px 0 0 #111, 0 3px 0 #111, 0 -3px 0 #111, 3px 3px 0 #111, -3px 3px 0 #111, 3px -3px 0 #111, -3px -3px 0 #111, 4px 6px 0 #111; font-variant-numeric: tabular-nums; }
+  .hpos i { grid-row: 1; grid-column: 2; align-self: end; margin-bottom: 0.4vh; font-style: italic; font-size: clamp(12px, 5.8vh, 40px); color: var(--red); text-shadow: var(--ol1); }
+  .hpos span { grid-row: 2; grid-column: 1 / 3; margin-top: 1.6vh; font-size: clamp(11px, 5.2vh, 36px); color: #fff; text-shadow: var(--ol1); white-space: nowrap; }
+  .hpos b[hidden] ~ span { grid-row: 1; margin-top: 0; }
   .hud .lap-time {
-    position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 10px); transform: translateX(-46%);
-    font-size: 58px; color: var(--gold); text-shadow: var(--ol); letter-spacing: 0;
+    position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 2.4vh); transform: translateX(-38%);
+    font-size: clamp(26px, 12.4vh, 86px); line-height: 1; color: var(--gold); letter-spacing: -0.01em;
+    text-shadow: 3px 0 0 #111, -3px 0 0 #111, 0 3px 0 #111, 0 -3px 0 #111, 3px 3px 0 #111, -3px 3px 0 #111, 3px -3px 0 #111, -3px -3px 0 #111, 4px 6px 0 #111;
   }
-  .hud .lap-time::before {
-    content: "TIME"; position: absolute; right: 100%; bottom: 4px; margin-right: 8px; font-size: 16px; color: var(--red); text-shadow: var(--ol1);
-  }
-  .hud #bestRow { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 70px); transform: translateX(-40%); font-family: var(--display); font-style: italic; font-weight: 900; font-size: 15px; text-transform: uppercase; color: #fff; text-shadow: var(--ol1); }
-  .hud #bestRow b { font-weight: 900; }
-  .hud #corner { top: calc(env(safe-area-inset-top, 0px) + 96px); font-size: 15px; padding: 3px 34px; text-transform: uppercase; }
+  .hud .lap-time::before { content: "TIME"; position: absolute; right: 100%; bottom: 0.9vh; margin-right: 1.4vh; font-size: clamp(9px, 3.9vh, 26px); color: var(--red); text-shadow: var(--ol1); }
+  .hbest { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 16.2vh); transform: translateX(-34%); display: flex; gap: 2vh; white-space: nowrap; font-family: var(--display); font-style: italic; font-weight: 900; font-size: clamp(9px, 3.7vh, 26px); text-transform: uppercase; color: #fff; text-shadow: var(--ol1); }
+  .hbest b { font-weight: 900; }
+  .hbest i { font-style: italic; } .hbest i.up { color: #45f06e; } .hbest i.down { color: #ff5a4a; }
+  .hud #corner { top: calc(env(safe-area-inset-top, 0px) + 22.6vh); left: 50%; transform: translateX(-34%); font-family: var(--display); font-style: italic; font-weight: 900; font-size: clamp(9px, 3.6vh, 24px); padding: 0.5vh 5vh; letter-spacing: 0.02em; text-transform: uppercase; color: #fff; background: var(--red); border: 2px solid #111; border-radius: 0; clip-path: none; transform-origin: center; box-shadow: 2px 3px 0 #111; }
+  .hud #corner { transform: translateX(-34%) skewX(-12deg); }
   .hud .gauges {
-    position: fixed; right: calc(max(16px, env(safe-area-inset-right, 0px)) + 250px); bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
-    flex-direction: row; gap: 14px; background: transparent; border: 0; padding: 0;
+    position: fixed; right: calc(max(5vw, env(safe-area-inset-right, 0px)) + 49vh); bottom: calc(env(safe-area-inset-bottom, 0px) + 5.6vh);
+    flex-direction: row; gap: 3vh; background: transparent; border: 0; padding: 0; margin: 0;
   }
-  .hud .gauge { display: flex; align-items: center; gap: 6px; font-family: var(--display); font-style: italic; font-weight: 900; text-transform: uppercase; }
+  .hud .gauge { display: flex; align-items: center; gap: 1.4vh; font-family: var(--display); font-style: italic; font-weight: 900; text-transform: uppercase; }
   .hud .gauge .gbar { display: none; }
-  .hud .gauge .label { font-family: inherit; font-style: inherit; font-weight: 900; font-size: 17px; letter-spacing: 0.02em; color: #fff; text-shadow: var(--ol1); display: flex; align-items: center; gap: 6px; }
-  .hud .gauge .label::before { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 3px solid currentColor; background: #111; box-shadow: 0 0 0 2px #111; }
+  .hud .gauge .label { font-family: inherit; font-style: inherit; font-weight: 900; font-size: clamp(9px, 3.7vh, 24px); letter-spacing: 0; color: #fff; text-shadow: var(--ol1); display: flex; align-items: center; gap: 1.4vh; }
+  .hud .gauge .label::before { content: ""; width: 2.2vh; height: 2.2vh; border-radius: 50%; border: 0.9vh solid currentColor; background: #111; box-shadow: 0 0 0 2px #fff; }
   .hud #tireLbl { color: #fff; }
-  .hud .gauge b { font-size: 17px; color: #fff; text-shadow: var(--ol1); }
+  .hud .gauge b { font-size: clamp(9px, 3.7vh, 24px); color: #fff; text-shadow: var(--ol1); font-weight: 900; }
   .hud #fuelG .label::before { border-color: var(--gold); }
-  .hud .chip, .hud .strat { margin-top: 6px; }
-  /* the speedometer: an arc of rev blocks, the gear in a box at its end, the speed big inside */
-  .hud .speed { left: auto; right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); width: 230px; height: 150px; transform: none; text-align: right; }
+  .hud .chip, .hud .strat { margin-top: 1.4vh; }
+  /* the speedometer: an arc of rev blocks, the gear in a yellow box at its end, the speed big inside */
+  .hud .speed { left: auto; right: max(5vw, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 7vh); width: 49vh; height: 25vh; transform: none; text-align: right; min-width: 0; }
   .hud .speed .bar { display: none; }
   .tach { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-  .tach polygon { fill: rgba(10, 20, 60, 0.55); stroke: #111; stroke-width: 3; stroke-linejoin: round; }
-  .tach polygon.on.seg-w { fill: #fff; } .tach polygon.on.seg-y { fill: var(--gold); } .tach polygon.on.seg-r { fill: #ff3b2f; }
-  .gearbox { position: absolute; right: 2px; top: 6px; min-width: 34px; padding: 1px 6px; text-align: center; background: var(--gold); color: #111; border: 3px solid #111; font-family: var(--display); font-style: italic; font-weight: 900; font-size: 26px; line-height: 1.05; box-shadow: 3px 3px 0 #111; }
-  .hud .speed-num { position: absolute; right: 18px; bottom: 30px; font-size: 64px; line-height: 0.9; color: #fff; text-shadow: var(--ol); }
-  .hud .speed-unit { position: absolute; right: 70px; bottom: 10px; margin: 0; font-size: 15px; color: var(--gold); text-shadow: var(--ol1); }
-  /* pause: a round red button; sound and graphics live in the pause menu */
-  .hud .side { flex-direction: column; align-items: flex-end; }
-  .hud #garage { width: 46px; height: 46px; padding: 0; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px #111, 3px 4px 0 #111; background: var(--red); font-size: 0; display: grid; place-items: center; }
-  .hud #garage::before { content: ""; width: 14px; height: 18px; background: linear-gradient(90deg, #fff 0 5px, transparent 5px 9px, #fff 9px); }
-  .hud .side-btns { order: -1; align-items: center; flex-direction: row; }
-  .hud .fps { position: absolute; right: 58px; top: 16px; white-space: nowrap; font-size: 10px; font-family: var(--display); font-style: italic; font-weight: 800; }
+  .tach polygon { fill: #1b1d26; stroke: #111; stroke-width: 4; stroke-linejoin: round; }
+  .tach polygon.on.seg-w { fill: #fff; } .tach polygon.on.seg-y { fill: var(--gold); } .tach polygon.on.seg-r { fill: #ff7a1a; }
+  .gearbox { position: absolute; right: 1vh; top: -3vh; min-width: 6.8vh; padding: 0.2vh 1vh; text-align: center; background: var(--gold); color: #111; border: 3px solid #111; font-family: var(--display); font-style: italic; font-weight: 900; font-size: clamp(12px, 5.8vh, 40px); line-height: 1.05; box-shadow: 2px 3px 0 #111; }
+  .hud .speed-num { position: absolute; right: 9vh; bottom: 2.4vh; font-size: clamp(24px, 12.6vh, 86px); line-height: 0.9; color: #fff; letter-spacing: -0.01em; text-shadow: 3px 0 0 #111, -3px 0 0 #111, 0 3px 0 #111, 0 -3px 0 #111, 3px 3px 0 #111, -3px 3px 0 #111, 3px -3px 0 #111, -3px -3px 0 #111, 4px 6px 0 #111; }
+  .hud .speed-unit { position: absolute; right: 25vh; bottom: -2.4vh; margin: 0; font-size: clamp(8px, 2.8vh, 18px); color: var(--gold); text-shadow: var(--ol1); }
+  /* top right: a small frame counter and the round red pause button */
+  .hud .side { flex-direction: column; align-items: flex-end; top: calc(env(safe-area-inset-top, 0px) + 4vh); right: max(5vw, env(safe-area-inset-right, 0px)); gap: 1.6vh; }
+  .hud #garage { width: clamp(28px, 9.4vh, 60px); height: clamp(28px, 9.4vh, 60px); padding: 0; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px #111, 2px 3px 0 #111; background: var(--red); font-size: 0; display: grid; place-items: center; }
+  .hud #garage::before { content: ""; width: 3.2vh; height: 3.8vh; background: linear-gradient(90deg, #fff 0 34%, transparent 34% 66%, #fff 66%); }
+  .hud .side-btns { order: -1; align-items: center; flex-direction: row; gap: 1.4vh; }
+  .hud .fps { position: absolute; right: calc(clamp(28px, 9.4vh, 60px) + 2vh); top: 3vh; white-space: nowrap; font-size: clamp(7px, 2.2vh, 13px); font-family: var(--display); font-style: normal; font-weight: 700; color: #fff; text-shadow: none; opacity: 0.85; background: none; border: 0; padding: 0; }
   .hud #map { width: 120px; height: 120px; background: rgba(10, 30, 110, 0.35); border: 2px solid rgba(17, 17, 17, 0.6); }
   .hud .keys-hint { right: auto; left: max(16px, env(safe-area-inset-left, 0px)); text-align: left; }
   .pause-btns .back-like { min-height: 40px; }
-  .hud .drs { bottom: calc(env(safe-area-inset-bottom, 0px) + 168px); }
-  .hud .drs.sc { bottom: calc(env(safe-area-inset-bottom, 0px) + 200px); }
-  /* phones */
-  .is-touch .hud .speed { right: calc(max(16px, env(safe-area-inset-right, 0px)) + 214px); width: 180px; height: 118px; left: auto; transform: none; bottom: calc(env(safe-area-inset-bottom, 0px) + 4px); }
-  .is-touch .hud .speed-num { font-size: 46px; right: 14px; bottom: 26px; }
-  .is-touch .hud .speed-unit { font-size: 12px; right: 52px; bottom: 9px; }
-  .is-touch .gearbox { font-size: 20px; min-width: 28px; }
-  .is-touch .hud .gauges { right: calc(max(16px, env(safe-area-inset-right, 0px)) + 404px); bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); gap: 10px; }
-  .is-touch .hud .gauge .label, .is-touch .hud .gauge b { font-size: 13px; }
+  .hud .drs { bottom: calc(env(safe-area-inset-bottom, 0px) + 36vh); }
+  .hud .drs.sc { bottom: calc(env(safe-area-inset-bottom, 0px) + 44vh); }
+  /* phone buttons: BRAKE and DRIFT as see-through boxes on the left; with tilt the whole right side is the gas */
+  .tbtn { font-family: var(--display); font-style: italic; font-weight: 900; text-transform: uppercase; color: #fff; text-shadow: var(--ol1); border: 3px solid rgba(255, 255, 255, 0.9); border-radius: 2.6vh; box-shadow: 0 0 0 1px rgba(17, 17, 17, 0.35); place-items: end start; padding: 0 0 1.8vh 3.4vh; font-size: clamp(11px, 4vh, 26px); }
+  .t-brake { background: rgba(120, 40, 60, 0.5); }
+  .t-gas { background: rgba(20, 110, 60, 0.38); }
+  .t-drift { background: rgba(20, 20, 40, 0.28); font-size: clamp(9px, 3vh, 20px); padding: 0 0 1.4vh 2vh; }
+  .tbtn.on { background: rgba(232, 35, 28, 0.55); border-color: var(--gold); }
+  .ctl-tilt .t-brake { left: max(5.3vw, env(safe-area-inset-left, 0px)); right: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 4.4vh); width: 36vh; height: 23vh; font-size: clamp(11px, 4vh, 26px); }
+  .ctl-tilt .t-drift { left: calc(max(5.3vw, env(safe-area-inset-left, 0px)) + 38.6vh); right: auto; bottom: calc(env(safe-area-inset-bottom, 0px) + 4.4vh); width: 16vh; height: 12.8vh; }
+  .ctl-tilt .t-gas { right: 0; bottom: 0; width: 46vw; height: 74vh; background: transparent; border: 0; box-shadow: none; color: transparent; text-shadow: none; border-radius: 0; }
+  .ctl-tilt .t-gas.on { background: rgba(255, 255, 255, 0.04); }
+  .ctl-tilt .tilt-tip { left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 1vh); background: none; border: 0; font-family: var(--display); font-style: italic; font-weight: 800; color: #fff; text-shadow: var(--ol1); animation: tipFade 0.6s 8s forwards; }
+  @keyframes tipFade { to { opacity: 0; visibility: hidden; } }
+  /* with the stick or the arrows the gas pedal stays on the right, so the speedometer sits just left of it */
+  .is-touch:not(.ctl-tilt) .hud .speed { right: calc(max(5vw, env(safe-area-inset-right, 0px)) + 54vh); }
+  .is-touch:not(.ctl-tilt) .hud .gauges { right: calc(max(5vw, env(safe-area-inset-right, 0px)) + 104vh); }
   @media (max-height: 500px), (max-width: 500px) {
-    .is-touch .hud .lap-panel { width: auto; padding: 0; background: transparent; border: 0; top: calc(env(safe-area-inset-top, 0px) + 6px); }
-    .is-touch .hpos b { font-size: 50px; } .is-touch .hpos i { font-size: 18px; } .is-touch .hpos span { font-size: 14px; }
-    .is-touch .hud .lap-time { font-size: 36px; top: calc(env(safe-area-inset-top, 0px) + 6px); }
-    .is-touch .hud .lap-time::before { font-size: 11px; bottom: 2px; }
-    .is-touch .hud #bestRow { font-size: 11px; top: calc(env(safe-area-inset-top, 0px) + 44px); }
-    .is-touch .hud #corner { top: calc(env(safe-area-inset-top, 0px) + 62px); font-size: 11px; padding: 2px 20px; }
-    .is-touch .hud .side { top: calc(env(safe-area-inset-top, 0px) + 8px); flex-direction: column; align-items: flex-end; gap: 6px; }
-    .is-touch .hud #garage { width: 38px; height: 38px; }
+    .is-touch .hud .lap-panel { width: auto; padding: 0; background: transparent; border: 0; top: calc(env(safe-area-inset-top, 0px) + 3.4vh); }
+    .is-touch .hud .side { top: calc(env(safe-area-inset-top, 0px) + 4vh); flex-direction: column; align-items: flex-end; gap: 1.6vh; }
     .is-touch .hud #map { width: 78px; height: 78px; }
-    .is-touch .hud .fps { position: absolute; left: auto; right: 48px; top: 12px; transform: none; font-size: 9px; }
+    .is-touch .hud .fps { position: absolute; left: auto; transform: none; }
+    .is-touch .hpos b { font-size: 17vh; } .is-touch .hpos i { font-size: 5.8vh; } .is-touch .hpos span { font-size: 5.2vh; }
+    .is-touch .hud .lap-time { font-size: 12.4vh; }
   }
-
-  .ctl-tilt.is-touch .hud .speed, .is-touch.ctl-tilt .hud .speed { right: calc(max(16px, env(safe-area-inset-right, 0px)) + 112px); }
-  .ctl-tilt.is-touch .hud .gauges, .is-touch.ctl-tilt .hud .gauges { right: calc(max(16px, env(safe-area-inset-right, 0px)) + 302px); }
-  .tbtn { font-style: italic; font-weight: 900; text-transform: uppercase; color: #fff; text-shadow: var(--ol1); border: 3px solid rgba(255, 255, 255, 0.85); border-radius: 14px; box-shadow: 0 0 0 2px rgba(17, 17, 17, 0.5); }
-  .t-brake { background: rgba(150, 30, 40, 0.42); place-items: end start; padding: 0 0 8px 12px; }
-  .t-gas { background: rgba(20, 120, 60, 0.38); place-items: end start; padding: 0 0 8px 12px; }
-  .t-drift { background: rgba(10, 30, 110, 0.42); }
-  .tbtn.on { background: rgba(232, 35, 28, 0.6); border-color: var(--gold); }
 
   /* ----- option rows (Options, race setup, lobby) ----- */
   .seg-rowed, .row-lab { display: none !important; }
   .orow {
     position: relative; isolation: isolate; display: flex; align-items: center; justify-content: space-between; gap: 18px;
-    min-height: 40px; padding: 3px 14px 3px 22px; width: 100%; max-width: 640px; box-sizing: border-box;
+    height: clamp(28px, 8vh, 46px); padding: 0 clamp(14px, 4vh, 26px) 0 clamp(18px, 6vh, 34px); width: min(67vw, 720px); box-sizing: border-box;
     font-family: var(--display); font-style: italic; font-weight: 900; text-transform: uppercase;
   }
-  .orow::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--navy); border: 2px solid rgba(255, 255, 255, 0.28); box-shadow: 0 0 0 2px #111; transform: skewX(-14deg); }
-  .orow.sel::before, .orow:focus-within::before { background: var(--red); border-color: #111; }
-  .olab { font-size: 18px; color: #fff; text-shadow: var(--ol1); }
-  .oval { display: flex; align-items: center; gap: 6px; }
-  .oval b { min-width: 120px; text-align: center; font-size: 18px; color: var(--gold); text-shadow: var(--ol1); white-space: nowrap; }
-  .orow.blocks .oval b { letter-spacing: -1px; font-style: normal; font-size: 20px; }
-  .oarr { pointer-events: auto; cursor: pointer; background: transparent; border: 0; padding: 4px 8px; font-size: 16px; color: var(--gold); text-shadow: var(--ol1); touch-action: manipulation; }
+  .orow::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #10287a; border: 2px solid rgba(160, 190, 255, 0.45); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45); transform: skewX(-12deg); }
+  .orow.sel::before, .orow:focus-within::before { background: var(--red); border: 3px solid #111; box-shadow: 2px 3px 0 #111; }
+  .orow.sel .olab, .orow:focus-within .olab { color: var(--gold); }
+  .olab { font-size: clamp(13px, 4.2vh, 24px); color: #fff; text-shadow: var(--ol1); letter-spacing: 0; }
+  .oval { display: flex; align-items: center; gap: 0; }
+  .oval b { min-width: clamp(80px, 22vh, 150px); text-align: center; font-size: clamp(13px, 4.2vh, 24px); color: var(--gold); text-shadow: var(--ol1); white-space: nowrap; }
+  .oarr { pointer-events: auto; cursor: pointer; background: transparent; border: 0; padding: 2px 6px; font-size: clamp(11px, 3.6vh, 20px); color: var(--gold); text-shadow: var(--ol1); touch-action: manipulation; }
   .oarr:hover, .oarr:focus-visible { color: #fff; outline: none; }
+  .orow.blocks .oarr { display: none; }
+  .orow.blocks .oval b { display: flex; gap: clamp(3px, 0.9vh, 6px); min-width: 0; }
+  .blk { display: block; width: clamp(8px, 2.6vh, 15px); height: clamp(10px, 3.2vh, 18px); background: #26304f; border: 2px solid #111; cursor: pointer; pointer-events: auto; }
+  .blk.on { background: var(--gold); }
   .seg-wrap { gap: 6px; }
   .seg-wrap > .seg-note, .seg-wrap > .label:not(.row-lab) { margin-left: 18px; }
   .seg-note { font-family: var(--display); font-style: italic; font-weight: 700; color: #fff; text-shadow: var(--ol1); }
-  .assist-grid { display: flex; flex-direction: column; gap: 8px; }
+  .assist-grid { display: flex; flex-direction: column; gap: clamp(5px, 2vh, 10px); margin: 0 !important; padding: 0 !important; }
   .assist-grid > div { display: contents; }
   .tilt-sens { display: flex; flex-direction: column; gap: 6px; }
   .tilt-sens[hidden] { display: none; }
 
-  /* Options: tabs on top, rows on the left, what the picked row does on the right */
-  .otabs { display: flex; gap: 22px; margin: -4px 0 16px 4px; flex-wrap: wrap; }
-  .otabs button { pointer-events: auto; cursor: pointer; background: none; border: 0; padding: 2px 0; font-family: var(--display); font-style: italic; font-weight: 900; font-size: 20px; text-transform: uppercase; color: #fff; text-shadow: var(--ol1); }
+  /* Options: title and tabs on one line, rows on the left, what the picked row does on the right */
+  #scr-settings .scr-head { align-items: baseline; gap: clamp(14px, 6vh, 40px); margin-bottom: clamp(6px, 2.4vh, 18px); }
+  .otabs { display: flex; gap: clamp(10px, 3.4vh, 24px); margin: 0; flex-wrap: wrap; }
+  .otabs button { pointer-events: auto; cursor: pointer; background: none; border: 0; padding: 0; font-family: var(--display); font-style: italic; font-weight: 900; font-size: clamp(12px, 4vh, 24px); text-transform: uppercase; color: #fff; text-shadow: var(--ol1); }
   .otabs button[aria-selected="true"] { color: var(--gold); }
-  .opt-body { display: grid; grid-template-columns: minmax(0, 600px) minmax(160px, 280px); gap: 44px; align-items: start; }
-  #scr-settings .settings-col { display: flex; flex-direction: column; gap: 8px; }
+  .opt-body { display: grid; grid-template-columns: max-content minmax(140px, 260px); gap: clamp(10px, 4vh, 30px); align-items: start; }
+  #scr-settings .settings-col { display: flex; flex-direction: column; gap: clamp(5px, 2vh, 10px); }
+  #scr-settings .seg-wrap { gap: clamp(5px, 2vh, 10px); }
   #scr-settings .tab-off { display: none !important; }
   #scr-settings .seg-wrap .seg-note { display: none; }
   #scr-settings .keys-card .seg-note { display: block; max-width: 56ch; line-height: 1.5; font-size: 14px; }
   #scr-settings .keys-card .label { display: block !important; font-family: var(--display); font-style: italic; font-weight: 900; font-size: 18px; text-transform: uppercase; color: var(--gold); text-shadow: var(--ol1); }
   .is-touch .desk-only { display: none !important; }
-  #scr-settings .tilt-sens .seg-note { display: none; }
-  .opt-info b { display: block; font-family: var(--display); font-style: italic; font-weight: 900; font-size: 34px; color: var(--gold); text-shadow: var(--ol); text-transform: uppercase; line-height: 1; }
-  .opt-info p { margin: 10px 0 0; font-family: var(--display); font-style: italic; font-weight: 700; font-size: 14px; line-height: 1.45; color: #fff; text-shadow: var(--ol1); }
+  .opt-info { padding-top: clamp(2px, 1vh, 8px); }
+  .opt-info b { display: block; font-family: var(--display); font-style: italic; font-weight: 900; font-size: clamp(20px, 6.6vh, 40px); color: var(--gold); text-shadow: var(--ol); text-transform: uppercase; line-height: 1; }
+  .opt-info p { margin: clamp(6px, 2vh, 12px) 0 0; font-family: var(--display); font-style: normal; font-weight: 600; font-size: clamp(10px, 2.9vh, 16px); line-height: 1.5; color: #fff; text-shadow: none; }
   #scr-settings .seg-wrap > div:not(.seg):not(.assist-grid):not(.tilt-sens):not(.seg-note):not(.orow) { margin-left: 18px; }
-  #scr-settings .intro-inner, .intro-inner:has(#scr-settings:not([hidden])) { max-width: 980px; }
-  @media (max-height: 460px), (max-width: 760px) {
-    .opt-body { grid-template-columns: minmax(0, 1fr); }
-    .opt-info { display: none; }
-    .orow { min-height: 34px; } .olab, .oval b { font-size: 15px; } .oval b { min-width: 96px; }
-    .otabs button { font-size: 16px; } .otabs { gap: 14px; margin-bottom: 10px; }
-  }
-  .assist-grid { margin: 0 !important; padding: 0 !important; }
+  .intro-inner:has(#scr-settings:not([hidden])) { max-width: 100%; }
+  @media (max-width: 560px) { .opt-body { grid-template-columns: minmax(0, 1fr); } .opt-info { display: none; } .orow { width: 100%; } }
 
   /* ----- every menu screen: big yellow title, a Back tab top right ----- */
   .scr-head { position: relative; display: flex; align-items: flex-end; gap: 18px; }
-  .scr-head h2 { font-size: clamp(34px, 6.4vh, 56px); line-height: 1; text-transform: uppercase; }
+  .scr-head h2 { font-size: clamp(30px, 10.5vh, 72px); line-height: 1; text-transform: uppercase; text-shadow: 3px 0 0 #111, -3px 0 0 #111, 0 3px 0 #111, 0 -3px 0 #111, 3px 3px 0 #111, -3px 3px 0 #111, 3px -3px 0 #111, -3px -3px 0 #111, 3px 5px 0 #111; }
+  .intro .screen { padding-left: clamp(0px, 9.5vh, 70px); }
+  .intro { padding-top: calc(env(safe-area-inset-top, 0px) + 3vh); }
   .scr-head .back { order: 9; margin-left: auto; align-self: center; background: transparent; border: 0; font-size: 18px; text-transform: uppercase; text-shadow: var(--ol1); padding: 4px 6px; }
   .scr-head .back:hover, .scr-head .back:focus-visible { color: var(--gold); outline: none; }
   .scr-head .label { color: #fff; font-family: var(--display); font-style: italic; font-weight: 900; text-shadow: var(--ol1); }
   .intro-inner:has(#scr-settings:not([hidden])), .intro-inner:has(#scr-lobby:not([hidden])), .intro-inner:has(#scr-track:not([hidden])) { max-width: min(1060px, 94vw); width: 100%; }
   .intro-inner:has(#scr-settings:not([hidden])) .scr-head, .intro-inner:has(#scr-lobby:not([hidden])) .scr-head { max-width: 960px; }
 
-  /* ----- online lobby: modes across the top, settings in a panel, players on the right, START! ----- */
+  /* ----- online lobby, as in the mock-up: modes across the top, one settings panel, players on the right, START! ----- */
+  .intro-inner:has(#scr-lobby:not([hidden])) { max-width: 100%; width: 100%; }
   #scr-lobby:not([hidden]) {
-    display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 280px); column-gap: 26px; row-gap: 14px; align-items: start;
-    grid-template-areas: "head head" "modes list" "set list" "setf list" "ch list" "run run" "msg msg";
+    display: grid; grid-template-columns: minmax(0, 1fr) clamp(170px, 50vh, 360px); column-gap: clamp(10px, 4vh, 30px); row-gap: clamp(6px, 3vh, 20px); align-items: start;
+    grid-template-areas: "head head" "modes list" "set list" "ch list" "run run" "msg msg"; padding-right: max(5vw, env(safe-area-inset-right, 0px));
   }
-  #scr-lobby > .scr-head { grid-area: head; }
+  #scr-lobby > .scr-head { grid-area: head; align-items: baseline; gap: clamp(10px, 5vh, 36px); }
   #scr-lobby > .lob-modes { grid-area: modes; }
   #scr-lobby > .lobby-list { grid-area: list; max-width: none; margin: 0; }
-  #scr-lobby > .settings:not(#lobF) { grid-area: set; }
-  #scr-lobby > #lobF { grid-area: setf; }
+  #scr-lobby > .lob-set { grid-area: set; }
   #scr-lobby > #lobChWrap { grid-area: ch; }
-  #scr-lobby > .run-row { grid-area: run; }
+  #scr-lobby > .run-row { grid-area: run; align-self: end; display: flex; align-items: center; gap: clamp(8px, 4vh, 26px); margin-top: auto; }
   #scr-lobby > #lobbyMsg { grid-area: msg; }
-  .room-tag { font-size: 0.42em; color: #fff; margin-left: 14px; vertical-align: middle; text-shadow: var(--ol1); }
-  .room-tag .room-code { color: #fff; letter-spacing: 0.04em; }
-  #roomCopy { align-self: center; }
-  .lob-modes { display: flex; gap: 10px; flex-wrap: wrap; }
+  .room-tag { cursor: pointer; pointer-events: auto; font-size: clamp(11px, 4.2vh, 26px); color: #fff; margin: 0; vertical-align: baseline; text-shadow: var(--ol1); }
+  .room-tag .room-code { color: #fff; letter-spacing: 0.02em; }
+  #roomCopy { display: none; }
+  .lob-modes { display: flex; gap: clamp(6px, 2.4vh, 16px); flex-wrap: nowrap; }
   .lob-modes button {
-    position: relative; isolation: isolate; pointer-events: auto; cursor: pointer; border: 0; background: none; text-align: left;
-    min-width: 150px; padding: 10px 18px 10px 22px; font-family: var(--display); font-style: italic; font-weight: 900; font-size: 22px; text-transform: uppercase; color: #fff; text-shadow: var(--ol1);
+    position: relative; isolation: isolate; pointer-events: auto; cursor: pointer; border: 0; background: none; text-align: left; flex: 1 1 0; min-width: 0;
+    min-height: clamp(40px, 15vh, 96px); padding: clamp(4px, 1.6vh, 12px) clamp(8px, 2.6vh, 18px) clamp(4px, 1.6vh, 12px) clamp(12px, 4vh, 26px);
+    font-family: var(--display); font-style: italic; font-weight: 900; font-size: clamp(12px, 4.6vh, 30px); line-height: 1; text-transform: uppercase; color: #fff; text-shadow: var(--ol1); white-space: nowrap;
   }
-  .lob-modes button::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--navy); border: 3px solid #111; outline: 2px solid rgba(255, 255, 255, 0.25); outline-offset: -5px; transform: skewX(-12deg); box-shadow: 4px 5px 0 rgba(0, 0, 0, 0.35); }
-  .lob-modes button small { display: block; margin-top: 3px; font-size: 11px; font-weight: 800; text-transform: none; }
+  .lob-modes button::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #10287a; border: 2px solid rgba(160, 190, 255, 0.45); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45); transform: skewX(-10deg); }
+  .lob-modes button small { display: block; margin-top: clamp(2px, 1vh, 8px); font-size: clamp(8px, 2.6vh, 15px); font-weight: 700; font-style: normal; text-transform: none; white-space: normal; line-height: 1.2; text-shadow: none; }
   .lob-modes button[aria-pressed="true"] { color: var(--red); text-shadow: var(--ol1); }
-  .lob-modes button[aria-pressed="true"]::before { background: var(--gold); }
-  .lob-modes button[aria-pressed="true"] small { color: #111; text-shadow: none; }
+  .lob-modes button[aria-pressed="true"]::before { background: var(--gold); border: 3px solid #111; box-shadow: 2px 3px 0 #111; }
+  .lob-modes button[aria-pressed="true"] small { color: #111; }
   .lob-modes button:disabled { cursor: default; }
-  .lob-modes button:disabled:not([aria-pressed="true"]) { opacity: 0.6; }
-  #scr-lobby .settings { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px 18px; padding: 14px 18px; background: rgba(10, 30, 110, 0.72); border: 3px solid #111; box-shadow: 4px 5px 0 rgba(0, 0, 0, 0.35); }
-  #scr-lobby .settings[hidden] { display: none; }
-  #scr-lobby .seg-wrap { gap: 2px; }
-  #scr-lobby .seg-wrap .label { font-family: var(--display); font-style: italic; font-weight: 900; font-size: 11px; letter-spacing: 0.06em; color: #fff; text-transform: uppercase; text-shadow: var(--ol1); margin: 0; }
+  .lob-set { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(2px, 1.4vh, 12px) clamp(8px, 3vh, 24px); padding: clamp(6px, 2.4vh, 18px) clamp(10px, 3.6vh, 26px); background: rgba(12, 34, 110, 0.75); border: 2px solid rgba(160, 190, 255, 0.4); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4); }
+  .lob-set .settings { display: contents !important; }
+  .lob-set .settings[hidden] > * { display: none !important; }
+  #scr-lobby .seg-wrap { gap: 0; }
+  #scr-lobby .seg-wrap .label { font-family: var(--display); font-style: normal; font-weight: 800; font-size: clamp(7px, 2.4vh, 14px); letter-spacing: 0.08em; color: #fff; text-transform: uppercase; text-shadow: none; margin: 0; }
   #scr-lobby .stepper, #scr-livery .stepper { border: 0; background: transparent; border-radius: 0; }
-  #scr-lobby .stepper span, #scr-livery .stepper span { min-width: 0; border: 0; padding: 0 4px; font-size: 16px; color: var(--gold); text-shadow: var(--ol1); }
-  #scr-lobby .stepper button, #scr-livery .stepper button { width: 28px; min-height: 30px; color: var(--gold); }
+  #scr-lobby .stepper span, #scr-livery .stepper span { min-width: 0; border: 0; padding: 0 1px; font-size: clamp(10px, 3.8vh, 22px); letter-spacing: 0; color: var(--gold); text-shadow: var(--ol1); display: block; }
+  #scr-lobby .stepper button, #scr-livery .stepper button { width: auto; min-height: 0; padding: 0 2px; font-size: clamp(9px, 3.4vh, 20px); color: var(--gold); text-shadow: var(--ol1); }
   #scr-lobby .stepper button:disabled { visibility: hidden; }
-  #scr-lobby #lobLivery { font-size: 12px; }
-  .lobby-list li { display: grid; grid-template-columns: 10px 34px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 40px; padding: 4px 16px 4px 18px; font-family: var(--display); font-style: italic; font-weight: 900; text-transform: uppercase; font-size: 17px; color: #fff; text-shadow: var(--ol1); background: var(--navy); border: 2px solid rgba(255, 255, 255, 0.3); }
-  .lobby-list li i { width: 8px; height: 22px; border-radius: 0; }
+  #scr-lobby #lobLivery { font-size: clamp(8px, 2.6vh, 14px); padding: 2px 8px; min-height: 0; }
+  .lobby-list { gap: clamp(4px, 1.8vh, 12px) !important; }
+  .lobby-list li { display: grid; grid-template-columns: clamp(24px, 8vh, 48px) minmax(0, 1fr) auto; align-items: center; gap: 1vh; height: clamp(24px, 8vh, 48px); min-height: 0; padding: 0 clamp(10px, 3.6vh, 24px) 0 clamp(12px, 4vh, 28px); font-family: var(--display); font-style: italic; font-weight: 900; text-transform: uppercase; font-size: clamp(10px, 4.2vh, 26px); color: #fff; text-shadow: var(--ol1); background: transparent; border: 0; clip-path: none; position: relative; isolation: isolate; }
+  .lobby-list li::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #10287a; border: 2px solid rgba(160, 190, 255, 0.45); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45); transform: skewX(-10deg); }
+  .lobby-list li i { display: none; }
   .lobby-list li .pn { color: var(--gold); }
-  .lobby-list li span:last-child { font-size: 11px; color: #9ff0b4; }
+  .lobby-list li span:last-child { font-size: clamp(7px, 2.6vh, 15px); color: #45f06e; }
   .lobby-list li span.host { color: var(--gold); }
-  .lobby-list li.empty { opacity: 0.6; border-style: dashed; }
-  #lobbyStart { font-size: 40px; padding: 10px 70px; letter-spacing: 0.02em; }
+  .lobby-list li.empty { opacity: 1; }
+  .lobby-list li.empty span:nth-of-type(1) { color: rgba(255, 255, 255, 0.55); }
+  #lobbyStart { font-size: clamp(20px, 9.4vh, 60px); padding: clamp(4px, 2vh, 14px) clamp(40px, 18vh, 120px); letter-spacing: 0; background: var(--red); clip-path: none; border: 3px solid #111; transform: skewX(-12deg); box-shadow: 3px 4px 0 #111; color: var(--gold); text-shadow: var(--ol); text-transform: uppercase; }
   #lobbyStart::after { content: "!"; }
-  @media (max-height: 460px), (max-width: 760px) {
-    #scr-lobby:not([hidden]) { grid-template-columns: minmax(0, 1fr) 200px; row-gap: 8px; }
-    .lob-modes button { min-width: 0; font-size: 16px; padding: 6px 12px 6px 16px; }
-    .lob-modes button small { display: none; }
-    #scr-lobby .settings { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); padding: 8px 12px; gap: 6px 12px; }
-    .lobby-list li { font-size: 13px; min-height: 30px; }
-    #lobbyStart { font-size: 26px; padding: 6px 40px; }
-  }
+  .lob-ready { font-family: var(--display); font-style: italic; font-weight: 900; font-size: clamp(10px, 3.6vh, 22px); color: #fff; text-shadow: var(--ol1); text-transform: uppercase; }
+  #lobbyStart[hidden] + .lob-ready { display: none; }
 
   /* ----- online entry, cards, results ----- */
   .text-in { background: var(--navy); color: #fff; border: 3px solid #111; border-radius: 0; font-family: var(--display); font-style: italic; font-weight: 900; text-transform: uppercase; }
@@ -866,16 +860,28 @@
   .result, .pit-panel { background: var(--navy); }
   .result h2 { text-transform: uppercase; }
   #scr-lobby .seg-wrap:has(#lobModeName), #scr-lobby .seg-wrap:has(#lobCh) { display: none; }
-  .scr-head .back { position: fixed; z-index: 5; top: calc(env(safe-area-inset-top, 0px) + 16px); right: max(22px, env(safe-area-inset-right, 0px)); font-size: 20px; }
+  .scr-head .back { position: fixed; z-index: 5; top: calc(env(safe-area-inset-top, 0px) + 5.6vh); right: max(5.6vw, env(safe-area-inset-right, 0px)); font-size: clamp(12px, 3.8vh, 22px); padding: 0; }
   .swatches { gap: 6px; } .swatches button { width: 34px; height: 34px; }
   .howto, .howto b, .standings li, .champ-cal li, .board li, .controls dt, .controls dd, .field .label, .or { font-family: var(--display); font-style: italic; font-weight: 700; color: #fff; text-shadow: var(--ol1); }
   .howto { line-height: 1.5; }
-  .hud .side-btns { gap: 10px; }
   .hud .cam-btn { height: 34px; padding: 0 10px; border: 3px solid #fff; box-shadow: 0 0 0 2px #111; background: var(--navy); color: #fff; font-family: var(--display); font-style: italic; font-weight: 900; font-size: 13px; letter-spacing: 0.04em; border-radius: 4px; }
   .hud .cam-btn[aria-pressed="true"] { background: var(--gold); color: #111; text-shadow: none; }
-  .hud .fps { right: 112px; }
   .is-touch .hud .cam-btn { height: 30px; font-size: 11px; padding: 0 7px; }
-  @media (max-height: 500px), (max-width: 500px) { .is-touch .hud .fps { right: 96px; } }
+  .intro .intro-inner { margin-block: 0; }
+  .intro { padding-top: calc(env(safe-area-inset-top, 0px) + 2.4vh); }
+  .tbtn.t-shift { place-items: center; padding: 0; font-size: clamp(12px, 4.4vh, 24px); }
+  .tbtn { box-sizing: border-box; }
+  #scr-lobby .scr-head h2 { font-size: clamp(24px, 9vh, 60px); }
+  #scr-lobby .room-tag { margin-left: 3vh; }
+  #scr-lobby .lob-modes button { font-size: clamp(10px, 3.7vh, 25px); }
+  .lob-set .seg-wrap:has(#lobTrackName) { order: 1; } .lob-set .seg-wrap:has(#lobLaps) { order: 2; } .lob-set .seg-wrap:has(#lobWear) { order: 3; }
+  .lob-set .seg-wrap:has(#lobTwo) { order: 4; } .lob-set .seg-wrap:has(#lobCt) { order: 5; } .lob-set .seg-wrap:has(#lobQ) { order: 6; }
+  .lob-set .seg-wrap:has(#lobSc) { order: 7; } .lob-set .seg-wrap:has(#lobTyre) { order: 8; } .lob-set .seg-wrap:has(#lobCarName) { order: 8; } .lob-set .seg-wrap:has(#lobLivery) { order: 9; }
+  #scr-main { padding-top: 2vh; }
+  .lob-modes.mode-pick { flex-wrap: wrap; }
+  .lob-modes.mode-pick button { flex: 0 0 auto; min-width: clamp(140px, 34vh, 260px); min-height: clamp(56px, 20vh, 140px); font-size: clamp(16px, 6vh, 40px); }
+  .lob-modes.mode-pick button small { font-size: clamp(10px, 3vh, 18px); }
+  .hud .fps { max-width: 24vw; overflow: hidden; text-overflow: ellipsis; }
 
 /* ===== COIN-OP 2 END ===== */
 </style>
@@ -888,6 +894,7 @@
     <div class="label" id="lapLabel">Lap 1</div>
     <div class="lap-time" id="lapTime">0:00.000</div>
     <div class="best" id="bestRow">Best <b id="bestTime">--:--.---</b></div>
+    <div class="hbest" id="hBest"><span>Best <b id="hBestT">--:--.--</b></span><i id="hDelta"></i></div>
     <div class="pos" id="pos" hidden>P4<small>/ 4</small></div>
     <div class="gauges">
       <div class="gauge" id="fuelG"><span class="label">Fuel</span><div class="gbar"><i id="fuelBar"></i></div><b id="fuelPct">100%</b></div>
@@ -910,7 +917,7 @@
     <div class="fps" id="fps" aria-label="Frames per second">-- FPS</div>
   </div>
   <div class="speed">
-    <svg class="tach" id="tach" viewBox="0 0 230 150" aria-hidden="true"></svg>
+    <svg class="tach" id="tach" viewBox="0 0 250 128" aria-hidden="true"></svg>
     <div class="gearbox" id="gearBox">1</div>
     <div class="speed-num" id="speed">0</div>
     <div class="speed-unit">KM/H<span id="gearTag"></span></div>
@@ -963,7 +970,7 @@
     <div class="stick" id="stick" aria-hidden="true"><div class="knob" id="knob"></div></div>
     <div class="tbtn t-left" data-k="left" role="button" aria-label="Steer left">&#9664;</div>
     <div class="tbtn t-right" data-k="right" role="button" aria-label="Steer right">&#9654;</div>
-    <div class="tilt-tip">Tilt to steer</div>
+    <div class="tilt-tip">Tilt to steer · right side is gas</div>
     <div class="tbtn t-item" id="tItem" data-k="item" role="button" aria-label="Use item" hidden>ITEM</div>
     <div class="tbtn t-drift" data-k="hand" role="button" aria-label="Handbrake">DRIFT</div>
     <div class="tbtn t-brake" data-k="brake" role="button" aria-label="Brake">BRAKE</div>
@@ -983,26 +990,35 @@
       <p id="errmsg" hidden></p>
       <p class="net-msg bad" id="gpuWarn" hidden>Your browser is drawing 3D without your graphics chip, so the game will run slowly. In Edge or Chrome open Settings, then System, turn on “Use graphics acceleration when available”, and restart the browser.</p>
       <nav class="menu" aria-label="Main menu">
-        <button class="menu-btn" id="m-race" type="button" disabled>Race<small>Three laps against three AI rivals.</small></button>
-        <button class="menu-btn" id="m-formula" type="button" disabled>Formula race<small>Formula cars, no fuel. Tyres wear, so pit for Soft, Medium or Hard.</small></button>
-        <button class="menu-btn" id="m-time" type="button" disabled>Time attack<small>You against the clock on all twelve tracks. Best laps are saved.</small></button>
-        <button class="menu-btn" id="m-online" type="button" disabled>Online race<small>Up to 4 players with a room code.</small></button>
-        <button class="menu-btn" id="m-champ" type="button" disabled>Championship<small>A run of races against the AI. Points for every finish, 25 for a win.</small></button>
-        <button class="menu-btn" id="m-party" type="button" disabled>Dusk Party<small>Four wild events, ten cars, four party tracks with hills and jumps.</small></button>
-        <button class="menu-btn" id="m-livery" type="button" disabled>Garage<small>Your colours and race number.</small></button>
-        <button class="menu-btn" id="m-board" type="button">Leaderboard<small>Best laps on every track.</small></button>
-        <button class="menu-btn" id="m-help" type="button">How to play<small>Controls and race rules.</small></button>
+        <button class="menu-btn" id="m-race" type="button" disabled>Race<small>Race vs AI</small></button>
+        <button class="menu-btn" id="m-time" type="button" disabled>Time trial<small>Beat the clock</small></button>
+        <button class="menu-btn" id="m-online" type="button" disabled>Online<small>Up to 4 players</small></button>
+        <button class="menu-btn" id="m-champ" type="button" disabled>Championship<small>Points over a season</small></button>
+        <button class="menu-btn" id="m-livery" type="button" disabled>Garage<small>Colours and number</small></button>
+        <button class="menu-btn" id="m-board" type="button">Leaderboard<small>Best laps</small></button>
       </nav>
       <button class="opt-btn" id="m-settings" type="button">Options <span aria-hidden="true">&#9881;</span></button>
       <div class="menu-track" id="menuTrack"><b id="mtName">Dusk Ring</b><span>Best <i id="mtBest">--:--.---</i></span></div>
       <p class="rotate-hint">Turn your phone sideways for a wider view.</p>
-      <p class="credit">&copy; 2026 Nevin Athalla. All rights reserved.</p>
+      <p class="credit">&copy; 2026 Nevin</p>
+    </section>
+
+    <section class="screen" id="scr-mode" hidden>
+      <div class="scr-head">
+        <button class="small-btn back" type="button">&#9664; Back</button>
+        <div><h2>Race</h2></div>
+      </div>
+      <div class="lob-modes mode-pick" role="group" aria-label="Kind of race">
+        <button type="button" id="m-race2">Race<small>Three laps vs AI</small></button>
+        <button type="button" id="m-formula" disabled>Formula<small>Tyres and pit stops, no fuel</small></button>
+        <button type="button" id="m-party" disabled>Dusk Party<small>Wild events, ten cars</small></button>
+      </div>
     </section>
 
     <section class="screen" id="scr-track" hidden>
       <div class="scr-head">
         <button class="small-btn back" type="button">&#9664; Back</button>
-        <div><span class="label" id="trackStep">Time attack · Step 1 of 2</span><h2>Choose track</h2></div>
+        <div><span class="label" id="trackStep">Time trial · Step 1 of 2</span><h2>Choose track</h2></div>
       </div>
       <div class="picks" id="tracks" role="group" aria-label="Choose a track"></div>
       <div class="settings" id="aiWrap">
@@ -1066,7 +1082,7 @@
     <section class="screen" id="scr-car" hidden>
       <div class="scr-head">
         <button class="small-btn back" type="button">&#9664; Back</button>
-        <div><span class="label" id="carStep">Time attack · Step 2 of 2</span><h2>Choose car</h2></div>
+        <div><span class="label" id="carStep">Time trial · Step 2 of 2</span><h2>Choose car</h2></div>
       </div>
       <div class="picks" id="cars" role="group" aria-label="Choose a car"></div>
       <div class="run-row">
@@ -1124,6 +1140,7 @@
           </div>
           <div class="seg-note">Chase follows behind the car. Over the head sits on top of the driver, like a TV onboard camera. Press C, View on a controller, or the camera button while driving to switch.</div>
         </div>
+        <div class="seg-wrap" data-tab="controls"><button class="small-btn tall help-btn" id="m-help" type="button">How to play</button></div>
         <div class="seg-wrap keys-card desk-only" data-tab="controls"><div class="label">Keyboard and controller</div><div class="seg-note">W A S D or the arrows drive. Space is the handbrake, R puts you back on the track, Esc pauses. A controller works too: RT gas, LT brake, the stick steers, Start pauses.</div></div>
         <div data-tab="graphics" class="seg-wrap">
           <div class="label">Graphics</div>
@@ -1136,7 +1153,7 @@
           <div class="seg-note" id="gpuInfo"></div>
         </div>
         <div data-tab="difficulty" class="seg-wrap">
-          <div class="label">Difficulty</div>
+          <div class="label">Preset</div>
           <div class="seg" id="dPreset" role="group" aria-label="Difficulty preset">
             <button type="button" data-v="beginner">Beginner</button>
             <button type="button" data-v="pro">Pro</button>
@@ -1146,14 +1163,30 @@
           <div class="seg-note" id="dNote"></div>
           <div class="assist-grid" id="dAssists">
             <div><div class="label">ABS</div><div class="seg" id="dAbs" role="group" aria-label="ABS"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></div></div>
-            <div><div class="label">Traction control</div><div class="seg" id="dTcs" role="group" aria-label="Traction control"><button type="button" data-v="0">Off</button><button type="button" data-v="1">Low</button><button type="button" data-v="2">High</button></div></div>
-            <div><div class="label">Stability control</div><div class="seg" id="dEsc" role="group" aria-label="Stability control"><button type="button" data-v="0">Off</button><button type="button" data-v="1">Low</button><button type="button" data-v="2">High</button></div></div>
-            <div><div class="label">Steering help</div><div class="seg" id="dSteer" role="group" aria-label="Steering help"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></div></div>
+            <div><div class="label">Traction</div><div class="seg" id="dTcs" role="group" aria-label="Traction control"><button type="button" data-v="0">Off</button><button type="button" data-v="1">Low</button><button type="button" data-v="2">High</button></div></div>
+            <div><div class="label">Stability</div><div class="seg" id="dEsc" role="group" aria-label="Stability control"><button type="button" data-v="0">Off</button><button type="button" data-v="1">Low</button><button type="button" data-v="2">High</button></div></div>
             <div><div class="label">Racing line</div><div class="seg" id="dLine" role="group" aria-label="Racing line"><button type="button" data-v="off">Off</button><button type="button" data-v="brake">Braking</button><button type="button" data-v="full">Full</button></div></div>
             <div><div class="label">Gears</div><div class="seg" id="dGears" role="group" aria-label="Gears"><button type="button" data-v="auto">Auto</button><button type="button" data-v="manual">Manual</button></div></div>
           </div>
         </div>
-        <div data-tab="difficulty" class="seg-wrap">
+        <div data-tab="difficulty" class="seg-wrap touch-only tilt-row">
+          <div class="tilt-sens" id="tiltWrap" hidden>
+            <label class="label" for="tiltSens">Tilt sensitivity <b id="tiltSensVal">5</b></label>
+            <input type="range" id="tiltSens" min="1" max="10" step="1" value="5">
+            <div class="seg-note">Higher turns more for the same tilt. 5 is the middle.</div>
+          </div>
+        </div>
+        <div data-tab="controls" class="seg-wrap">
+          <div class="label">Steering help</div><div class="seg" id="dSteer" role="group" aria-label="Steering help"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></div>
+        </div>
+        <div data-tab="graphics" class="seg-wrap">
+          <div class="label">Track map</div>
+          <div class="seg" id="mapSeg" role="group" aria-label="Track map while driving">
+            <button type="button" data-v="off">Off</button><button type="button" data-v="on">On</button>
+          </div>
+          <div class="seg-note">A small map of the track in the top right corner while you drive.</div>
+        </div>
+        <div data-tab="graphics" class="seg-wrap">
           <div class="label">Weather</div>
           <div class="seg" id="weatherSeg" role="group" aria-label="Weather">
             <button type="button" data-v="dry">Dry</button>
@@ -1214,11 +1247,6 @@
             <button type="button" id="ctrl-tilt" data-v="tilt">Tilt</button>
           </div>
           <div class="seg-note" id="ctrlNote"></div>
-          <div class="tilt-sens" id="tiltWrap" hidden>
-            <label class="label" for="tiltSens">Tilt sensitivity <b id="tiltSensVal">5</b></label>
-            <input type="range" id="tiltSens" min="1" max="10" step="1" value="5">
-            <div class="seg-note">Higher turns more for the same tilt. 5 is the middle.</div>
-          </div>
         </div>
       </div>
     <aside class="opt-info" id="optInfo"><b id="optInfoT"></b><p id="optInfoP"></p></aside></div>
@@ -1327,16 +1355,18 @@
     <section class="screen" id="scr-lobby" hidden>
       <div class="scr-head">
         <button class="small-btn back" type="button">&#9664; Leave</button>
-        <div><h2>Online <span class="room-tag">Room <span class="room-code" id="roomCode">----</span></span></h2></div>
+        <div><h2>Online <span class="room-tag" id="roomTag" title="Copy the room code">Room <span class="room-code" id="roomCode">----</span></span></h2></div>
         <button class="small-btn" id="roomCopy" type="button">Copy code</button>
       </div>
       <div class="lob-modes" id="lobModes" role="group" aria-label="Race mode">
         <button type="button" data-m="race">Race<small>Three laps, any car</small></button>
         <button type="button" data-m="formula">Formula<small>Tyres and pit stops, no fuel</small></button>
+        <button type="button" data-m="tt">Time trial<small>Best lap wins</small></button>
         <button type="button" data-m="ch">Championship<small>A run of races, with points</small></button>
       </div>
       <ol class="lobby-list" id="lobbyList" aria-label="Players in this room"></ol>
       <div id="lobChWrap" hidden><div class="label" id="lobChLabel">Standings</div><ol class="standings" id="lobChTable"></ol></div>
+      <div class="lob-set">
       <div class="settings">
         <div class="seg-wrap">
           <div class="label">Track <span id="lobTrackWho"></span></div>
@@ -1433,8 +1463,10 @@
           </div>
         </div>
       </div>
+      </div>
       <div class="run-row">
         <button class="go" id="lobbyStart" type="button">Start</button>
+        <span class="lob-ready" id="lobReady">1/4 ready</span>
       </div>
       <p class="net-msg" id="lobbyMsg" role="status"></p>
     </section>
@@ -1608,7 +1640,7 @@ window.__apexBoot = function () {
     var cl = document.documentElement.classList;
     cl.remove('ctl-pad'); cl.remove('ctl-arrows'); cl.remove('ctl-tilt');
     cl.add('ctl-' + v);
-    $('tiltWrap').hidden = v !== 'tilt';
+    $('tiltWrap').hidden = false;
     if (v === 'tilt' && !quiet && !tilt.ok) enableTilt();
   }
   var autoLow = true; // lower detail by itself when the frame rate stays low, until you pick a level yourself
@@ -4160,6 +4192,10 @@ window.__apexBoot = function () {
   function toggleCam() { setCam(camMode === 'tcam' ? 'chase' : 'tcam'); if (state === 'racing') toast(camMode === 'tcam' ? 'Over the head' : 'Chase camera', ''); }
   wireSeg('camSeg', setCam); setCam(camMode);
   $('camBtn').addEventListener('click', toggleCam);
+  // the camera button lives in the pause menu
+  (function () { var pb = document.querySelector('#pause .pause-btns'), b = $('camBtn'); b.classList.remove('cam-btn'); b.classList.add('back-like'); b.textContent = 'Switch camera'; pb.insertBefore(b, $('pQuit')); })();
+  function setMapPref(v) { store('apex-dusk.map', v); paintSeg('mapSeg', v); $('map').hidden = v !== 'on'; }
+  wireSeg('mapSeg', setMapPref); setMapPref(recall('apex-dusk.map') === 'on' ? 'on' : 'off');
   var wheelAng = 0, near = { i: 0, d: 0 };
 
   function nearest(x, z, hint) {
@@ -4174,6 +4210,8 @@ window.__apexBoot = function () {
   }
   function placeAt(i) { place(PX[i], PZ[i], headingAt(i), i); }
   function placeOnGrid() { placeAt(N - 10); }
+  // on the title screens the car waits a little way past the start gantry, so the road ahead fills the view
+  function placeForMenu() { placeAt((N - 10 + Math.round(70 / (LEN / N))) % N); }
   function resetAction() {
     if (state !== 'racing' || pit.active) return;
     if (car.fuel <= 0.5) { // tow to the pit box
@@ -4247,14 +4285,14 @@ window.__apexBoot = function () {
     if (onTrackChange) onTrackChange();
   }
   // the arcade rev meter: lit blocks round an arc, white, then yellow, then red
-  var TACH_N = 12, tachLit = -1;
+  var TACH_N = 14, tachLit = -1;
   (function () {
     var svg = document.getElementById('tach'); if (!svg) return;
-    var cx = 150, cy = 132, r0 = 92, r1 = 122, a0 = Math.PI * 1.02, a1 = Math.PI * 1.62, out = '';
+    var cx = 158, cy = 126, r0 = 84, r1 = 110, a0 = Math.PI * 1.0, a1 = Math.PI * 1.78, out = '';
     for (var k = 0; k < TACH_N; k++) {
-      var t0 = a0 + (a1 - a0) * k / TACH_N + 0.03, t1 = a0 + (a1 - a0) * (k + 1) / TACH_N - 0.03, rr = r1 + k * 1.6;
+      var t0 = a0 + (a1 - a0) * k / TACH_N + 0.028, t1 = a0 + (a1 - a0) * (k + 1) / TACH_N - 0.028, rr = r1 + k * 1.4;
       var pts = [[cx + Math.cos(t0) * r0, cy + Math.sin(t0) * r0], [cx + Math.cos(t0) * rr, cy + Math.sin(t0) * rr], [cx + Math.cos(t1) * rr, cy + Math.sin(t1) * rr], [cx + Math.cos(t1) * r0, cy + Math.sin(t1) * r0]];
-      var col = k < 7 ? "w" : k < 10 ? "y" : "r";
+      var col = k < 8 ? "w" : k < 11 ? "y" : "r";
       out += '<polygon class="seg-' + col + '" points="' + pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') + '"/>';
     }
     svg.innerHTML = out;
@@ -4263,6 +4301,18 @@ window.__apexBoot = function () {
     var n = Math.round(f * TACH_N); if (n === tachLit) return; tachLit = n;
     var segs = document.getElementById('tach').children;
     for (var k = 0; k < segs.length; k++) segs[k].classList.toggle('on', k < n);
+  }
+  // best lap and the last lap against it, under the clock
+  var hudL = { best: null, delta: null, start: 0 };
+  function hudLap(t, prevBest) {
+    if (!(t > 5)) return;
+    hudL.delta = prevBest != null ? t - prevBest : null;
+    if (hudL.best == null || t < hudL.best) hudL.best = t;
+  }
+  function fmtH(t) {
+    if (t == null || !isFinite(t)) return '--:--.--';
+    var m = Math.floor(t / 60), sec = t - m * 60, cs = Math.floor(sec * 100 + 1e-6) / 100;
+    return m + ':' + (cs < 10 ? '0' : '') + cs.toFixed(2);
   }
   function ordSuffix(n) { var t = n % 100; if (t >= 11 && t <= 13) return 'TH'; return ['TH', 'ST', 'ND', 'RD'][n % 10] || 'TH'; }
   function setText(id, t) { var el = $(id); if (el.textContent !== t) el.textContent = t; }
@@ -4721,7 +4771,7 @@ window.__apexBoot = function () {
     if (state !== 'racing' || quali.on) return;
     var step = LEN / N, tag = $('scTag');
     // host: watch for a stopped car, then run the safety car's lap
-    if (net.host && net.rules.sc) {
+    if (net.host && net.rules.sc && !net.rules.tt) {
       var stopped = null;
       var bdx = car.x - BOX.x, bdz = car.z - BOX.z, nearBox = bdx * bdx + bdz * bdz < 45 * 45, spd0 = info.speed || 0;
       var onRoad = Math.abs(lateral(car.idx, car.x, car.z)) < W + 4;
@@ -4931,8 +4981,9 @@ window.__apexBoot = function () {
   }
   function renderResult() {
     if (party.on) return; // the party draws its own results
-    var rows = [{ name: 'You', me: true, t: finished.time, prog: 1e9 }];
-    rivals.forEach(function (r) { rows.push({ name: r.name, me: false, t: r.finish, prog: rivalProg(r) }); });
+    var tt = net.racing && net.rules.tt;
+    var rows = [{ name: 'You', me: true, t: tt ? hudL.best : finished.time, prog: 1e9 }];
+    rivals.forEach(function (r) { rows.push({ name: r.name, me: false, t: tt ? (r.best || null) : r.finish, prog: rivalProg(r) }); });
     rows.sort(function (a, b) {
       if (a.t != null && b.t != null) return a.t - b.t;
       if (a.t != null) return -1;
@@ -4944,13 +4995,13 @@ window.__apexBoot = function () {
     rows.forEach(function (row, k) {
       var li = document.createElement('li');
       if (row.me) li.className = 'me';
-      [String(k + 1), row.name + (pp && PTS[k] ? '  +' + PTS[k] : ''), row.t != null ? fmt(row.t) : 'still racing'].forEach(function (txt) {
+      [String(k + 1), row.name + (pp && PTS[k] ? '  +' + PTS[k] : ''), row.t != null ? fmt(row.t) + (tt ? ' best lap' : '') : tt ? 'no lap yet' : 'still racing'].forEach(function (txt) {
         var sp = document.createElement('span'); sp.textContent = txt; li.appendChild(sp);
       });
       ol.appendChild(li);
       if (row.me) finished.pos = k + 1;
     });
-    $('resLabel').textContent = finished.pos === 1 ? 'You win' : 'Race finished';
+    $('resLabel').textContent = finished.pos === 1 ? 'You win' : tt ? 'Time trial: best lap wins' : 'Race finished';
     var h = $('resPos'); h.textContent = 'P' + finished.pos;
     var sm = document.createElement('small'); sm.textContent = 'of ' + rows.length; h.appendChild(sm);
   }
@@ -4980,7 +5031,7 @@ window.__apexBoot = function () {
   applyTheme(TRACKS[tsel].theme);
   buildTrack(TRACKS[tsel]);
   rebuildCar();
-  placeOnGrid();
+  placeForMenu();
   function applyRes() { renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q[quality].pr)); }
   applyQuality = function () {
     var q = Q[quality];
@@ -4995,10 +5046,10 @@ window.__apexBoot = function () {
   };
   applyQuality();
   onCarChange = function () { rebuildCar(); };
-  onTrackChange = function () { applyTheme(TRACKS[tsel].theme); buildTrack(TRACKS[tsel]); placeOnGrid(); };
+  onTrackChange = function () { applyTheme(TRACKS[tsel].theme); buildTrack(TRACKS[tsel]); if (state === 'menu') placeForMenu(); else placeOnGrid(); };
 
   // ---------- menu screens ----------
-  var SCREENS = ['main', 'track', 'car', 'settings', 'help', 'online', 'lobby', 'board', 'champ', 'livery'];
+  var SCREENS = ['main', 'mode', 'track', 'car', 'settings', 'help', 'online', 'lobby', 'board', 'champ', 'livery'];
   // ---------- Formula race: no fuel; tyres wear by compound, and a pit stop fits Soft, Medium or Hard ----------
   var CMP = {
     S: { name: 'Soft', grip: 1.06, wear: 1.7, css: '#ff4a4a' },
@@ -5334,7 +5385,7 @@ window.__apexBoot = function () {
     return mul;
   }
 
-  var MODE_NAME = { time: 'Time attack', race: 'Race', party: 'Dusk Party', formula: 'Formula race' };
+  var MODE_NAME = { time: 'Time trial', race: 'Race', party: 'Dusk Party', formula: 'Formula race' };
   var screenNow = 'main', paused = false;
   function show(name) {
     screenNow = name;
@@ -5361,14 +5412,17 @@ window.__apexBoot = function () {
   }
   function back() {
     if (screenNow === 'car' && champ.active) { champ.active = false; renderChamp(); show('champ'); }
-    else if (screenNow === 'car') show(mode === 'party' ? 'main' : 'track');
+    else if (screenNow === 'car') show(mode === 'party' ? 'mode' : 'track');
+    else if (screenNow === 'track' && !champ.active) show(mode === 'time' ? 'main' : 'mode');
+    else if (screenNow === 'help') show('settings');
     else if (screenNow === 'livery') { if (livFrom === 'lobby' && net.on) showLobby(); else show('main'); }
     else if (screenNow === 'lobby') { netLeave(); show('online'); }
     else if (screenNow === 'online') { netLeave(); show('main'); }
     else show('main');
   }
   $('m-time').addEventListener('click', function () { chooseMode('time'); });
-  $('m-race').addEventListener('click', function () { chooseMode('race'); });
+  $('m-race').addEventListener('click', function () { show('mode'); });
+  $('m-race2').addEventListener('click', function () { chooseMode('race'); });
   $('m-formula').addEventListener('click', function () { chooseMode('formula'); });
   $('m-party').addEventListener('click', function () { chooseMode('party'); });
   $('m-online').addEventListener('click', function () { netMsg(''); show('online'); });
@@ -5478,12 +5532,24 @@ window.__apexBoot = function () {
       var v = clamp(+r.value + d, 1, 10); r.value = String(v); r.dispatchEvent(new Event('input'));
     }, function () { var v = +r.value, t = ''; for (var k = 1; k <= 10; k++) t += k <= v ? '\u25AE' : '\u25AF'; return t; });
     row.classList.add('blocks');
+    var vb = row.querySelector('.oval b');
+    function paintBlocks() {
+      vb.textContent = '';
+      for (var k = 1; k <= 10; k++) {
+        var q = document.createElement('i'); q.className = 'blk' + (k <= +r.value ? ' on' : ''); q.dataset.v = k;
+        q.addEventListener('click', function () { r.value = this.dataset.v; r.dispatchEvent(new Event('input')); paintBlocks(); optInfo(row); });
+        vb.appendChild(q);
+      }
+    }
+    row.refresh = paintBlocks; paintBlocks();
+    Array.prototype.forEach.call(row.querySelectorAll('.oarr'), function (a) { a.addEventListener('click', paintBlocks); });
     r.parentNode.insertBefore(row, r); r.classList.add('seg-rowed');
     var lab = r.parentNode.querySelector('label'); if (lab) lab.classList.add('row-lab');
   })();
-  // Options tabs
+  // Options tabs, on the same line as the title
   (function () {
     var tabs = $('oTabs'); if (!tabs) return;
+    document.querySelector('#scr-settings .scr-head').appendChild(tabs);
     function go(t) {
       Array.prototype.forEach.call(tabs.children, function (b) { b.setAttribute('aria-selected', b.dataset.t === t ? 'true' : 'false'); });
       Array.prototype.forEach.call(document.querySelectorAll('#scr-settings [data-tab]'), function (w) { w.classList.toggle('tab-off', w.dataset.tab !== t); });
@@ -5542,6 +5608,7 @@ window.__apexBoot = function () {
     car.fuel = 100; car.tires = 100;
     tyreSt.c = frules.start; tyreSt.used = {}; tyreSt.used[tyreSt.c] = 1; tyreSt.pick = tyreSt.c; tyreSt.pen = 0;
     strat.k = 1; strat.lapTw = 100; strat.pitted = false; strat.t = 0;
+    hudL.best = null; hudL.delta = null; hudL.start = 0;
     $('fuelG').hidden = fm.on; $('pitFuelG').hidden = fm.on; $('pitCmp').hidden = !fm.on; $('pitNote').hidden = true;
     tyreLabel();
     gear.n = 1; gear.shiftT = 0; gear.cut = 0; car.yr = 0; car.axS = 0;
@@ -5584,7 +5651,7 @@ window.__apexBoot = function () {
     partyClear();
     if (party.on) { party.on = false; useTrack(party.t0); }
     $('result').hidden = true;
-    placeOnGrid();
+    placeForMenu();
   }
   function toMenu() {
     leaveRun();
@@ -5655,7 +5722,7 @@ window.__apexBoot = function () {
   ];
   var net = { stage: '', on: false, host: false, busy: false, racing: false, peer: null, hostConn: null, conns: [], players: [],
               id: 0, code: '', track: 0, tok: 0, timer: 0, sendT: 0,
-              rules: { f: 0, laps: frules.laps, wear: frules.wear, two: frules.two ? 1 : 0, ch: 0, rd: 0, st: [], q: 0, ph: 'r', grid: [], ct: 1, sc: 1 } };
+              rules: { f: 0, laps: frules.laps, wear: frules.wear, two: frules.two ? 1 : 0, ch: 0, rd: 0, st: [], q: 0, ph: 'r', grid: [], ct: 1, sc: 1, tt: 0 } };
   // host: add this race's points to the room's standings, which travel to everyone with the rules
   function netChampScore() {
     if (!net.on || !net.host || !net.rules.ch || !finished || net.scoredRace === net.start + ':' + raceTime.toFixed(2)) return;
@@ -5672,7 +5739,7 @@ window.__apexBoot = function () {
     var st = [];
     if (Array.isArray(r.st)) r.st.slice(0, 8).forEach(function (e) { if (Array.isArray(e) && num(e[1], 1000)) st.push([cleanName(e[0]), e[1] | 0, num(e[2], 30) ? e[2] | 0 : 0]); });
     return { f: r.f ? 1 : 0, laps: F_LAPS.indexOf(r.laps) >= 0 ? r.laps : 5, wear: F_LIFE[r.wear] ? r.wear : 'normal', two: r.two ? 1 : 0,
-             ct: r.ct === 0 ? 0 : 1, sc: r.sc === 0 ? 0 : 1, ch: r.ch ? 1 : 0, rd: num(r.rd, 99) ? r.rd | 0 : 0, st: st, q: r.q ? 1 : 0, ph: r.ph === 'q' ? 'q' : 'r',
+             ct: r.ct === 0 ? 0 : 1, sc: r.sc === 0 ? 0 : 1, tt: r.tt && !r.f ? 1 : 0, ch: r.ch ? 1 : 0, rd: num(r.rd, 99) ? r.rd | 0 : 0, st: st, q: r.q ? 1 : 0, ph: r.ph === 'q' ? 'q' : 'r',
              grid: Array.isArray(r.grid) ? r.grid.slice(0, MAX_PLAYERS).filter(function (v) { return typeof v === 'number' && v >= 0 && v < MAX_PLAYERS; }) : [] };
   }
   var myName = recall('apex-dusk.name') || '';
@@ -5768,7 +5835,7 @@ window.__apexBoot = function () {
   }
   function stateOf(s, id) {
     if (!s || typeof s !== 'object') return null;
-    return { id: id, x: s.x, z: s.z, h: s.h, vx: s.vx, vz: s.vz, st: s.st, p: s.p, f: s.f, q: s.q };
+    return { id: id, x: s.x, z: s.z, h: s.h, vx: s.vx, vz: s.vz, st: s.st, p: s.p, f: s.f, q: s.q, b: s.b };
   }
   // host: hand out seats by each guest's peer label, and keep the lobby in the host's own presence
   function pushHost() {
@@ -6177,7 +6244,7 @@ window.__apexBoot = function () {
   // ----- shared: lobby, start, and the other players' cars -----
   function netSend(msg) {
     if (net.R) {
-      if (msg.t === 's') net.R.presence({ s: { x: msg.x, z: msg.z, h: msg.h, vx: msg.vx, vz: msg.vz, st: msg.st, p: msg.p, f: msg.f, q: msg.q } });
+      if (msg.t === 's') net.R.presence({ s: { x: msg.x, z: msg.z, h: msg.h, vx: msg.vx, vz: msg.vz, st: msg.st, p: msg.p, f: msg.f, q: msg.q, b: msg.b } });
       else if (msg.t === 'car') net.R.presence({ car: msg.car, lv: msg.lv || myLiv });
       return;
     }
@@ -6197,7 +6264,7 @@ window.__apexBoot = function () {
       sw.style.background = p.lv && p.lv.c ? '#' + p.lv.c : SLOT_LOOK[p.id % SLOT_LOOK.length].css;
       pn.textContent = 'P' + (ol.children.length + 1); pn.className = 'pn';
       a.textContent = p.name + (p.id === net.id ? ' (you)' : '');
-      b.textContent = p.id === 0 ? '\u2605 Host' : net.rules.f ? 'Formula' : CARS[carIdx(p.car)].name;
+      b.textContent = p.id === 0 ? '\u2605 Host' : 'Ready';
       if (p.id === 0) b.className = 'host';
       li.appendChild(sw); li.appendChild(pn); li.appendChild(a); li.appendChild(b); ol.appendChild(li);
     });
@@ -6230,7 +6297,7 @@ window.__apexBoot = function () {
     $('lobChWrap').hidden = !R.ch;
     Array.prototype.forEach.call($('lobModes').children, function (b) {
       var m = b.dataset.m; b.disabled = !net.host;
-      b.setAttribute('aria-pressed', (m === 'ch' ? !!R.ch : m === (f ? 'formula' : 'race')) ? 'true' : 'false');
+      b.setAttribute('aria-pressed', (m === 'ch' ? !!R.ch : m === (f ? 'formula' : R.tt ? 'tt' : 'race')) ? 'true' : 'false');
     });
     if (R.ch) {
       $('lobChLabel').textContent = R.rd ? 'Standings after ' + R.rd + (R.rd === 1 ? ' race' : ' races') : 'Standings: no races yet';
@@ -6238,6 +6305,7 @@ window.__apexBoot = function () {
       drawStandings($('lobChTable'), R.st.length ? R.st.map(function (e) { return [e[0], e[1]]; }) : net.players.map(function (p) { return [p.name, 0]; }), R.rd ? last : null);
     }
     $('lobbyStart').hidden = !net.host;
+    $('lobReady').textContent = net.players.length + '/' + MAX_PLAYERS + ' ready';
     $('lobbyMsg').textContent = !net.host ? 'Waiting for the host to start the race.'
       : net.players.length < 2 ? 'Share the code. Your friends pick Online race, type it, and press Join room.'
       : f ? 'Start when everyone is in. Formula rules, ' + R.laps + ' laps, everyone in the Formula car.'
@@ -6317,6 +6385,7 @@ window.__apexBoot = function () {
     r.tx = m.x; r.tz = m.z; r.th = m.h; r.tvx = m.vx; r.tvz = m.vz; r.age = 0;
     r.steer = num(m.st, 1) ? m.st : 0;
     r.prog = m.p;
+    if (num(m.b, 3600) && m.b > 5 && r.best !== m.b) { r.best = m.b; if (finished && net.rules.tt) renderResult(); }
     if (r.finish == null && num(m.f, 36000) && m.f > 0) { r.finish = m.f; if (finished) renderResult(); }
   }
   // glide each remote car toward where its last message says it should be by now
@@ -6384,7 +6453,8 @@ window.__apexBoot = function () {
     var r2 = function (v) { return Math.round(v * 100) / 100; };
     netSend({ t: 's', id: net.id, x: r2(car.x), z: r2(car.z), h: Math.round(car.h * 1000) / 1000, vx: r2(car.vx), vz: r2(car.vz),
               st: r2(car.steer), p: r2(pProg), f: finished ? Math.round(finished.time * 1000) / 1000 : null,
-              q: quali.on && quali.best != null ? Math.round(quali.best * 1000) / 1000 : null });
+              q: quali.on && quali.best != null ? Math.round(quali.best * 1000) / 1000 : null,
+              b: hudL.best != null ? Math.round(hudL.best * 1000) / 1000 : null });
   }
 
   $('netCreate').addEventListener('click', function () { netOpen(true); });
@@ -6393,12 +6463,13 @@ window.__apexBoot = function () {
   $('lobTrackPrev').addEventListener('click', function () { stepTrack(-1); });
   $('lobTrackNext').addEventListener('click', function () { stepTrack(1); });
   $('lobCarPrev').addEventListener('click', function () { stepCar(-1); });
+  $('roomTag').addEventListener('click', function () { $('roomCopy').click(); });
   Array.prototype.forEach.call($('lobModes').children, function (b) {
     b.addEventListener('click', function () {
       if (!net.host) return;
       var m = b.dataset.m;
       if (m === 'ch') { $('lobChNext').click(); return; }
-      if ((m === 'formula') !== !!net.rules.f) $('lobModeNext').click();
+      stepRule(function (R) { R.f = m === 'formula' ? 1 : 0; R.tt = m === 'tt' ? 1 : 0; });
     });
   });
   function stepRule(fn) { if (!net.on || !net.host) return; fn(net.rules); sendLobby(); }
@@ -6415,8 +6486,8 @@ window.__apexBoot = function () {
   $('lobQPrev').addEventListener('click', qToggle);
   $('lobQNext').addEventListener('click', qToggle);
   $('lobChNext').addEventListener('click', chToggle);
-  $('lobModePrev').addEventListener('click', function () { stepRule(function (R) { R.f = R.f ? 0 : 1; }); });
-  $('lobModeNext').addEventListener('click', function () { stepRule(function (R) { R.f = R.f ? 0 : 1; }); });
+  $('lobModePrev').addEventListener('click', function () { stepRule(function (R) { R.f = R.f ? 0 : 1; R.tt = 0; }); });
+  $('lobModeNext').addEventListener('click', function () { stepRule(function (R) { R.f = R.f ? 0 : 1; R.tt = 0; }); });
   $('lobLapsPrev').addEventListener('click', function () { stepRule(function (R) { R.laps = stepIn(F_LAPS, R.laps, -1); }); });
   $('lobLapsNext').addEventListener('click', function () { stepRule(function (R) { R.laps = stepIn(F_LAPS, R.laps, 1); }); });
   $('lobWearPrev').addEventListener('click', function () { stepRule(function (R) { R.wear = stepIn(F_WEAR, R.wear, -1); }); });
@@ -6680,6 +6751,7 @@ window.__apexBoot = function () {
 
   function completeLap() {
     var t = raceTime - lapStart; lapStart = raceTime; laps++;
+    hudLap(t, best);
     cps = [false, false, false, false];
     var cut = lapCut; lapCut = false;
     if (quali.on && !cut && (quali.best == null || t < quali.best)) quali.best = t;
@@ -7059,6 +7131,7 @@ window.__apexBoot = function () {
         var lapNow = clamp(Math.floor(pProg / N) + 1, 1, LAPS);
         if (lapNow > raceLapShown) {
           if (fm.on) stratLap();
+          hudLap(raceTime - hudL.start, hudL.best); hudL.start = raceTime;
           raceLapShown = lapNow;
           $('lapLabel').textContent = 'Lap ' + lapNow + ' / ' + LAPS;
           toast(lapNow === LAPS ? 'Final lap' : 'Lap ' + lapNow + ' / ' + LAPS, '');
@@ -7134,7 +7207,14 @@ window.__apexBoot = function () {
     sunLight.target.position.set(car.x, car.y, car.z);
 
     // camera
-    if (state === 'menu') {
+    if (state === 'menu' && screenNow !== 'livery') {
+      // the title screens look down the road from behind the car, with a slow drift side to side
+      var sw = Math.sin(menuAngle * 0.8) * 0.9, fh = car.h;
+      camera.position.set(car.x - Math.sin(fh) * 8.2 + Math.cos(fh) * sw, 3.0 + car.y, car.z - Math.cos(fh) * 8.2 - Math.sin(fh) * sw);
+      camera.lookAt(car.x + Math.sin(fh) * 14, 1.6 + car.y, car.z + Math.cos(fh) * 14);
+      camera.near = 0.5;
+      camera.fov += (60 - camera.fov) * 0.1;
+    } else if (state === 'menu') {
       var oa = menuAngle + 2.2;
       camera.position.set(car.x + Math.sin(oa) * 9.5, 2.8 + Math.sin(menuAngle * 0.7) * 0.4, car.z + Math.cos(oa) * 9.5);
       camera.lookAt(car.x, 1, car.z);
@@ -7187,13 +7267,18 @@ window.__apexBoot = function () {
       setHidden('hPosN', !raceOn); setHidden('hPosS', !raceOn);
       if (raceOn) { setText('hPosN', String(hp)); setText('hPosS', ordSuffix(hp)); }
       setText('hLap', $('lapLabel').textContent.toUpperCase());
+      var hb = raceOn ? hudL.best : best;
+      setText('hBestT', fmtH(hb));
+      var dl = hudL.delta, de = $('hDelta');
+      setText('hDelta', dl == null ? '' : (dl < 0 ? '\u2212' : '+') + Math.abs(dl).toFixed(2));
+      de.className = dl == null ? '' : dl < 0 ? 'up' : 'down';
       $('speedBar').classList.toggle('redline', simHud && gear.rpm > 0.93);
       if (raceOn) {
-        setText('lapTime', fmt(finished ? finished.time : state === 'racing' ? raceTime : 0));
+        setText('lapTime', fmtH(finished ? finished.time : state === 'racing' ? raceTime : 0));
         var pe = $('pos'), ptxt = 'P' + (finished ? finished.pos : racePos);
         if (pe.firstChild && pe.firstChild.nodeValue !== ptxt) pe.firstChild.nodeValue = ptxt;
       } else {
-        setText('lapTime', fmt(state === 'racing' ? raceTime - lapStart : 0));
+        setText('lapTime', fmtH(state === 'racing' ? raceTime - lapStart : 0));
       }
       setWidth('fuelBar', car.fuel); setLevel('fuelBar', level(car.fuel, 30, 15));
       setWidth('tireBar', car.tires); setLevel('tireBar', level(car.tires, 45, 25));
