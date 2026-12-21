@@ -149,6 +149,8 @@
     padding: 2px 14px; border: 2px solid #111; background: rgba(10, 26, 84, 0.7); color: rgba(255, 255, 255, 0.85);
   }
   .drs.avail { background: var(--warn); color: #111; }
+  .drs.sc { bottom: calc(env(safe-area-inset-bottom, 0px) + 160px); background: var(--warn); color: #111; animation: scBlink 1s steps(2) infinite; }
+  @keyframes scBlink { 50% { background: #ff7a1a; } }
   .drs.open { background: #1fbf4a; color: #fff; text-shadow: 1px 1px 0 #111; }
   #toast small { display: block; font-family: var(--mono); font-weight: 500; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--good); margin-top: 4px; }
 
@@ -630,6 +632,7 @@
   <div id="toast"></div>
   <div id="corner" aria-live="off"></div>
   <div class="drs" id="drsTag" hidden>DRS</div>
+  <div class="drs sc" id="scTag" hidden>SAFETY CAR</div>
   <div class="pit-panel" id="pitPanel" hidden>
     <h2>PIT STOP</h2>
     <div class="gauge" id="pitFuelG"><span class="label">Fuel</span><div class="gbar"><i id="pitFuelBar"></i></div><b id="pitFuelPct">0%</b></div>
@@ -725,6 +728,13 @@
             <button type="button" data-v="off">Off</button><button type="button" data-v="on">On</button>
           </div>
           <div class="seg-note">On: drive 3 laps alone first. Your best lap decides where you start.</div>
+        </div>
+        <div class="seg-wrap">
+          <div class="label">Safety car</div>
+          <div class="seg" id="scSeg" role="group" aria-label="Safety car">
+            <button type="button" data-v="off">Off</button><button type="button" data-v="on">On</button>
+          </div>
+          <div class="seg-note">On: when a car spins and stops on the track, the safety car comes out and the field closes up. No overtaking until the green flag.</div>
         </div>
       </div>
       <div class="settings" id="fWrap" hidden>
@@ -4201,7 +4211,146 @@ window.__apexBoot = function () {
     r.obj.group.rotation.x = -Math.atan(clamp((PY[j] - PY[i]) / (LEN / N), -0.35, 0.35));
     r.obj.group.rotation.y = r.h;
   }
+  // ----- safety car: races against the AI. A car stopped on the track brings it out; the field closes up behind it -----
+  var SCV = 20, sc = { pref: true, on: false, used: false, ph: '', t: 0, clearT: 0, stopT: 0, p: 0, v: 0, obj: null, cap: Infinity, pen: 0, inc: null, ahead: null };
+  function scAllowed() { return sc.pref && raceOn && !party.on && !quali.on && !net.racing && mode !== 'online'; }
+  function scReset() {
+    if (sc.obj) { scene.remove(sc.obj.group); disposeGroup(sc.obj.group); sc.obj = null; }
+    sc.on = false; sc.used = false; sc.ph = ''; sc.t = 0; sc.clearT = 0; sc.stopT = 0; sc.cap = Infinity; sc.pen = 0; sc.inc = null; sc.ahead = null; sc.passed = null;
+    var tag = document.getElementById('scTag'); if (tag) tag.hidden = true;
+  }
+  function scMakeCar() {
+    var o = makeCar(livDef(CARS[0], { c: 'f4f1ea', a: 'ffd21f' }), 'SC');
+    // a light bar on the roof, flashing orange
+    var bar = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.12, 0.26), new THREE.MeshBasicMaterial({ color: 0x222228 }));
+    bar.position.set(0, 1.42, -0.35); o.body.add(bar);
+    o.lamps = [-1, 1].map(function (s) {
+      var m = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.2), new THREE.MeshBasicMaterial({ color: 0xff8a1a }));
+      m.position.set(s * 0.3, 1.5, -0.35); o.body.add(m); return m;
+    });
+    return o;
+  }
+  function scLeaderProg() {
+    var best = state === 'racing' ? pProg : -1e9;
+    rivals.forEach(function (r) { if (!r.out && r.finish == null) best = Math.max(best, rivalProg(r)); });
+    return best;
+  }
+  function scDeploy(who) {
+    if (sc.on || sc.used || !scAllowed()) return;
+    sc.on = true; sc.used = true; sc.ph = 'out'; sc.t = 0; sc.clearT = 0;
+    var step = LEN / N;
+    sc.p = scLeaderProg() + 45 / step; sc.v = SCV;
+    if (!sc.obj) { sc.obj = scMakeCar(); scene.add(sc.obj.group); }
+    sc.obj.group.visible = true;
+    sc.ahead = null; sc.passed = null;
+    toast('SAFETY CAR', who + ' stopped on track. Slow down, no overtaking.');
+    logEv('safety car out: ' + who);
+  }
+  function scBunched() {
+    var step = LEN / N, ps = [pProg];
+    rivals.forEach(function (r) { if (!r.out && r.finish == null && !r.pit && !r.spin) ps.push(rivalProg(r)); });
+    ps.sort(function (a, b) { return b - a; });
+    if ((sc.p - ps[0]) * step > 70) return false;
+    for (var k = 1; k < ps.length; k++) if ((ps[k - 1] - ps[k]) * step > 35) return false;
+    return true;
+  }
+  function scCauseClear() {
+    if (sc.stopT > 0.3) return false;
+    return !rivals.some(function (r) { return r.spin; });
+  }
+  // the next car ahead on the road, by race progress: its progress and speed
+  function scAheadOf(prog, skip) {
+    var best = null;
+    function cand(p, v) { if (p > prog + 0.01 && (!best || p < best.p)) best = { p: p, v: v }; }
+    if (skip !== 'you' && state === 'racing') cand(pProg, info.speed || 0);
+    rivals.forEach(function (r) { if (r !== skip && !r.out && r.finish == null && !r.pit) cand(rivalProg(r), r.v); });
+    if (sc.on && sc.ph !== 'gone') cand(sc.p, sc.v);
+    return best;
+  }
+  function scTarget(r, target) {
+    var step = LEN / N, a = scAheadOf(rivalProg(r), r);
+    if (!a) return target;
+    var g = (a.p - rivalProg(r)) * step;
+    if (g < 14) return Math.min(target, Math.max(0, a.v - (14 - g) * 0.4));
+    return g > 90 ? target : Math.min(target, g > 40 ? SCV * 1.3 : SCV + 2);
+  }
+  function scTick(dt) {
+    var tag = $('scTag');
+    if (!scAllowed() || state !== 'racing') { sc.cap = Infinity; if (!tag.hidden) tag.hidden = true; return; }
+    var step = LEN / N, spd = info.speed || 0;
+    // you, stopped on the track (not in the pit lane) for a few seconds
+    var bdx = car.x - BOX.x, bdz = car.z - BOX.z, nearBox = bdx * bdx + bdz * bdz < 45 * 45;
+    var onRoad = Math.abs(lateral(car.idx, car.x, car.z)) < W + 4;
+    if (raceTime > 6 && spd < 2 && !pit.active && !nearBox && onRoad && pProg > 0) sc.stopT += dt; else sc.stopT = 0;
+    if (!sc.on && sc.stopT > 2.5) scDeploy('You');
+    if (!sc.on) { sc.cap = Infinity; if (!tag.hidden) tag.hidden = true; return; }
+    sc.t += dt;
+    if (tag.hidden) tag.hidden = false;
+    // the safety car drives round at a steady pace, and waits for the leader if it is far behind
+    var lead = scLeaderProg(), gl = (sc.p - lead) * step, i = Math.floor(((sc.p % N) + N) % N);
+    var want = sc.ph === 'in' ? SCV * 1.6 : gl > 70 ? SCV * 0.5 : gl < 25 ? SCV * 1.2 : SCV;
+    want = Math.min(want, Math.sqrt(9 * RAD[i]));
+    sc.v += clamp(want - sc.v, -14 * dt, 8 * dt);
+    sc.p += sc.v * dt / step;
+    if (sc.obj) {
+      var pose = { s: ((sc.p % N) + N) % N, off: 0, obj: sc.obj }; poseRival(pose);
+      var blink = Math.floor(raceTime * 4) % 2;
+      sc.obj.lamps[0].visible = !!blink; sc.obj.lamps[1].visible = !blink;
+      sc.obj.spins.forEach(function (w) { w.rotation.x += sc.v * dt / sc.obj.wheelR; });
+    }
+    if (sc.ph === 'out') {
+      if (scCauseClear()) sc.clearT += dt; else sc.clearT = 0;
+      if (sc.t > 20 && sc.clearT > 8 && (scBunched() || sc.t > 90)) { sc.ph = 'in'; sc.inAt = sc.p; toast('Safety car in', 'It leaves the track. Race on at the green flag.'); }
+    } else if (sc.ph === 'in' && (sc.p - sc.inAt) * step > Math.min(600, LEN * 0.4)) {
+      sc.on = false; sc.ph = 'gone'; if (sc.obj) sc.obj.group.visible = false;
+      sc.cap = Infinity; tag.hidden = true;
+      toast('GREEN FLAG', 'Race on!');
+      return;
+    }
+    // your speed limit: close the gap to the car ahead, then hold station
+    var a = scAheadOf(pProg, 'you'), g = a ? (a.p - pProg) * step : 999;
+    sc.cap = g > 90 ? Infinity : g > 40 ? SCV * 1.3 : g < 12 ? Math.max(4, a.v - 1) : SCV + 3;
+    if (spd > sc.cap + 1.5) { var k = Math.max(0, spd - 16 * dt) / spd; car.vx *= k; car.vz *= k; }
+    // overtaking under the safety car: give the place back within 5 s, or take a 5 s penalty
+    var aheadNow = {};
+    rivals.forEach(function (r, k2) { if (!r.out && r.finish == null && rivalProg(r) > pProg) aheadNow[k2] = 1; });
+    if (!sc.passed) sc.passed = {};
+    if (sc.ahead) {
+      Object.keys(sc.ahead).forEach(function (k2) {
+        var r = rivals[k2];
+        if (!aheadNow[k2] && r && !r.spin && !r.pit && !r.out && r.finish == null && sc.passed[k2] == null) {
+          sc.passed[k2] = sc.t; toast('Give the place back', 'You passed ' + r.name + ' under the safety car');
+        }
+      });
+    }
+    Object.keys(sc.passed).forEach(function (k2) {
+      var at = sc.passed[k2];
+      if (at < 0) return;
+      if (aheadNow[k2]) { delete sc.passed[k2]; return; }
+      if (sc.t - at > 5) { sc.passed[k2] = -1; sc.pen += 5; toast('+5 s penalty', 'You kept a place gained under the safety car'); }
+    });
+    sc.ahead = aheadNow;
+  }
+  // an AI car spins and stops, now and then, so the safety car has a reason to come out
+  function scPlan(count) {
+    sc.inc = null;
+    if (!scAllowed() || count < 1 || LAPS < 2 || Math.random() > 0.45) return;
+    sc.inc = { k: Math.floor(Math.random() * count), at: Math.floor((1 + Math.random() * (LAPS - 1.4)) * N) };
+  }
+  function rivalSpinTick(r, k, dt) {
+    if (!r.spin && sc.inc && sc.inc.k === k && !r.pit && r.finish == null && rivalProg(r) >= sc.inc.at && !sc.on) {
+      r.spin = { t: 0, side: r.off >= 0 ? 1 : -1 }; sc.inc = null; logEv('rival spin: ' + r.name);
+    }
+    if (!r.spin) return null;
+    var sp = r.spin; sp.t += dt;
+    if (sp.t > 2.2 && !sc.on && scAllowed()) scDeploy(r.name);
+    if (sp.t > 9) { r.spin = null; r.spinA = 0; return null; }
+    var total = Math.PI * 2 + 0.7;
+    r.spinA = sp.t < 2 ? total * (1 - Math.pow(1 - sp.t / 2, 2)) : sp.t > 7.5 ? total - 0.7 * (sp.t - 7.5) / 1.5 : total;
+    return { target: sp.t > 7.5 ? 8 : 0, want: sp.side * (W - 1.2) };
+  }
   function setupRace() {
+    scReset();
     if (mode === 'online') { setupOnline(); return; }
     clearRivals();
     var lv = AI_LEVEL[aiLevel], step = LEN / N;
@@ -4239,6 +4388,7 @@ window.__apexBoot = function () {
     place(sideX(ps.i, ps.off), sideZ(ps.i, ps.off), headingAt(ps.i), ps.i);
     pProg = ps.i - N; raceLast = ps.i; raceLapShown = 1; racePos = count + 1; finished = null;
     if (inParty) partyBuild();
+    scPlan(count);
   }
   function updateRivals(dt) {
     if (net.racing) { updateRemotes(dt); return; }
@@ -4256,6 +4406,9 @@ window.__apexBoot = function () {
         if (r.pitNext && !r.pit && r.s > N - 140 / step) { r.pit = { ph: 'in', c: r.pitNext, t: 0 }; r.pitNext = null; }
       }
       if (r.finish != null) target = Math.min(target, 20);
+      if (sc.on && !r.pit) target = scTarget(r, target);
+      var spinW = rivalSpinTick(r, rivals.indexOf(r), dt);
+      if (spinW) target = spinW.target;
       var want = r.lane, myP = rivalProg(r);
       // move over for a car close ahead, and do not drive into the back of it
       function look(prog, lat, spd) {
@@ -4267,12 +4420,13 @@ window.__apexBoot = function () {
       look(pProg, pLat, pSpd);
       rivals.forEach(function (o) { if (o !== r && !o.out) look(rivalProg(o), o.off, o.v); });
       want = clamp(want, 2.5 - W, W - 2.5);
+      if (spinW) want = spinW.want;
       if (r.pit) { var pw = rivalPit(r, dt, step); want = pw.want; target = Math.min(target, pw.target); }
       var latR = r.pit ? 9 : 3.2;
       r.off += clamp(want - r.off, -latR * dt, latR * dt);
 
       if (r.v < target) r.v = Math.min(target, r.v + r.def.accel * 0.8 * Math.max(0.15, 1 - r.v / (r.top * (r.drsOk ? 1.11 : 1.05))) * dt);
-      else r.v = Math.max(target, r.v - 24 * dt);
+      else r.v = Math.max(target, r.v - (r.spin ? 18 : 24) * dt);
       setBrakeLamps(r.obj, target < r.v - 0.5);
       r.s += r.v * dt / step;
       if (r.s >= N) {
@@ -4281,6 +4435,7 @@ window.__apexBoot = function () {
         if (fm.on && r.finish == null) rivalPlan(r);
       }
       poseRival(r);
+      if (r.spinA) r.obj.group.rotation.y += r.spinA;
       r.wheel += r.v * dt / r.obj.wheelR;
       r.obj.spins.forEach(function (w) { w.rotation.x = r.wheel; });
 
@@ -4356,7 +4511,9 @@ window.__apexBoot = function () {
     if (party.on) { partyEnd(''); return; }
     state = 'finished';
     if (fm.on && !fRuleMet()) { tyreSt.pen = 10; toast('10 s penalty', 'You raced on one compound only'); }
-    finished = { pos: racePos, time: raceTime + tyreSt.pen };
+    finished = { pos: racePos, time: raceTime + tyreSt.pen + sc.pen };
+    if (sc.obj) sc.obj.group.visible = false;
+    $('scTag').hidden = true;
     releaseAll();
     renderResult();
     quali.done = false; quali.grid = null;
@@ -4554,6 +4711,8 @@ window.__apexBoot = function () {
     if (net.racing) return !!net.rules.q && net.rules.ph === 'q';
     return quali.pref && !quali.done && (mode === 'race' || mode === 'formula');
   }
+  function setScPref(v) { sc.pref = v !== 'off'; store('apex-dusk.sc', v); paintSeg('scSeg', v); }
+  wireSeg('scSeg', setScPref); setScPref(recall('apex-dusk.sc') === 'off' ? 'off' : 'on');
   function setQPref(v) { quali.pref = v === 'on'; store('apex-dusk.quali', v); paintSeg('qSeg', v); paintSeg('chQ', v); }
   wireSeg('qSeg', setQPref); wireSeg('chQ', setQPref);
   setQPref(quali.pref ? 'on' : 'off');
@@ -4653,7 +4812,7 @@ window.__apexBoot = function () {
     others.forEach(function (p) { var g = p - myProg; if (g > 0.01 && g < best) best = g; });
     return best === 1e9 ? 1e9 : best * step / Math.max(10, spd);
   }
-  function drsActive() { return (fm.on || net.racing) && raceOn && !quali.on && !party.on && state === 'racing'; }
+  function drsActive() { return (fm.on || net.racing) && raceOn && !quali.on && !party.on && state === 'racing' && !sc.on; }
   function updateDrs(inp) {
     drs.on = drsActive();
     var tag = $('drsTag');
@@ -4851,7 +5010,7 @@ window.__apexBoot = function () {
   function leaveRun() {
     if (state !== 'menu') logEv('back to menu');
     if (bench.on) { bench.on = false; bench.cur = null; benchApply({}); useTrack(bench.keepTrack); }
-    state = 'menu'; releaseAll();
+    state = 'menu'; releaseAll(); scReset();
     setWeather(false);
     paused = false; $('pause').hidden = true;
     $('hud').hidden = true; $('intro').hidden = false;
@@ -6031,7 +6190,7 @@ window.__apexBoot = function () {
     if (audio && audio.shift) audio.shift();
   }
   function updateGear(dt, d, u, up) {
-    var vmax = d.maxV * drs.mul;
+    var vmax = Math.min(d.maxV * drs.mul, sc.cap);
     var G = gearCount(d), top = gearTop(d, gear.n) * vmax, low = gear.n > 1 ? gearTop(d, gear.n - 1) * vmax : 0;
     gear.rpm = clamp(Math.abs(u) / Math.max(1, top), 0.12, 1.08);
     gear.shiftT = Math.max(0, gear.shiftT - dt); gear.cut = Math.max(0, gear.cut - dt);
@@ -6128,6 +6287,7 @@ window.__apexBoot = function () {
     var tire = car.tires / 100;
     var pf = partyFx();
     var maxV = (off ? (gravel ? 17 : 26) : d.maxV) * (fm.on ? 1 : 0.9 + 0.1 * tire) * pf.maxV * drs.mul;
+    maxV = Math.min(maxV, sc.cap);
     var air = car.air;
     var up = inp.up && car.fuel > 0 && !air;
     // Drift state, 0 to 1. The handbrake starts a slide; throttle keeps it alive while the car is still sideways.
@@ -6301,6 +6461,7 @@ window.__apexBoot = function () {
 
     if (party.on && state === 'racing') partyTick(dt);
     updateDrs(inp);
+    scTick(dt);
 
     // race: rivals, your progress, position and the finish
     if (raceOn && (state === 'racing' || state === 'finished')) {
