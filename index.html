@@ -499,7 +499,7 @@
         <button class="menu-btn minor" id="m-help" type="button">How to play</button>
       </nav>
       <p class="rotate-hint">Turn your phone sideways for a wider view.</p>
-      <p class="credit">Built by <span id="credit">Your Name</span> with Three.js and plain JavaScript.</p>
+      <p class="credit">&copy; 2026 Nevin Athalla. All rights reserved.</p>
     </section>
 
     <section class="screen" id="scr-track" hidden>
@@ -679,11 +679,8 @@
 window.__apexBoot = function () {
   'use strict';
 
-  // Put your name here: it appears on the start screen.
-  var CREDIT = 'Your Name';
 
   var $ = function (id) { return document.getElementById(id); };
-  $('credit').textContent = CREDIT;
   $('loading').hidden = true;
 
   var mq = function (q) { try { return window.matchMedia(q).matches; } catch (e) { return false; } };
