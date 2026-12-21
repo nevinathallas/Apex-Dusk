@@ -2264,6 +2264,12 @@ window.__apexBoot = function () {
       if (hit(9)) setPause(true);
       if (hit(3)) resetAction();
       if (hit(4) || hit(5)) useItem();
+      // the controller buzzes on the kerbs, harder on a sausage kerb
+      pad.buzzT = (pad.buzzT || 0) - dt;
+      if (car.rumble && state === 'racing' && pad.buzzT <= 0 && gp.vibrationActuator && gp.vibrationActuator.playEffect) {
+        pad.buzzT = 0.09;
+        try { gp.vibrationActuator.playEffect('dual-rumble', { duration: 100, weakMagnitude: 0.25 * car.rumble, strongMagnitude: car.rumble > 0.5 ? 0.6 : 0 }).catch(function () {}); } catch (e) {}
+      }
     }
     pad.prev = now;
   }
@@ -2332,6 +2338,7 @@ window.__apexBoot = function () {
   var car = { x: 0, z: 0, h: 0, vx: 0, vz: 0, steer: 0, idx: 0, dist: 0, fuel: 100, tires: 100, y: 0, vy: 0, air: false, pitch: 0 };
   var pit = { active: false, cool: false, t: 0 };
   var TIRE_TIME = 2.6, FUEL_RATE = 32;
+  var lapCut = false; // went past a sausage kerb onto the grass this lap
   var raceTime = 0, lapStart = 0, laps = 0, cps = [false, false, false, false], lastIdx = 0;
   var countT = 0, countShown = 4, camH = 0, camSnap = true, menuAngle = 0, toastT = 0;
   var wheelAng = 0, near = { i: 0, d: 0 };
@@ -2922,7 +2929,7 @@ window.__apexBoot = function () {
     $('resMenu').textContent = net.racing ? 'Leave room' : 'Menu';
     car.fuel = 100; car.tires = 100;
     pit.active = false; pit.cool = false; $('pitPanel').hidden = true;
-    laps = 0; cps = [false, false, false, false]; raceTime = 0; lapStart = 0;
+    laps = 0; cps = [false, false, false, false]; raceTime = 0; lapStart = 0; lapCut = false;
     state = 'countdown'; countT = 0; countShown = 4;
     $('lapLabel').textContent = raceOn ? 'Lap 1 / ' + LAPS : 'Lap 1';
     $('toast').classList.remove('show'); toastT = 0;
@@ -3731,7 +3738,9 @@ window.__apexBoot = function () {
   function completeLap() {
     var t = raceTime - lapStart; lapStart = raceTime; laps++;
     cps = [false, false, false, false];
-    var isBest = best == null || t < best;
+    var cut = lapCut; lapCut = false;
+    var isBest = !cut && (best == null || t < best);
+    if (cut) { if (ghost.obj) { ghost.rec = []; ghost.recT = 0; } toast('Lap ' + laps + '  ' + fmt(t), 'Not counted: track limits'); $('lapLabel').textContent = 'Lap ' + (laps + 1); return; }
     ghostLap(isBest, t);
     if (isBest) {
       best = t; store(bestKey(), String(t));
@@ -3775,17 +3784,31 @@ window.__apexBoot = function () {
     if (!up && !inp.down) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 3 * dt);
     vf -= (vf * 0.05 + Math.sign(vf) * 0.0012 * vf * vf) * dt;
     if (off) vf -= vf * (gravel ? 2.2 : 1.1) * dt;
-    if (ENV) {
-      var al = Math.abs(lat);
-      if (KERB[n.i] && al > W && al < W + K) vf -= vf * 0.25 * dt; // kerbs shake the car a little
-      if ((SAUS[n.i] & (lat > 0 ? 1 : 2)) && al > W + K + SAUS_IN - 0.9 && al < W + K + SAUS_OUT + 0.9) vf -= vf * 6 * dt; // sausage kerbs bite hard (the wheels reach them before the car's middle does)
+    // Kerbs work as in a racing game: a flat kerb only rumbles; a sausage kerb jolts the car and costs it grip for a moment.
+    // Going past the sausage onto the grass is what really costs time, and in time attack it voids the lap.
+    car.rumble = 0;
+    if (ENV && !air) {
+      var al = Math.abs(lat), sSide = SAUS[n.i] & (lat > 0 ? 1 : 2);
+      var onS = sSide && al > W + K + SAUS_IN - 0.9 && al < W + K + SAUS_OUT + 0.9; // the wheels reach it before the car's middle does
+      if (KERB[n.i] && al > W - 0.6 && al < W + K + 0.6) car.rumble = 0.35;
+      if (onS) {
+        car.rumble = 1;
+        if (!car.onSaus && Math.abs(vf) > 8) { vf *= 0.95; car.unsettle = 1; }
+        vf -= vf * 0.5 * dt;
+      }
+      car.onSaus = !!onS;
+      if (sSide && al > W + K + SAUS_OUT && state === 'racing' && !lapCut) {
+        lapCut = true;
+        if (mode === 'time') toast('Track limits', 'This lap will not count');
+      }
     }
+    car.unsettle = Math.max(0, (car.unsettle || 0) - 2.2 * dt);
     if (inp.hand) vf -= vf * 0.3 * dt;
 
     // rear grip falls away in a drift, so the car keeps sliding until you ease off or straighten up
     var baseGrip = off ? 4 : d.grip * (0.45 + 0.55 * tire);
     var driftGrip = 1.4 + (d.grip - 5.7) * 0.15;
-    var grip = (inp.hand ? 1.2 : baseGrip + (driftGrip - baseGrip) * dr) * pf.grip;
+    var grip = (inp.hand ? 1.2 : baseGrip + (driftGrip - baseGrip) * dr) * pf.grip * (1 - 0.45 * (car.unsettle || 0));
     vr *= Math.exp(-(air ? 0.1 : grip) * dt); // no tire grip in the air
 
     if (!air) vf -= 11 * slopeAt(n.i) * (fx * TX[n.i] + fz * TZ[n.i]) * dt; // gravity: slower uphill, faster downhill
@@ -3977,6 +4000,10 @@ window.__apexBoot = function () {
         camera.position.z += (tz - camera.position.z) * k2;
       }
       camera.lookAt(car.x + Math.sin(camH) * 8, 1.1 + car.y, car.z + Math.cos(camH) * 8);
+      if (car.rumble && state === 'racing') { // a quick shake on the kerbs, stronger on a sausage
+        var rb = car.rumble * Math.min(1, spf * 2) * 0.035;
+        camera.position.y += (Math.random() - 0.5) * rb; camera.rotation.z += (Math.random() - 0.5) * rb * 0.4;
+      }
       var fov = 62 + spf * 16; camera.fov += (fov - camera.fov) * (1 - Math.exp(-4 * dt));
     }
     camera.updateProjectionMatrix();
