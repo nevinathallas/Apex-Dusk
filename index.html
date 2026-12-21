@@ -362,7 +362,9 @@
   .board .t { font-family: var(--mono); font-weight: 600; font-size: 15px; color: var(--ink); }
   .board .who { font-size: 12px; color: var(--ink-dim); }
   .board li.first .t { color: var(--good); }
-  .board li.fresh { background: rgba(255, 255, 255, 0.06); }
+  .board li.fresh, .board li.me { background: rgba(255, 255, 255, 0.06); }
+  .board-name { margin-top: 10px; max-width: 260px; }
+  #boardView { margin-bottom: 8px; }
   .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
   .text-in {
     font: inherit; font-size: 16px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 4px;
@@ -725,8 +727,15 @@
     <section class="screen" id="scr-board" hidden>
       <div class="scr-head">
         <button class="small-btn back" type="button">&larr; Back</button>
-        <div><span class="label">The ten fastest laps on this device</span><h2>Leaderboard</h2></div>
+        <div><span class="label" id="boardSub">The ten fastest laps on this device</span><h2>Leaderboard</h2></div>
       </div>
+      <div class="seg" id="boardView" role="group" aria-label="Whose laps">
+        <button type="button" data-v="mine">This device</button>
+        <button type="button" data-v="all">Everyone</button>
+      </div>
+      <label class="field board-name" id="boardNameWrap" hidden><span class="label">Your name on the board</span>
+        <input class="text-in" id="boardName" type="text" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false">
+      </label>
       <div class="seg board-tracks" id="boardSeg" role="group" aria-label="Track"></div>
       <ol class="board" id="boardList"></ol>
       <p class="howto" id="boardNote"></p>
@@ -4502,7 +4511,7 @@ window.__apexBoot = function () {
     if (net.hostGone) { clearTimeout(net.hostGone); net.hostGone = 0; }
     if (net.seatGone) { clearTimeout(net.seatGone); net.seatGone = 0; }
     net.peer = null; net.hostConn = null; net.conns = []; net.players = [];
-    net.on = net.host = net.busy = net.racing = false; net.code = '';
+    net.on = net.host = net.busy = net.racing = false; net.code = ''; net.bests = {};
     if (mode === 'online') mode = 'time';
     if (p) { try { p.destroy(); } catch (e) {} }
   }
@@ -4519,6 +4528,7 @@ window.__apexBoot = function () {
   function netOpen(asHost) {
     if (net.busy || net.on) return;
     myName = cleanName($('netName').value); $('netName').value = myName; store('apex-dusk.name', myName);
+    sharePush();
     var code = '';
     if (!asHost) {
       code = String($('netCode').value || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
@@ -4641,6 +4651,13 @@ window.__apexBoot = function () {
     if (!me) return;
     if (m.t === 'hi') { me.name = cleanName(m.name); me.car = carIdx(m.car); sendLobby(); }
     else if (m.t === 'car') { me.car = carIdx(m.car); sendLobby(); }
+    else if (m.t === 'bests' && m.e) {
+      mergeFriends([m.e]);
+      if (!net.bests) net.bests = {};
+      if (m.e && typeof m.e.dev === 'string') net.bests[m.e.dev.slice(0, 12)] = m.e;
+      var all = [myEntry()]; Object.keys(net.bests).forEach(function (k) { all.push(net.bests[k]); });
+      broadcast({ t: 'bestsAll', list: all.slice(0, MAX_PLAYERS + 4) });
+    }
     else if (m.t === 's') { m.id = c.apexId; onState(m); broadcast(m, c); }
   }
   function hostDrop(c) {
@@ -4706,6 +4723,7 @@ window.__apexBoot = function () {
       if (id < 1 || id >= MAX_PLAYERS) { netFail('Could not join room ' + code + '.'); return; }
       if (net.timer) { clearTimeout(net.timer); net.timer = 0; }
       net.busy = false; net.on = true; net.host = false; net.id = id; net.code = code;
+      if (net.hostConn && net.hostConn.open) { try { net.hostConn.send({ t: 'bests', e: myEntry() }); } catch (e) {} }
       logEv('online: joined room ' + code + ' as player ' + (id + 1));
       mode = 'online';
       showLobby();
@@ -4720,6 +4738,8 @@ window.__apexBoot = function () {
     } else if (m.t === 'start') {
       net.players = cleanPlayers(m.players); net.track = trackIdx(m.track); net.rules = cleanRules(m.rules);
       beginOnline();
+    } else if (m.t === 'bestsAll') {
+      mergeFriends(m.list);
     } else if (m.t === 's') {
       onState(m);
     } else if (m.t === 'bye') {
@@ -4938,6 +4958,117 @@ window.__apexBoot = function () {
     var k = a.indexOf(entry); if (k >= 0) boardFresh = entry.d;
     return k;
   }
+  // ---------- shared board: everyone's best lap on each track ----------
+  // In Claude each player keeps one row in the game's shared database. On the web, best laps are swapped
+  // with the friends you meet in an online room and kept on this device.
+  var boardView = 'mine';
+  var share = { db: null, uid: '', rows: {}, state: 'off', loaded: false, writing: false, again: false, last: '', note: '' };
+  share.dev = recall('apex-dusk.dev') || '';
+  if (!/^[a-z0-9]{6,12}$/.test(share.dev)) { share.dev = Math.random().toString(36).slice(2, 10) || 'dev00000'; store('apex-dusk.dev', share.dev); }
+  function trackOk(id) { return TRACKS.some(function (t) { return t.id === id && !t.party; }); }
+  function cleanBests(b) {
+    var out = {};
+    if (!b || typeof b !== 'object') return out;
+    Object.keys(b).slice(0, 40).forEach(function (k) {
+      var e = b[k];
+      if (!trackOk(k) || !e || typeof e !== 'object' || !num(e.t, 3600) || e.t < 5) return;
+      var c = CARS.some(function (x) { return x.id === e.c; }) ? e.c : 'comet';
+      out[k] = { t: Math.round(e.t * 1000) / 1000, c: c, w: e.w ? 1 : 0 };
+    });
+    return out;
+  }
+  function myBests() {
+    var b = {};
+    TRACKS.forEach(function (t) { if (t.party) return; var a = boardGet(t.id); if (a.length) b[t.id] = { t: a[0].t, c: a[0].car, w: a[0].wet ? 1 : 0 }; });
+    return b;
+  }
+  function betterOf(a, b) { // keep the faster lap of each track
+    var out = {}; [a, b].forEach(function (src) { Object.keys(src).forEach(function (k) { if (!out[k] || src[k].t < out[k].t) out[k] = src[k]; }); });
+    return out;
+  }
+  var friends = {};
+  try {
+    var fr1 = JSON.parse(recall('apex-dusk.friends') || '{}');
+    if (fr1 && typeof fr1 === 'object') Object.keys(fr1).slice(0, 60).forEach(function (k) {
+      if (/^[a-z0-9]{6,12}$/.test(k) && fr1[k]) friends[k] = { n: cleanName(fr1[k].n), b: cleanBests(fr1[k].b) };
+    });
+  } catch (e) {}
+  function mergeFriends(list) {
+    if (!Array.isArray(list)) return;
+    var changed = false;
+    list.slice(0, 12).forEach(function (e) {
+      if (!e || typeof e !== 'object' || !/^[a-z0-9]{6,12}$/.test(e.dev) || e.dev === share.dev) return;
+      var old = friends[e.dev], b = cleanBests(e.b);
+      friends[e.dev] = { n: cleanName(e.n), b: old ? betterOf(old.b, b) : b }; changed = true;
+    });
+    if (!changed) return;
+    var keys = Object.keys(friends);
+    if (keys.length > 60) keys.slice(0, keys.length - 60).forEach(function (k) { delete friends[k]; });
+    store('apex-dusk.friends', JSON.stringify(friends));
+    if (screenNow === 'board') renderBoard();
+  }
+  function myEntry() { return { dev: share.dev, n: myName || 'Driver', b: myBests() }; }
+  function shareInit() {
+    var cl = window.claude;
+    if (!(cl && typeof cl.use === 'function')) { share.state = 'web'; return; }
+    share.state = 'wait';
+    Promise.all([cl.use('db'), cl.use('user')]).then(function (r) {
+      var db = r[0], user = r[1];
+      if (!db || !user || typeof user.id !== 'function') { share.state = 'none'; if (screenNow === 'board') renderBoard(); return; }
+      return Promise.resolve(user.id()).then(function (id) {
+        if (!id) { share.state = 'none'; return; }
+        share.db = db; share.uid = String(id); share.state = 'on';
+        db.collection('laps').onSnapshot(function (snap) {
+          var rows = {};
+          snap.docs.forEach(function (d) { var v = d.data() || {}; rows[d.id] = { n: cleanName(v.n), b: cleanBests(v.b) }; });
+          share.rows = rows;
+          if (!(snap.metadata && snap.metadata.fromCache)) { if (!share.loaded) { share.loaded = true; sharePush(); } }
+          if (screenNow === 'board') renderBoard();
+        }, function (e) { share.state = 'err'; logEv('shared board: ' + (e && e.message ? String(e.message).slice(0, 80) : 'read failed')); if (screenNow === 'board') renderBoard(); });
+      });
+    }).catch(function () { share.state = 'none'; if (screenNow === 'board') renderBoard(); });
+  }
+  // save your row: your name and the faster of your saved and your local best on each track
+  function sharePush() {
+    if (share.state !== 'on' || !share.loaded) return;
+    if (share.writing) { share.again = true; return; }
+    var mine = share.rows[share.uid], b = betterOf(mine ? mine.b : {}, myBests());
+    if (!Object.keys(b).length) return;
+    var doc = { n: myName || 'Driver', b: b }, txt = JSON.stringify(doc);
+    if (txt === share.last || (mine && JSON.stringify({ n: mine.n, b: mine.b }) === txt)) { share.last = txt; return; }
+    share.writing = true;
+    Promise.resolve(share.db.doc('laps/' + share.uid).set(doc)).then(function () {
+      share.last = txt; share.note = '';
+    }, function (e) {
+      share.note = 'Your laps could not be saved to the shared board. The owner of this game may need to let you edit it.';
+      logEv('shared board write: ' + (e && e.message ? String(e.message).slice(0, 80) : 'refused'));
+    }).then(function () {
+      share.writing = false;
+      if (share.again) { share.again = false; sharePush(); }
+      if (screenNow === 'board') renderBoard();
+    });
+  }
+  function boardShared(trackId) {
+    var out = [], mineSeen = false;
+    if (share.state === 'on') {
+      Object.keys(share.rows).forEach(function (k) {
+        var e = share.rows[k].b[trackId]; if (!e) return;
+        var me = k === share.uid; if (me) mineSeen = true;
+        out.push({ n: share.rows[k].n, t: e.t, c: e.c, w: e.w, me: me });
+      });
+    } else if (share.state === 'web') {
+      Object.keys(friends).forEach(function (k) { var e = friends[k].b[trackId]; if (e) out.push({ n: friends[k].n, t: e.t, c: e.c, w: e.w, me: false }); });
+    }
+    if (!mineSeen) { var m = myBests()[trackId]; if (m) out.push({ n: myName || 'Driver', t: m.t, c: m.c, w: m.w, me: true }); }
+    out.sort(function (a, b) { return a.t - b.t; });
+    return out.slice(0, 20);
+  }
+  wireSeg('boardView', function (v) { boardView = v; renderBoard(); });
+  shareInit();
+  $('boardName').addEventListener('change', function () {
+    myName = cleanName($('boardName').value); $('boardName').value = myName; $('netName').value = myName; store('apex-dusk.name', myName);
+    sharePush(); renderBoard();
+  });
   function renderBoard() {
     var list = TRACKS.filter(function (t) { return !t.party; }), seg = $('boardSeg');
     if (!seg.children.length) list.forEach(function (t) {
@@ -4947,8 +5078,31 @@ window.__apexBoot = function () {
     });
     if (!boardTrack) boardTrack = TRACKS[tsel] && !TRACKS[tsel].party ? TRACKS[tsel].id : list[0].id;
     paintSeg('boardSeg', boardTrack);
-    var rows = boardGet(boardTrack), ol = $('boardList');
+    paintSeg('boardView', boardView);
+    var ol = $('boardList');
     ol.textContent = '';
+    $('boardNameWrap').hidden = boardView !== 'all';
+    if (document.activeElement !== $('boardName')) $('boardName').value = myName;
+    if (boardView === 'all') {
+      $('boardSub').textContent = share.state === 'web' ? 'You and the friends you raced online' : 'Everyone who plays Apex Dusk here';
+      var all = boardShared(boardTrack);
+      all.forEach(function (e, k) {
+        var li = document.createElement('li'), carDef = CARS.filter(function (c) { return c.id === e.c; })[0];
+        li.className = (k === 0 ? 'first' : '') + (e.me ? ' me' : '');
+        [['pos', String(k + 1)], ['t', fmt(e.t)], ['who', [e.n + (e.me ? ' (you)' : ''), carDef ? carDef.name : 'Car', e.w ? 'Rain' : ''].filter(Boolean).join(' · ')]].forEach(function (c) {
+          var sp = document.createElement('span'); sp.className = c[0]; sp.textContent = c[1]; li.appendChild(sp);
+        });
+        ol.appendChild(li);
+      });
+      $('boardNote').textContent = share.note ? share.note
+        : share.state === 'web' ? 'Best laps of friends you have raced in an online room. Meet in a room to swap your latest times.'
+        : share.state === 'wait' ? 'Loading the shared board…'
+        : share.state === 'on' ? (all.length ? 'Your best lap on each track is shared under your name.' : 'No laps on this track yet. Set one and it shows here.')
+        : 'The shared board is not available here right now. Your own laps are under This device.';
+      return;
+    }
+    $('boardSub').textContent = 'The ten fastest laps on this device';
+    var rows = boardGet(boardTrack);
     rows.forEach(function (e, k) {
       var li = document.createElement('li'), carDef = CARS.filter(function (c) { return c.id === e.car; })[0];
       if (k === 0) li.className = 'first';
@@ -5032,6 +5186,7 @@ window.__apexBoot = function () {
       $('bestTime').textContent = fmt(best); $('statBest').textContent = fmt(best);
     }
     var pos = party.on ? -1 : boardAdd(TRACKS[tsel].id, { t: Math.round(t * 1000) / 1000, car: CARS[sel].id, m: mode, d: Date.now(), wet: !!(weather && weather.wet) });
+    if (pos === 0) sharePush();
     toast('Lap ' + laps + '  ' + fmt(t), pos === 0 ? 'Track record on this device' : isBest ? 'New best lap' + (pos > 0 ? ' · Leaderboard P' + (pos + 1) : '') : pos > 0 ? 'Leaderboard P' + (pos + 1) : '');
     $('lapLabel').textContent = 'Lap ' + (laps + 1);
   }
