@@ -4511,7 +4511,7 @@ window.__apexBoot = function () {
   // differing. On top: the airbox roar over the driver's head and the whine of straight-cut gears. Off the throttle the
   // engine keeps firing late, so it crackles and pops. A road-car V8 has a cross-plane crank: uneven firing within each
   // bank, which is where the deep burble comes from.
-  var ENG_LAYERS = { f: [4500, 6500, 8500, 10500, 12500, 14200, 15800, 17200, 18600, 19600], r: [900, 1500, 2300, 3200, 4200, 5200, 6200, 7200, 8200, 8800] };
+  var ENG_LAYERS = { f: [4500, 6500, 8500, 10000, 11500, 13000, 14500, 15750, 16750, 17750, 18800], r: [900, 1500, 2300, 3200, 4200, 5200, 6200, 7200, 8200, 8800] };
   function genEngineLayer(sr, R, load, open, seed) {
     var cyc = 120 / R, nCyc = Math.max(4, Math.round((open ? 0.9 : 1.2) / cyc)), n = Math.round(nCyc * cyc * sr), out = new Float32Array(n);
     var rs = seed || 1; function rnd() { rs = (rs * 16807) % 2147483647; return rs / 2147483647; }
@@ -4564,6 +4564,75 @@ window.__apexBoot = function () {
     var g = 0.8 / (pk || 1); for (i = 0; i < n; i++) out[i] *= g;
     return out;
   }
+
+  // ---------- the single-seater's engine: a V10 scream, rebuilt from measurements of a reference recording ----------
+  // The recording itself is not in the game. From it came only numbers: the level of each harmonic of the engine
+  // cycle (firing order at 10x, the half-firing note at 5x and the rough orders between) in six rev bands, on and off
+  // the throttle, and the noise floor in third-octave bands. Each rev layer is built from those numbers with an
+  // inverse FFT over a whole number of engine cycles, so it loops without a seam.
+  var V10 = {"h_on":[[9500,-23,-25,-28,-11,-3,-8,-22,-16,-14,0,-3,-8,-9,-14,-8,-12,-19,-18,-13,-10,-11,-20,-17,-18,-17,-24,-26,-22,-27,-15,-20,-30,-28,-26,-27,-29,-29,-26,-27,-27],[11500,-10,-18,-22,-12,7,-4,-11,-3,-5,0,-5,-5,-8,-9,-6,-5,-9,-8,-12,-8,-15,-12,-15,-9,-10,-10,-18,-14,-15,-13,-15,-12,-14,-16,-16,-16,-15,-19,-20,-20],[13500,-13,-18,-28,-4,-6,-11,-17,-16,-16,0,-11,-11,-12,-12,-3,-10,-20,-23,-14,-10,-15,-22,-21,-17,-13,-22,-22,-24,-17,-20,-16,-20,-24,-24,-21,-26,-25,-25,-25,-26],[15250,-10,-14,-21,-14,-1,-16,-8,-18,-15,0,-17,-15,-13,-19,-9,-24,-24,-27,-23,-19,-26,-29,-29,-25,-19,-25,-24,-29,-30,-22,-33,-33,-34,-34,-31,-35,-35,-34,-34,-34],[16500,-8,-11,-16,-15,-2,-11,-10,-7,-10,0,-16,-7,-8,-18,-12,-14,-21,-24,-18,-21,-26,-27,-19,-26,-18,-28,-24,-25,-30,-29,-32,-30,-35,-35,-29,-33,-33,-32,-34,-33],[17750,-11,-17,-26,-10,-8,-14,-16,-11,-16,0,-10,-14,-13,-24,-15,-24,-28,-26,-23,-24,-33,-28,-23,-28,-20,-30,-33,-34,-34,-30,-38,-38,-32,-33,-32,-33,-36,-35,-36,-33]],"h_off":[[11500,-12,-16,-21,-12,9,0,-9,-6,-2,0,-5,-5,-3,-3,-2,-8,-8,-8,-5,-8,-13,-14,-11,-7,-6,-9,-13,-12,-14,-14,-8,-12,-15,-14,-14,-12,-11,-11,-14,-15],[13500,-11,-16,-19,-4,2,-10,-8,-8,-6,0,-8,-9,-11,-7,-4,-14,-16,-16,-14,-11,-15,-17,-18,-18,-16,-18,-18,-15,-16,-15,-18,-18,-18,-20,-20,-24,-23,-24,-24,-25],[15250,-8,-11,-18,-4,7,-8,-4,-12,-10,0,-8,-10,-11,-16,-12,-15,-16,-18,-15,-13,-19,-23,-20,-19,-16,-17,-22,-21,-23,-20,-23,-26,-26,-27,-25,-30,-28,-27,-27,-28],[16500,-10,-8,-16,-14,0,-9,-10,-6,-7,0,-15,-5,-7,-11,-11,-11,-18,-24,-17,-10,-25,-26,-18,-20,-14,-29,-21,-28,-23,-25,-27,-24,-37,-36,-29,-28,-33,-29,-35,-30],[17750,-11,-21,-20,-9,-8,-14,-10,-12,-15,0,-14,-16,-15,-24,-13,-23,-24,-25,-24,-25,-25,-28,-26,-26,-25,-30,-32,-32,-31,-33,-34,-34,-33,-34,-33,-34,-34,-35,-32,-32]],"n_on":[[9500,-34,-41,-33,-27,-28,-27,-26,-24,-22,-26,-28,-26,-21,-24,-30,-17,-22,-24,-27,-27,-30,-30,-35,-39,-38,-40,-41,-46],[11500,-31,-32,-24,-25,-18,-14,-19,-11,-18,-21,-16,-19,-16,-9,-13,-7,-9,-10,-10,-16,-18,-23,-27,-30,-28,-31,-32,-38],[13500,-39,-35,-31,-30,-22,-23,-29,-19,-24,-25,-24,-28,-25,-24,-18,-16,-20,-12,-21,-18,-27,-29,-36,-34,-31,-36,-38,-42],[15250,-45,-40,-36,-36,-37,-34,-34,-35,-36,-36,-37,-38,-35,-32,-27,-27,-30,-28,-30,-34,-35,-39,-38,-40,-38,-42,-44,-48],[16500,-41,-38,-34,-32,-32,-29,-31,-32,-32,-32,-34,-35,-34,-31,-28,-28,-29,-28,-29,-33,-35,-36,-36,-37,-36,-41,-42,-47],[17750,-43,-39,-36,-37,-34,-36,-36,-36,-37,-36,-39,-38,-40,-35,-31,-31,-33,-33,-32,-36,-39,-40,-44,-42,-41,-45,-47,-50]],"n_off":[[11500,-31,-22,-20,-15,-14,-12,-12,-6,-17,-18,-9,-21,-18,-12,-5,-6,-8,-6,-9,-18,-16,-21,-22,-27,-25,-28,-30,-35],[13500,-35,-30,-27,-27,-21,-19,-22,-18,-17,-22,-25,-26,-23,-18,-16,-13,-14,-13,-16,-22,-24,-28,-32,-33,-31,-34,-36,-40],[15250,-37,-36,-31,-30,-28,-26,-23,-46,-26,-28,-30,-31,-26,-22,-17,-19,-21,-18,-22,-25,-28,-32,-32,-35,-32,-36,-37,-42],[16500,-40,-35,-33,-32,-27,-30,-26,-27,-31,-30,-31,-33,-35,-28,-26,-26,-28,-28,-28,-30,-33,-36,-35,-35,-36,-40,-42,-46],[17750,-45,-47,-44,-38,-37,-33,-34,-32,-32,-34,-32,-37,-33,-29,-22,-26,-25,-24,-22,-28,-33,-35,-36,-38,-39,-43,-44,-48]]};
+  function v10Row(tab, rpm) {
+    if (rpm <= tab[0][0]) return tab[0].slice(1);
+    if (rpm >= tab[tab.length - 1][0]) return tab[tab.length - 1].slice(1);
+    for (var i = 0; i < tab.length - 1; i++) if (rpm <= tab[i + 1][0]) {
+      var f = (rpm - tab[i][0]) / (tab[i + 1][0] - tab[i][0]), a = tab[i], b = tab[i + 1], out = [];
+      for (var k = 1; k < a.length; k++) out.push(a[k] * (1 - f) + b[k] * f);
+      return out;
+    }
+  }
+  function fftInPlace(re, im, inverse) {
+    var n = re.length, j = 0, i, k;
+    for (i = 1; i < n; i++) { var bit = n >> 1; for (; j & bit; bit >>= 1) j ^= bit; j ^= bit; if (i < j) { var t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+    for (var len = 2; len <= n; len <<= 1) {
+      var ang = 2 * Math.PI / len * (inverse ? 1 : -1), wr = Math.cos(ang), wi = Math.sin(ang);
+      for (i = 0; i < n; i += len) {
+        var cr = 1, ci = 0;
+        for (k = 0; k < len / 2; k++) {
+          var ar = re[i + k], ai = im[i + k], br = re[i + k + len / 2] * cr - im[i + k + len / 2] * ci, bi = re[i + k + len / 2] * ci + im[i + k + len / 2] * cr;
+          re[i + k] = ar + br; im[i + k] = ai + bi; re[i + k + len / 2] = ar - br; im[i + k + len / 2] = ai - bi;
+          var nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr;
+        }
+      }
+    }
+    if (inverse) for (i = 0; i < n; i++) { re[i] /= n; im[i] /= n; }
+  }
+  var V10_THIRD = (function () { var a = []; for (var k = 0; k < 28; k++) a.push(25 * Math.pow(2, k / 3)); return a; })();
+  function genFormulaLayer(sr, R, load, seed) {
+    var rs = seed || 1; function rnd() { rs = (rs * 16807) % 2147483647; return rs / 2147483647; }
+    function gauss() { return Math.sqrt(-2 * Math.log(rnd() + 1e-12)) * Math.cos(2 * Math.PI * rnd()); }
+    var L = 32768, cyc = 120 / R, M = Math.max(4, Math.round(L / (sr * cyc))), srp = L / (M * cyc);
+    var H = v10Row(load ? V10.h_on : V10.h_off, R), NL = v10Row(load ? V10.n_on : V10.n_off, R);
+    var hr = new Float64Array(L), hi = new Float64Array(L), nr = new Float64Array(L), ni = new Float64Array(L);
+    function put(re, im, b, amp, ph) { if (b <= 0 || b >= L / 2) return; re[b] += amp * Math.cos(ph); im[b] += amp * Math.sin(ph); re[L - b] += amp * Math.cos(ph); im[L - b] -= amp * Math.sin(ph); }
+    for (var k = 1; k < 90; k++) {
+      var f = k / cyc; if (f > Math.min(12000, srp * 0.45)) break;
+      var db = k <= H.length ? H[k - 1] : H[H.length - 1] - (k - H.length) * 1.5, A = Math.pow(10, db / 20) * L / 2;
+      var ph = k % 10 ? rnd() * 6.2832 : 0; // the firing-order harmonics line up, so each firing is a sharp pulse
+      put(hr, hi, k * M, A, ph);
+      // a little spread either side: the slow wander of a real engine, about a decibel
+      for (var s = 1; s <= 3; s++) { put(hr, hi, k * M + s, A * 0.07 * rnd() / s, rnd() * 6.2832); put(hr, hi, k * M - s, A * 0.07 * rnd() / s, rnd() * 6.2832); }
+    }
+    // the noise floor: the measured level per bin (Hann window 8192 at 44.1 kHz) turned into a noise density
+    var calib = (8192 / 4) / Math.sqrt(3 * 8192 / 8);
+    for (var b = 1; b < L / 2; b++) {
+      var fb = b * srp / L, lf = Math.log(fb), ti = (lf - Math.log(25)) / (Math.log(2) / 3);
+      var t0 = Math.max(0, Math.min(26, Math.floor(ti))), fr2 = Math.max(0, Math.min(1, ti - t0)), lv = NL[t0] * (1 - fr2) + NL[t0 + 1] * fr2;
+      if (fb < 25) lv = NL[0] - 12;
+      var sd = Math.pow(10, lv / 20) * calib * Math.sqrt(L / 2);
+      var a1 = gauss() * sd, a2 = gauss() * sd; nr[b] = a1; ni[b] = a2; nr[L - b] = a1; ni[L - b] = -a2;
+    }
+    fftInPlace(hr, hi, true); fftInPlace(nr, ni, true);
+    var out = new Float32Array(L), en = 0, per = L / M;
+    // the noise rides on the firing pulses
+    var envN = Math.sqrt(1 + 0.18);
+    for (var i = 0; i < L; i++) {
+      var env = (1 + 0.6 * Math.cos(2 * Math.PI * 10 * i / per)) / envN;
+      out[i] = hr[i] + nr[i] * env; en += out[i] * out[i];
+    }
+    var g = (load ? 0.22 : 0.16) / Math.sqrt(en / L);
+    for (i = 0; i < L; i++) out[i] = Math.tanh(out[i] * g * 1.2) / 1.2;
+    return { data: out, rate: srp };
+  }
   var engBank = {}; // generated layers, by sample rate and kind
   function engineLayers(ctx, open) {
     var key = ctx.sampleRate + (open ? 'f' : 'r');
@@ -4573,8 +4642,9 @@ window.__apexBoot = function () {
       // a layer at a time, so the page stays smooth while they are made
       function step() {
         if (i >= Rs.length * 2) { res(bufs); return; }
-        var R = Rs[i >> 1], load = !(i & 1), data = genEngineLayer(ctx.sampleRate, R, load, open, 7 + i * 31);
-        var b = ctx.createBuffer(1, data.length, ctx.sampleRate); b.getChannelData(0).set(data);
+        var R = Rs[i >> 1], load = !(i & 1), b;
+        if (open) { var fl = genFormulaLayer(ctx.sampleRate, R, load, 7 + i * 31); b = ctx.createBuffer(1, fl.data.length, fl.rate); b.getChannelData(0).set(fl.data); }
+        else { var data = genEngineLayer(ctx.sampleRate, R, load, open, 7 + i * 31); b = ctx.createBuffer(1, data.length, ctx.sampleRate); b.getChannelData(0).set(data); }
         (load ? bufs.on : bufs.off).push(b); i++;
         if (typeof OfflineAudioContext !== 'undefined' && ctx instanceof OfflineAudioContext) step(); else setTimeout(step, 0);
       }
@@ -4639,7 +4709,7 @@ window.__apexBoot = function () {
         src.start(t);
       },
       // a gear change: the ignition is cut for a few hundredths of a second
-      cut: function (t) { eng.cutT = t + 0.045; out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(out.gain.value * 0.3, t, 0.006); }
+      cut: function (t) { eng.cutT = t + 0.035; out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(out.gain.value * 0.7, t, 0.006); } // as in the reference: about 3 dB down for a few hundredths of a second
     };
     return eng;
   }
