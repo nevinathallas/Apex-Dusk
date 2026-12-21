@@ -553,6 +553,16 @@
           <div class="seg-note" id="gpuInfo"></div>
         </div>
         <div class="seg-wrap">
+          <div class="label">Look</div>
+          <div class="seg" id="lookSeg" role="group" aria-label="Look of the world">
+            <button type="button" data-v="classic">Classic</button>
+            <button type="button" data-v="broadcast">Race day</button>
+            <button type="button" data-v="golden">Golden</button>
+            <button type="button" data-v="clean">Clean</button>
+          </div>
+          <div class="seg-note" id="lookNote"></div>
+        </div>
+        <div class="seg-wrap">
           <div class="label">Frame rate limit</div>
           <div class="seg" id="fpsSeg" role="group" aria-label="Frame rate limit">
             <button type="button" id="fps-30" data-v="30">30</button>
@@ -851,6 +861,17 @@ window.__apexBoot = function () {
     } catch (e) {}
   }
   wireSeg('ctrlSeg', function (v) { setCtrl(v, false); });
+  // the look is chosen when the world is built, so a new look reloads the game
+  paintSeg('lookSeg', LOOK);
+  $('lookNote').textContent = { classic: 'The original flat dusk look.', broadcast: 'Bright race day: textured track, glossy cars, clouds.',
+    golden: 'Low evening sun and long shadows.', clean: 'Soft, matte and colourful.' }[LOOK];
+  wireSeg('lookSeg', function (v) {
+    if (v === LOOK || !LOOKS.hasOwnProperty(v)) return;
+    store('apex-dusk.look', v);
+    if (recall('apex-dusk.look') !== v) { $('lookNote').textContent = 'This browser does not keep settings, so the look cannot change here.'; return; }
+    $('lookNote').textContent = 'Switching the look…';
+    setTimeout(function () { try { location.reload(); } catch (e) { $('lookNote').textContent = 'Reload the page to see the new look.'; } }, 60);
+  });
   setQuality(quality);
   setCtrl(ctrl, true);
 
@@ -961,6 +982,27 @@ window.__apexBoot = function () {
     river: { hor: 0xf4b383, zen: 0x3a4d8c, fog: 0xd2a98f, sun: 0xffdcae, sunDir: [-0.62, 0.09, 0.78], hill: 0x4f4a72,
             hemiSky: 0xbcc4e8, hemiGround: 0x3a5848, hemi: 0.85, light: 0xffcf9c, lightI: 1.0, ground: [0.2, 0.37, 0.22], leaf: [0.12, 0.3, 0.15], water: 0x2f5f8f }
   };
+
+  // ---------- looks: how the world is lit and finished ----------
+  // classic: the original flat dusk look. The others add surface grain, rounded cars, fuller trees and clouds,
+  // and relight every circuit: broadcast is a bright race day, golden is a low evening sun, clean is soft and matte.
+  var LOOKS = {
+    classic: null,
+    broadcast: { detail: 1, gloss: 1, clouds: 1, trees: 1, shadow: 2048,
+      sky: { hor: 0xdce9f2, zen: 0x3d78c0, fog: 0xc6d6e2, sun: 0xfffbe8, sunDir: [0.45, 0.62, -0.64], hill: 0x6f8296,
+             hemiSky: 0xd8e6f5, hemiGround: 0x4a5a3a, hemi: 0.72, light: 0xfff6e4, lightI: 1.12 },
+      ground: [0.24, 0.42, 0.16], leaf: [0.09, 0.27, 0.1] },
+    golden: { detail: 1, gloss: 1, clouds: 1, trees: 1, shadow: 2048,
+      sky: { hor: 0xffb27a, zen: 0x35508e, fog: 0xe3a985, sun: 0xffd29a, sunDir: [0.86, 0.13, -0.49], hill: 0x5d4f72,
+             hemiSky: 0xc9b8e0, hemiGround: 0x4a4a30, hemi: 0.6, light: 0xffb878, lightI: 1.3 },
+      ground: [0.27, 0.38, 0.15], leaf: [0.12, 0.27, 0.09] },
+    clean: { detail: 0, gloss: 0, clouds: 1, trees: 1, toon: 1, shadow: 1024,
+      sky: { hor: 0xf6eadc, zen: 0x8fbfe3, fog: 0xe8e4dc, sun: 0xfff8ec, sunDir: [0.4, 0.45, -0.8], hill: 0xa9b8c4,
+             hemiSky: 0xffffff, hemiGround: 0x9aa58a, hemi: 1.0, light: 0xfff4e6, lightI: 0.72 },
+      ground: [0.36, 0.5, 0.3], leaf: [0.24, 0.46, 0.27] }
+  };
+  var LOOK = (function () { var v = window.APEX_LOOK || recall('apex-dusk.look'); return LOOKS.hasOwnProperty(v) ? v : 'classic'; })();
+  function lookCfg() { return LOOKS[LOOK]; }
 
   // ---------- cars ----------
   var CARS = [
@@ -1168,11 +1210,17 @@ window.__apexBoot = function () {
     var hr = 430 + (Math.sin(hi * 78.233) * 0.5 + 0.5) * 70;
     var hh = 40 + (Math.sin(hi * 43.17) * 0.5 + 0.5) * 80;
     var hw = 70 + (Math.sin(hi * 9.31) * 0.5 + 0.5) * 70;
-    var hillG = new THREE.ConeGeometry(hw, hh, 7);
+    var hillG = lookCfg() ? new THREE.ConeGeometry(hw, hh, 11, 4) : new THREE.ConeGeometry(hw, hh, 7);
+    if (lookCfg()) { // a rougher outline: push each ring in and out a little
+      var hp = hillG.attributes.position;
+      for (var hv = 0; hv < hp.count; hv++) { var j = 1 + 0.12 * Math.sin(hv * 2.7 + hi) * (hp.getY(hv) < hh / 2 - 0.1 ? 1 : 0); hp.setX(hv, hp.getX(hv) * j); hp.setZ(hv, hp.getZ(hv) * j); }
+    }
     hillG.translate(Math.cos(ha) * hr, hh / 2 - 0.15, Math.sin(ha) * hr);
     hillGeos.push(hillG);
   }
-  hills.add(new THREE.Mesh(mergeGeos(hillGeos, null), hillMat)); // 46 mountains, one draw call
+  var hillGeo = mergeGeos(hillGeos, null);
+  if (lookCfg()) { hillGeo.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(hillGeo.attributes.position.count * 3), 3)); hillMat.vertexColors = true; }
+  hills.add(new THREE.Mesh(hillGeo, hillMat)); // 46 mountains, one draw call
   scene.add(hills);
 
   var hemiLight = new THREE.HemisphereLight(0xa79bd6, 0x2c4a44, 0.8);
@@ -1193,10 +1241,22 @@ window.__apexBoot = function () {
   ground.position.y = -0.15;
   ground.receiveShadow = true;
   scene.add(ground);
+  if (lookCfg() && lookCfg().detail) addDetail(ground.material);
+  if (lookCfg()) sunLight.shadow.mapSize.set(lookCfg().shadow, lookCfg().shadow);
 
   var theme = THEMES.dusk;
   function applyTheme(key) {
     theme = THEMES[key] || THEMES.dusk;
+    var lk = lookCfg();
+    if (lk) {
+      var t2 = {}, k2;
+      for (k2 in theme) t2[k2] = theme[k2];
+      for (k2 in lk.sky) t2[k2] = lk.sky[k2];
+      t2.ground = lk.ground; t2.leaf = lk.leaf;
+      if (key === 'river') t2.water = 0x3a6f9a;
+      theme = t2;
+    }
+    lookSky();
     var hor = new THREE.Color(theme.hor), zen = new THREE.Color(theme.zen), tmp = new THREE.Color();
     var p = skyGeo.attributes.position, col = skyGeo.attributes.color;
     for (var i = 0; i < p.count; i++) {
@@ -1210,6 +1270,17 @@ window.__apexBoot = function () {
     sun.lookAt(skyGroup.position);
     scene.fog.color.setHex(theme.fog);
     hillMat.color.setHex(theme.hill);
+    if (hillMat.vertexColors) {
+      // far mountains fade into the haze at their feet and catch the light at the top
+      hillMat.color.setHex(0xffffff);
+      var hc = hillGeo.attributes.color, hpp = hillGeo.attributes.position, base = new THREE.Color(theme.hill), haze = new THREE.Color(theme.fog), top = new THREE.Color(theme.hill).lerp(new THREE.Color(theme.hemiSky), 0.35), tc = new THREE.Color();
+      for (var hv = 0; hv < hpp.count; hv++) {
+        var hy = Math.max(0, Math.min(1, hpp.getY(hv) / 120));
+        tc.copy(base).lerp(haze, 0.55 * (1 - hy)).lerp(top, hy * 0.6);
+        hc.setXYZ(hv, tc.r, tc.g, tc.b);
+      }
+      hc.needsUpdate = true;
+    }
     hemiLight.color.setHex(theme.hemiSky); hemiLight.groundColor.setHex(theme.hemiGround); hemiLight.intensity = theme.hemi;
     sunLight.color.setHex(theme.light); sunLight.intensity = theme.lightI;
     var gp = groundGeo.attributes.position, gc = groundGeo.attributes.color, g = theme.ground;
@@ -1219,6 +1290,111 @@ window.__apexBoot = function () {
       gc.setXYZ(k, g[0] + n * 0.05, g[1] + n * 0.09, g[2] + n * 0.06);
     }
     gc.needsUpdate = true;
+  }
+
+  // ---------- look helpers: grain on the ground, clouds, glossy paint ----------
+  // A tiling noise picture, made once, that darkens and lightens the road and grass at two sizes:
+  // fine grain for asphalt up close, broad patches for the fields further off.
+  var detailTex = null;
+  function makeDetailTex() {
+    var S = 128, data = new Uint8Array(S * S * 4), grid = [], g, x, y, o;
+    function lattice(n, seed) { var a = []; for (var i = 0; i < n * n; i++) { seed = (seed * 16807) % 2147483647; a.push(seed / 2147483647); } return a; }
+    function sample(a, n, u, v) {
+      var x0 = Math.floor(u) % n, y0 = Math.floor(v) % n, x1 = (x0 + 1) % n, y1 = (y0 + 1) % n, fx = u - Math.floor(u), fy = v - Math.floor(v);
+      fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+      var t = a[y0 * n + x0] + (a[y0 * n + x1] - a[y0 * n + x0]) * fx, b = a[y1 * n + x0] + (a[y1 * n + x1] - a[y1 * n + x0]) * fx;
+      return t + (b - t) * fy;
+    }
+    var octs = [[4, 0.5, lattice(4, 11)], [8, 0.25, lattice(8, 23)], [16, 0.15, lattice(16, 37)], [64, 0.1, lattice(64, 53)]];
+    for (y = 0; y < S; y++) for (x = 0; x < S; x++) {
+      g = 0;
+      octs.forEach(function (oc) { g += oc[1] * sample(oc[2], oc[0], x / S * oc[0], y / S * oc[0]); });
+      o = (y * S + x) * 4; var c = Math.max(0, Math.min(255, Math.round(g * 255)));
+      data[o] = data[o + 1] = data[o + 2] = c; data[o + 3] = 255;
+    }
+    var t = new THREE.DataTexture(data, S, S, THREE.RGBAFormat);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.generateMipmaps = true; t.needsUpdate = true;
+    return t;
+  }
+  function addDetail(mat) {
+    if (!mat || mat.userData.detail || !mat.vertexColors) return;
+    if (!detailTex) detailTex = makeDetailTex();
+    mat.userData.detail = true;
+    mat.onBeforeCompile = function (sh) {
+      sh.uniforms.detailMap = { value: detailTex };
+      sh.vertexShader = 'varying vec2 vDW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vDW = (modelMatrix * vec4(transformed, 1.0)).xz;');
+      sh.fragmentShader = 'uniform sampler2D detailMap;\nvarying vec2 vDW;\n' + sh.fragmentShader.replace('#include <color_fragment>',
+        '#include <color_fragment>\n  float dFine = texture2D(detailMap, vDW * 0.21).r, dBroad = texture2D(detailMap, vDW * 0.013).r;\n' +
+        '  diffuseColor.rgb *= 0.74 + 0.3 * dFine + 0.24 * dBroad;');
+    };
+    mat.customProgramCacheKey = function () { return 'apex-detail'; };
+    mat.needsUpdate = true;
+  }
+  function lookSurface(root) {
+    var lk = lookCfg();
+    if (!lk || !lk.detail) return;
+    root.traverse(function (o) { if (o.isMesh && !o.isInstancedMesh && o.material && o.material.isMeshLambertMaterial) addDetail(o.material); });
+  }
+  // soft round puffs, grouped into clouds, on the sky dome
+  var cloudGroup = null;
+  function lookSky() {
+    var lk = lookCfg();
+    if (cloudGroup) { cloudGroup.visible = !!(lk && lk.clouds); }
+    if (!lk || !lk.clouds || cloudGroup) return;
+    var S = 64, data = new Uint8Array(S * S * 4);
+    for (var y = 0; y < S; y++) for (var x = 0; x < S; x++) {
+      var dx = (x + 0.5) / S * 2 - 1, dy = (y + 0.5) / S * 2 - 1, r = Math.sqrt(dx * dx + dy * dy), o = (y * S + x) * 4;
+      var a = Math.max(0, 1 - r); a = a * a * (3 - 2 * a);
+      data[o] = data[o + 1] = data[o + 2] = 255; data[o + 3] = Math.round(a * 255);
+    }
+    var tex = new THREE.DataTexture(data, S, S, THREE.RGBAFormat);
+    tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
+    cloudGroup = new THREE.Group();
+    var seed = 97;
+    function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+    for (var c = 0; c < 22; c++) {
+      var ang = rnd() * Math.PI * 2, el = 0.08 + rnd() * 0.22, cx = Math.cos(ang) * Math.cos(el), cz = Math.sin(ang) * Math.cos(el), cy = Math.sin(el);
+      var mat = new THREE.SpriteMaterial({ map: tex, color: 0xffffff, transparent: true, opacity: 0.55 + rnd() * 0.3, fog: false, depthWrite: false });
+      for (var p = 0; p < 5; p++) {
+        var sp = new THREE.Sprite(mat), sz = 60 + rnd() * 90;
+        sp.scale.set(sz * (1.4 + rnd()), sz * 0.6, 1);
+        sp.position.set(cx * 900 + (rnd() - 0.5) * 160, cy * 900 + (rnd() - 0.5) * 30, cz * 900 + (rnd() - 0.5) * 160);
+        sp.renderOrder = -1;
+        cloudGroup.add(sp);
+      }
+    }
+    skyGroup.add(cloudGroup);
+  }
+  // paint: glossy for broadcast and golden, flat cel shading for clean, the original matte for classic
+  function paintMat(params) {
+    var lk = lookCfg();
+    if (lk && lk.gloss) { params.shininess = 70; params.specular = 0x555555; return new THREE.MeshPhongMaterial(params); }
+    if (lk && lk.toon) return new THREE.MeshToonMaterial(params);
+    return new THREE.MeshLambertMaterial(params);
+  }
+  // a box with rounded edges: a rounded rectangle pushed out to depth d, with a bevel all round
+  function rbox(w, h, d, r) {
+    r = Math.min(r, w / 2 - 0.005, h / 2 - 0.005, d / 2 - 0.005);
+    var a = w / 2 - r, b = h / 2 - r, sh = new THREE.Shape(), rr = Math.min(a, b) * 0.4;
+    sh.moveTo(-a + rr, -b); sh.lineTo(a - rr, -b); sh.quadraticCurveTo(a, -b, a, -b + rr); sh.lineTo(a, b - rr);
+    sh.quadraticCurveTo(a, b, a - rr, b); sh.lineTo(-a + rr, b); sh.quadraticCurveTo(-a, b, -a, b - rr); sh.lineTo(-a, -b + rr); sh.quadraticCurveTo(-a, -b, -a + rr, -b);
+    var g = new THREE.ExtrudeGeometry(sh, { depth: Math.max(0.001, d - 2 * r), bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelSegments: 2, curveSegments: 3 });
+    g.translate(0, 0, -(d - 2 * r) / 2);
+    return g;
+  }
+  // a side outline (z along the car, y up) pushed out across the car's width, with rounded edges
+  function sideShape(pts, width, bev) {
+    var sh = new THREE.Shape();
+    sh.moveTo(pts[0][0], pts[0][1]);
+    for (var i = 1; i < pts.length; i++) {
+      var p = pts[i];
+      if (p.length === 4) sh.quadraticCurveTo(p[0], p[1], p[2], p[3]); else sh.lineTo(p[0], p[1]);
+    }
+    var g = new THREE.ExtrudeGeometry(sh, { depth: Math.max(0.01, width - 2 * bev), bevelEnabled: true, bevelThickness: bev, bevelSize: bev, bevelSegments: 3, curveSegments: 8 });
+    g.translate(0, 0, -(width - 2 * bev) / 2);
+    g.rotateY(-Math.PI / 2); // the outline's x runs along the car
+    return g;
   }
 
   // ---------- the circuit (rebuilt per track) ----------
@@ -1839,7 +2015,12 @@ window.__apexBoot = function () {
     // trees, kept off the road and the pit lane
     var COUNT = Math.round(320 * (ENV && ENV.treeMul || 1)), TS = ENV && ENV.treeScale || 1;
     var trunkG = new THREE.CylinderGeometry(0.28, 0.4, 2, 5); trunkG.translate(0, 1, 0);
-    var leafG = new THREE.ConeGeometry(2.3, 6.5, 6); leafG.translate(0, 5, 0);
+    var leafG;
+    if (lookCfg() && lookCfg().trees) {
+      // three tiers, each wider at the bottom, so a tree reads as a pine and not as one cone
+      var tiers = [[2.5, 3.4, 3.2], [2.0, 3.0, 5.0], [1.4, 2.6, 6.8]].map(function (t) { var c = new THREE.ConeGeometry(t[0], t[1], 9); c.translate(0, t[2], 0); return c; });
+      leafG = mergeGeos(tiers, null);
+    } else { leafG = new THREE.ConeGeometry(2.3, 6.5, 6); leafG.translate(0, 5, 0); }
     var trunkM = new THREE.MeshLambertMaterial({ color: 0x4a3328 }), leafM = new THREE.MeshLambertMaterial({ color: 0xffffff });
     var treeAt = []; // every placed tree: its matrix, leaf colour and position, in placement order
     var m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3(), cl = new THREE.Color();
@@ -1898,6 +2079,7 @@ window.__apexBoot = function () {
     trunkG.dispose(); leafG.dispose();
     setTreeCount(Q[quality].trees);
 
+    lookSurface(G);
     scene.add(G);
     mapBase = null;
     var card = $('track-' + def.id);
@@ -1911,7 +2093,11 @@ window.__apexBoot = function () {
     group.rotation.order = 'YXZ'; group.add(body);
     var paint = new THREE.Color(def.color), dark = new THREE.Color(0x15151c), white = new THREE.Color(0xf1ece3), carbon = new THREE.Color(0x26262f);
     var L = def.len, Wd = def.wid, parts = [], cols = [];
-    function box(w, h, d, c, x, y, z) { var g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); parts.push(g); cols.push(c); }
+    var soft = !!lookCfg();
+    function box(w, h, d, c, x, y, z) {
+      var g = soft ? rbox(w, h, d, Math.min(w, h, d) * 0.45) : new THREE.BoxGeometry(w, h, d);
+      g.translate(x, y, z); parts.push(g); cols.push(c);
+    }
     box(1.25, 0.08, L * 0.62, carbon, 0, 0.17, -0.3);                 // floor
     box(0.4, 0.27, 1.55, paint, 0, 0.43, L / 2 - 0.95);               // nose
     box(0.28, 0.18, 0.4, paint, 0, 0.36, L / 2 - 0.12);               // nose tip
@@ -1932,7 +2118,7 @@ window.__apexBoot = function () {
     box(1.12, 0.05, 0.28, white, 0, 1.11, -L / 2 + 0.2);
     [-1, 1].forEach(function (u) { box(0.04, 0.58, 0.62, carbon, u * 0.58, 0.85, -L / 2 + 0.28); });
     box(0.07, 0.42, 0.1, carbon, 0, 0.77, -L / 2 + 0.42);             // wing pillar
-    var shell = new THREE.Mesh(mergeGeos(parts, cols), new THREE.MeshLambertMaterial({ vertexColors: true }));
+    var shell = new THREE.Mesh(mergeGeos(parts, cols), paintMat({ vertexColors: true }));
     shell.castShadow = true; body.add(shell);
     var lamp = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.1, 0.05), new THREE.MeshBasicMaterial({ color: 0xff2a2a }));
     lamp.position.set(0, 0.44, -L / 2 + 0.02); body.add(lamp);        // rain light
@@ -1947,8 +2133,69 @@ window.__apexBoot = function () {
     });
     return { group: group, body: body, spins: spins, fronts: fronts };
   }
+  // a rounded saloon for the newer looks: one outline for the body, one for the glasshouse, real wheels
+  function makeSmoothCar(def) {
+    var group = new THREE.Group(), body = new THREE.Group();
+    group.rotation.order = 'YXZ'; group.add(body);
+    var L = def.len, Wd = def.wid, c = def.cabinZ, h = L / 2;
+    var paint = new THREE.Color(def.color), dark = new THREE.Color(0x17171d), white = new THREE.Color(0xf1ece3), trim = new THREE.Color(0x2a2a33), rimC0 = new THREE.Color(0xb8bcc6);
+    // the sides lean in above the waist and the nose narrows, so the car is not a slab
+    function tumble(g) {
+      var p = g.attributes.position;
+      for (var v = 0; v < p.count; v++) {
+        var y = p.getY(v), z = p.getZ(v), f = 1 - Math.max(0, Math.min(1, (y - 0.62) / 0.8)) * 0.26;
+        if (z > h - 0.9) f *= 1 - (z - (h - 0.9)) / 0.9 * 0.1;
+        p.setX(v, p.getX(v) * f);
+      }
+      g.computeVertexNormals();
+    }
+    var parts = [], cols = [];
+    function add(g, col, x, y, z) { g.translate(x || 0, y || 0, z || 0); parts.push(g); cols.push(col); }
+    add(sideShape([[-h, 0.3], [-h, 0.72], [-h + 0.04, 0.86, -h + 0.34, 0.9], [h - 1.05, 0.88], [h - 0.12, 0.82, h, 0.56], [h, 0.38], [h - 0.18, 0.28], [-h + 0.18, 0.28]], Wd - 0.04, 0.1), paint);
+    add(rbox(Wd + 0.02, 0.12, L * 0.6, 0.05), trim, 0, 0.34, 0);                  // sills between the wheels
+    add(rbox(Wd * 0.5, 0.12, 0.06, 0.03), dark, 0, 0.44, h + 0.08);              // grille
+    add(rbox(Wd - 0.5, 0.05, L * 0.2, 0.025), paint, 0, 1.345, c - L * 0.05);    // roof panel
+    if (def.spoiler) {
+      add(rbox(Wd - 0.1, 0.06, 0.5, 0.03), paint, 0, 1.2, -h + 0.28);
+      add(rbox(0.08, 0.34, 0.12, 0.03), dark, 0.6, 0.98, -h + 0.3);
+      add(rbox(0.08, 0.34, 0.12, 0.03), dark, -0.6, 0.98, -h + 0.3);
+    }
+    if (def.id === 'brute') add(rbox(0.7, 0.16, 0.95, 0.06), dark, 0, 0.94, h - 1.3);
+    if (def.id === 'dart') { add(rbox(0.3, 0.02, L * 0.42, 0.01), white, 0, 0.9, h - L * 0.26); add(rbox(0.3, 0.02, L * 0.2, 0.01), white, 0, 1.375, c - L * 0.05); }
+    add(rbox(Wd * 0.8, 0.14, 0.22, 0.05), dark, 0, 0.36, -h - 0.04);              // diffuser
+    [-1, 1].forEach(function (sx) { var ex = new THREE.CylinderGeometry(0.06, 0.06, 0.2, 10); ex.rotateX(Math.PI / 2); add(ex, rimC0, sx * 0.4, 0.36, -h - 0.12); });
+    var bodyG = mergeGeos(parts, cols);
+    tumble(bodyG);
+    var shell = new THREE.Mesh(bodyG, paintMat({ vertexColors: true }));
+    shell.castShadow = true; body.add(shell);
+    var zr = c - L * 0.26, zf = c + L * 0.21;
+    var glassG = sideShape([[zr, 0.86], [zr + 0.14, 0.94, c - L * 0.16, 1.32], [c + L * 0.05, 1.35], [zf - 0.08, 1.14, zf, 0.86]], Wd - 0.34, 0.06);
+    tumble(glassG);
+    var lk = lookCfg(), glassMat = lk && lk.gloss ? new THREE.MeshPhongMaterial({ color: 0x1c2436, shininess: 110, specular: 0x9aa4b8 })
+      : lk && lk.toon ? new THREE.MeshToonMaterial({ color: 0x3a4560 }) : new THREE.MeshLambertMaterial({ color: 0x1b1f33 });
+    var glass = new THREE.Mesh(glassG, glassMat); glass.castShadow = true; body.add(glass);
+    var lampG = [], lampC = [], headC = new THREE.Color(0xfff6d8), tailC = new THREE.Color(0xff2a2a);
+    [-1, 1].forEach(function (s) {
+      var a = rbox(0.42, 0.09, 0.06, 0.02); a.translate(s * (Wd / 2 - 0.36), 0.52, h + 0.08); lampG.push(a); lampC.push(headC);
+      var b = rbox(0.52, 0.09, 0.05, 0.02); b.translate(s * (Wd / 2 - 0.36), 0.64, -h - 0.11); lampG.push(b); lampC.push(tailC);
+    });
+    body.add(new THREE.Mesh(mergeGeos(lampG, lampC), new THREE.MeshBasicMaterial({ vertexColors: true })));
+    var spins = [], fronts = [], wheelM = paintMat({ vertexColors: true }), rimC = new THREE.Color(0xc9ccd4);
+    var wz = h - 0.78;
+    [[-1, wz], [1, wz], [-1, -wz], [1, -wz]].forEach(function (w) {
+      var pivot = new THREE.Group(); pivot.position.set(w[0] * (Wd / 2 - 0.02), 0.42, w[1]);
+      var tyreG = new THREE.CylinderGeometry(0.42, 0.42, 0.32, 24); tyreG.rotateZ(Math.PI / 2);
+      var rimG = new THREE.CylinderGeometry(0.27, 0.27, 0.34, 18); rimG.rotateZ(Math.PI / 2);
+      var spokeA = new THREE.BoxGeometry(0.35, 0.46, 0.07), spokeB = new THREE.BoxGeometry(0.35, 0.07, 0.46);
+      var spin = new THREE.Mesh(mergeGeos([tyreG, rimG, spokeA, spokeB], [dark, rimC, trim, trim]), wheelM);
+      spin.castShadow = true; pivot.add(spin); group.add(pivot);
+      spins.push(spin); if (w[1] > 0) fronts.push(pivot);
+    });
+    return { group: group, body: body, spins: spins, fronts: fronts };
+  }
   function makeCar(def) {
     if (def.open) return makeOpenCar(def);
+    if (lookCfg()) return makeSmoothCar(def);
     var group = new THREE.Group(), body = new THREE.Group();
     group.rotation.order = 'YXZ'; // turn first, then tip nose up or down
     group.add(body);
