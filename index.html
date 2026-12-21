@@ -379,6 +379,25 @@
     .lede { margin: 10px 0 10px; }
     .card canvas { height: 40px; }
   }
+  /* phones: the instruments stay small and along the top edge, clear of the thumbs and of the road ahead */
+  @media (max-height: 500px), (max-width: 500px) {
+    .is-touch .lap-panel { top: calc(env(safe-area-inset-top, 0px) + 8px); width: 150px; padding: 5px 9px 7px; gap: 3px; }
+    .is-touch .lap-panel .label { font-size: 9px; }
+    .is-touch .lap-time { font-size: 22px; }
+    .is-touch .best { font-size: 10px; }
+    .is-touch .pos { font-size: 22px; }
+    .is-touch .pos small { font-size: 12px; }
+    .is-touch .gauges { gap: 3px; padding-top: 5px; }
+    .is-touch .gauge { grid-template-columns: 34px 1fr 30px; gap: 6px; }
+    .is-touch .gauge b { font-size: 10px; }
+    .is-touch .gbar { height: 4px; }
+    .is-touch .lap-panel .chip { font-size: 9px; padding: 2px 5px; }
+    .is-touch .side { top: calc(env(safe-area-inset-top, 0px) + 8px); flex-direction: row-reverse; align-items: flex-start; gap: 6px; }
+    .is-touch #map { width: 84px; height: 84px; }
+    .is-touch .side-btns { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 4px; max-width: none; }
+    .is-touch .side .small-btn { font-size: 9px; padding: 5px 7px; letter-spacing: 0.08em; }
+    .is-touch .fps { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 6px); left: 50%; transform: translateX(-50%); font-size: 9px; padding: 1px 6px; opacity: 0.75; }
+  }
   @media (prefers-reduced-motion: reduce) {
     #count.pop { animation: none; opacity: 1; }
     #toast { transition: none; }
