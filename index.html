@@ -182,7 +182,6 @@
   .t-gas { right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); width: 104px; height: 126px; font-size: 26px; }
   .t-brake { right: calc(max(16px, env(safe-area-inset-right, 0px)) + 114px); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); width: 86px; height: 92px; }
   .t-drift { right: calc(max(16px, env(safe-area-inset-right, 0px)) + 114px); bottom: calc(env(safe-area-inset-bottom, 0px) + 118px); width: 86px; height: 44px; font-size: 16px; }
-  .t-reset { left: max(16px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 150px); width: 48px; height: 48px; font-size: 22px; border-radius: 50%; }
   .t-left, .t-right { display: none; bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); width: 88px; height: 116px; font-size: 30px; }
   .t-left { left: max(16px, env(safe-area-inset-left, 0px)); }
   .t-right { left: calc(max(16px, env(safe-area-inset-left, 0px)) + 98px); }
@@ -192,7 +191,10 @@
   .ctl-arrows .stick, .ctl-tilt .stick { display: none; }
   .ctl-arrows .t-left, .ctl-arrows .t-right { display: grid; }
   .ctl-tilt .tilt-tip { display: block; }
-  .ctl-tilt .t-reset { bottom: calc(env(safe-area-inset-bottom, 0px) + 60px); }
+  /* tilt: no thumb steers, so the brake moves to the left thumb and the gas stays under the right */
+  .ctl-tilt .t-brake { right: auto; left: max(16px, env(safe-area-inset-left, 0px)); width: 104px; height: 126px; font-size: 24px; }
+  .ctl-tilt .t-drift { right: auto; left: max(16px, env(safe-area-inset-left, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 152px); width: 104px; }
+  .ctl-tilt .tilt-tip { left: calc(max(16px, env(safe-area-inset-left, 0px)) + 116px); }
 
   .is-touch .touch { display: block; }
   .is-touch .keys-hint { display: none; }
@@ -290,6 +292,10 @@
   .small-btn, .go { touch-action: manipulation; }
   .settings { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-bottom: 16px; }
   .seg-wrap { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .tilt-sens { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .tilt-sens[hidden] { display: none; }
+  .tilt-sens b { color: var(--ink); font-weight: 600; margin-left: 6px; }
+  .tilt-sens input { width: min(280px, 100%); min-height: 32px; accent-color: var(--accent); }
   .is-touch .seg-wrap.touch-only { display: flex; }
   .seg { display: inline-flex; align-self: flex-start; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--panel); }
   .seg button {
@@ -413,6 +419,9 @@
     .is-touch #map { width: 84px; height: 84px; }
     .is-touch .side-btns { flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 4px; max-width: none; }
     .is-touch .side .small-btn { font-size: 9px; padding: 5px 7px; letter-spacing: 0.08em; }
+    .is-touch #pause h2 { font-size: 40px; }
+    .is-touch .pause-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .is-touch .pause-btns .go { grid-column: 1 / -1; }
     .is-touch .fps { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 6px); left: 50%; transform: translateX(-50%); font-size: 9px; padding: 1px 6px; opacity: 0.75; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -478,6 +487,7 @@
     <h2>Paused</h2>
     <div class="pause-btns">
       <button class="go" id="pResume" type="button">Resume</button>
+      <button class="small-btn back-like" id="pReset" type="button">Back to track</button>
       <button class="small-btn back-like" id="pRestart" type="button">Restart</button>
       <button class="small-btn back-like" id="pQuit" type="button">Quit to menu</button>
     </div>
@@ -490,7 +500,6 @@
     <div class="tbtn t-left" data-k="left" role="button" aria-label="Steer left">&#9664;</div>
     <div class="tbtn t-right" data-k="right" role="button" aria-label="Steer right">&#9654;</div>
     <div class="tilt-tip">Tilt to steer</div>
-    <div class="tbtn t-reset" data-k="reset" role="button" aria-label="Return to track or tow to pits">&#8634;</div>
     <div class="tbtn t-item" id="tItem" data-k="item" role="button" aria-label="Use item" hidden>ITEM</div>
     <div class="tbtn t-drift" data-k="hand" role="button" aria-label="Handbrake">DRIFT</div>
     <div class="tbtn t-brake" data-k="brake" role="button" aria-label="Brake">BRAKE</div>
@@ -631,6 +640,11 @@
             <button type="button" id="ctrl-tilt" data-v="tilt">Tilt</button>
           </div>
           <div class="seg-note" id="ctrlNote"></div>
+          <div class="tilt-sens" id="tiltWrap" hidden>
+            <label class="label" for="tiltSens">Tilt sensitivity <b id="tiltSensVal">5</b></label>
+            <input type="range" id="tiltSens" min="1" max="10" step="1" value="5">
+            <div class="seg-note">Higher turns more for the same tilt. 5 is the middle.</div>
+          </div>
         </div>
       </div>
     </section>
@@ -857,9 +871,12 @@ window.__apexBoot = function () {
     var raw = (a === 90) ? e.beta : (a === 270 || a === -90) ? -e.beta : e.gamma;
     if (raw == null) return;
     tilt.ok = true;
-    var v = Math.max(-1, Math.min(1, raw / 22));
+    var v = Math.max(-1, Math.min(1, raw / tiltLock()));
     tilt.v = Math.abs(v) < 0.06 ? 0 : v;
   }
+  // tilt sensitivity 1 to 10: how far you tip the phone for full lock, from 34 degrees down to about 10
+  var tiltSens = +recall('apex-dusk.tiltSens'); if (!(tiltSens >= 1 && tiltSens <= 10)) tiltSens = 5;
+  function tiltLock() { return 34 - (tiltSens - 1) * 2.7; }
   function enableTilt() {
     function fail() {
       if (ctrl !== 'tilt') return;
@@ -886,6 +903,7 @@ window.__apexBoot = function () {
     var cl = document.documentElement.classList;
     cl.remove('ctl-pad'); cl.remove('ctl-arrows'); cl.remove('ctl-tilt');
     cl.add('ctl-' + v);
+    $('tiltWrap').hidden = v !== 'tilt';
     if (v === 'tilt' && !quiet && !tilt.ok) enableTilt();
   }
   var autoLow = true; // lower detail by itself when the frame rate stays low, until you pick a level yourself
@@ -901,6 +919,11 @@ window.__apexBoot = function () {
     } catch (e) {}
   }
   wireSeg('ctrlSeg', function (v) { setCtrl(v, false); });
+  $('tiltSens').value = String(tiltSens); $('tiltSensVal').textContent = String(tiltSens);
+  $('tiltSens').addEventListener('input', function () {
+    tiltSens = Math.max(1, Math.min(10, Math.round(+this.value) || 5));
+    store('apex-dusk.tiltSens', String(tiltSens)); $('tiltSensVal').textContent = String(tiltSens);
+  });
   var WEATHER_NOTE = { dry: 'Always dry.', mix: 'Ardennes Ridge has a one in two chance of rain each run, like the real thing. Other tracks stay dry.',
     rain: 'Rain on every track: less grip, spray and a darker sky.' };
   function setWeatherPref(v) { weatherPref = v; store('apex-dusk.weather', v); paintSeg('weatherSeg', v); $('weatherNote').textContent = WEATHER_NOTE[v] + ' Online races are always dry.'; }
@@ -3877,6 +3900,8 @@ window.__apexBoot = function () {
     if (!net.racing) quietAudio();
     $('pauseNote').textContent = net.racing ? 'The online race keeps running' : 'Game paused';
     $('pRestart').hidden = net.racing;
+    $('pReset').hidden = state !== 'racing' || pit.active;
+    $('pReset').textContent = car.fuel <= 0.5 ? 'Tow to pits' : 'Back to track';
     $('pQuit').textContent = net.racing ? 'Leave room' : 'Quit to menu';
     try { $('pResume').focus(); } catch (e) {}
   }
@@ -3887,6 +3912,12 @@ window.__apexBoot = function () {
   $('garage').addEventListener('click', function () { setPause(true); });
   $('pResume').addEventListener('click', function () { setPause(false); });
   $('pRestart').addEventListener('click', function () { if (!net.racing) startRun(); });
+  $('pReset').addEventListener('click', function () { setPause(false); resetAction(); });
+  // on a phone the way back to the track is in the pause menu
+  if (isTouch) {
+    $('offhint').textContent = 'Lost? Pause and tap Back to track';
+    $('warn').textContent = 'Out of fuel. Coast into the pit box, or pause and tap Tow to pits';
+  }
   $('pQuit').addEventListener('click', toMenu);
 
   // ---------- online: peer-to-peer rooms through PeerJS ----------
