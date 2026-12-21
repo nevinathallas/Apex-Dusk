@@ -681,6 +681,29 @@
   .hud .lap-time::before { content: "TIME"; position: absolute; right: 100%; bottom: 0.9vh; margin-right: 1.4vh; font-size: clamp(9px, 3.9vh, 26px); color: var(--red); text-shadow: var(--ol1); }
   .hbest { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 16.2vh); transform: translateX(-34%); display: flex; gap: 2vh; white-space: nowrap; font-family: var(--display); font-style: italic; font-weight: 900; font-size: clamp(9px, 3.7vh, 26px); text-transform: uppercase; color: #fff; text-shadow: var(--ol1); }
   .hbest b { font-weight: 900; }
+  /* sector times: grey while running, then yellow (slower than your best), green (your best), purple (fastest of everyone), red (track limits) */
+  .secs { display: flex; gap: 0.5vh; width: clamp(110px, 30vh, 190px); font-family: var(--display); font-style: italic; font-weight: 900; text-transform: uppercase; pointer-events: none; }
+  .is-touch .secs { width: 26vh; }
+  body:not(.in-race) .secs { }
+  .secs span { flex: 1; display: flex; flex-direction: column; align-items: center; padding: 0.3vh 0.4vh; background: rgba(20, 20, 30, 0.6); border-bottom: 0.6vh solid #8a8a9a; color: #fff; font-size: clamp(8px, 2.4vh, 16px); text-shadow: var(--ol1); line-height: 1.1; }
+  .secs span i { opacity: 0.75; font-size: 0.8em; }
+  .secs span.cur { border-bottom-color: #fff; }
+  .secs span.y { border-bottom-color: #ffd23b; } .secs span.y b { color: #ffd23b; }
+  .secs span.g { border-bottom-color: #2fe06a; } .secs span.g b { color: #2fe06a; }
+  .secs span.p { border-bottom-color: #b44dff; background: rgba(120, 40, 200, 0.55); } .secs span.p b { color: #fff; }
+  .secs span.r { border-bottom-color: #ff3b2f; } .secs span.r b { color: #ff5a4a; }
+  .hud[hidden] .secs, body:not(.racing) .secs { }
+  /* the call to pit */
+  .boxcall { position: fixed; left: 50%; top: 34vh; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; padding: 1vh 4vh; background: rgba(10, 10, 20, 0.7); border: 0.5vh solid #ffd23b; font-family: var(--display); font-style: italic; text-transform: uppercase; pointer-events: none; animation: boxpulse 0.9s ease-in-out infinite; }
+  .boxcall[hidden] { display: none; }
+  .boxcall b { font-size: clamp(16px, 8vh, 56px); font-weight: 900; color: #ffd23b; text-shadow: var(--ol1); line-height: 1; }
+  .boxcall span { font-size: clamp(8px, 2.6vh, 18px); font-weight: 900; color: #fff; }
+  @keyframes boxpulse { 50% { border-color: #fff; } }
+  /* a car alongside: a glowing bar on that side, brighter when it is closer; a car right behind: a chevron at the bottom */
+  .prox { position: fixed; top: 30vh; height: 40vh; width: 1.6vh; min-width: 6px; border-radius: 1vh; opacity: 0; transition: opacity 0.12s; pointer-events: none; background: linear-gradient(#ff8a2b, #ff2a2a); box-shadow: 0 0 2.5vh #ff4a2a; }
+  .prox-l { left: max(6px, env(safe-area-inset-left, 0px)); } .prox-r { right: max(6px, env(safe-area-inset-right, 0px)); }
+  .prox-b { position: fixed; left: 50%; bottom: 3vh; transform: translateX(-50%); opacity: 0; transition: opacity 0.12s; pointer-events: none; }
+  .prox-b i { display: block; width: 0; height: 0; border-left: 4vh solid transparent; border-right: 4vh solid transparent; border-top: 3vh solid #ff6a2b; filter: drop-shadow(0 0 1vh #ff4a2a); }
   .hbest i { font-style: italic; } .hbest i.up { color: #45f06e; } .hbest i.down { color: #ff5a4a; }
   .hud #corner { top: calc(env(safe-area-inset-top, 0px) + 22.6vh); left: 50%; transform: translateX(-34%); font-family: var(--display); font-style: italic; font-weight: 900; font-size: clamp(9px, 3.6vh, 24px); padding: 0.5vh 5vh; letter-spacing: 0.02em; text-transform: uppercase; color: #fff; background: var(--red); border: 2px solid #111; border-radius: 0; clip-path: none; transform-origin: center; box-shadow: 2px 3px 0 #111; }
   .hud #corner { transform: translateX(-34%) skewX(-12deg); }
@@ -718,7 +741,7 @@
   .hud #garage::before { content: ""; width: 3.2vh; height: 3.8vh; background: linear-gradient(90deg, #fff 0 34%, transparent 34% 66%, #fff 66%); }
   .hud .side-btns { order: -1; align-items: center; flex-direction: row; gap: 1.4vh; }
   .hud .fps { position: absolute; right: calc(clamp(28px, 9.4vh, 60px) + 2vh); top: 3vh; white-space: nowrap; font-size: clamp(7px, 2.2vh, 13px); font-family: var(--display); font-style: normal; font-weight: 700; color: #fff; text-shadow: none; opacity: 0.85; background: none; border: 0; padding: 0; }
-  .hud #map { width: 120px; height: 120px; background: rgba(10, 30, 110, 0.35); border: 2px solid rgba(17, 17, 17, 0.6); }
+  .hud #map { width: clamp(110px, 30vh, 190px); height: clamp(110px, 30vh, 190px); background: rgba(8, 12, 40, 0.42); border: 0; border-radius: 1.4vh; }
   .hud .keys-hint { right: auto; left: max(16px, env(safe-area-inset-left, 0px)); text-align: left; }
   .pause-btns .back-like { min-height: 40px; }
   .hud .drs { bottom: calc(env(safe-area-inset-bottom, 0px) + 36vh); }
@@ -741,7 +764,7 @@
   @media (max-height: 500px), (max-width: 500px) {
     .is-touch .hud .lap-panel { width: auto; padding: 0; background: transparent; border: 0; top: calc(env(safe-area-inset-top, 0px) + 3.4vh); }
     .is-touch .hud .side { top: calc(env(safe-area-inset-top, 0px) + 4vh); flex-direction: column; align-items: flex-end; gap: 1.6vh; }
-    .is-touch .hud #map { width: 78px; height: 78px; }
+    .is-touch .hud #map { width: 26vh; height: 26vh; }
     .is-touch .hud .fps { position: absolute; left: auto; transform: none; }
     .is-touch .hpos b { font-size: 17vh; } .is-touch .hpos i { font-size: 5.8vh; } .is-touch .hpos span { font-size: 5.2vh; }
     .is-touch .hud .lap-time { font-size: 12.4vh; }
@@ -902,6 +925,9 @@
     <div class="lap-time" id="lapTime">0:00.000</div>
     <div class="best" id="bestRow">Best <b id="bestTime">--:--.---</b></div>
     <div class="hbest" id="hBest"><span>Best <b id="hBestT">--:--.--</b></span><i id="hDelta"></i></div>
+    <div class="boxcall" id="boxCall" hidden><b>BOX BOX</b><span id="boxCallSub">Pit this lap · follow the arrows</span></div>
+    <div class="prox prox-l" id="proxL"></div><div class="prox prox-r" id="proxR"></div>
+    <div class="prox-b" id="proxB"><i></i></div>
     <div class="pos" id="pos" hidden>P4<small>/ 4</small></div>
     <div class="gauges">
       <div class="gauge" id="fuelG"><span class="label">Fuel</span><div class="gbar"><i id="fuelBar"></i></div><b id="fuelPct">100%</b></div>
@@ -916,6 +942,7 @@
   </div>
   <div class="side">
     <canvas id="map" width="150" height="150" aria-label="Track map"></canvas>
+    <div class="secs" id="secs" aria-label="Sector times"><span id="sec0"><i>S1</i><b>--.--</b></span><span id="sec1"><i>S2</i><b>--.--</b></span><span id="sec2"><i>S3</i><b>--.--</b></span></div>
     <div class="side-btns">
       <button class="small-btn cam-btn" id="camBtn" type="button" aria-label="Switch camera">CAM</button>
       <button class="small-btn" id="garage" type="button">Pause</button>
@@ -1697,7 +1724,10 @@ window.__apexBoot = function () {
     return out;
   })();
   function saveAssist() { store('apex-dusk.assist', JSON.stringify(assist)); }
-  function simOn() { return assist.model === 'sim' && !party.on; }
+  // The sim-lite handling is being reworked on its own branch (sim-lite) and is switched off in this build.
+  var SIM_BUILD = false;
+  if (!SIM_BUILD) { assist.model = 'arcade'; assist.gears = 'auto'; }
+  function simOn() { return SIM_BUILD && assist.model === 'sim' && !party.on; }
 
   wireSeg('ctrlSeg', function (v) { setCtrl(v, false); });
   var PRESET_NOTE = { beginner: 'Every assist on and a full racing line. The car catches most slides for you.',
@@ -1705,6 +1735,16 @@ window.__apexBoot = function () {
     sim: 'No help. Too much throttle spins the rear, a locked wheel won\'t steer. Manual gears: X and Z, RB and LB, or the + and - buttons.',
     arcade: 'The original handling: grippy and forgiving.', custom: 'Your own mix of assists.' };
   function assistUI() {
+    if (!SIM_BUILD) {
+      // only the racing line is left to choose: the handling is the arcade model
+      $('dPreset').hidden = true; if ($('dPreset').previousElementSibling) $('dPreset').previousElementSibling.textContent = 'Racing line'; $('dNote').textContent = 'Handling: arcade. The sim handling is being rebuilt and will come back in a later version.';
+      $('dAssists').hidden = false; $('dAssists').classList.add('line-only');
+      paintSeg('dLine', assist.line);
+      Array.prototype.forEach.call($('dAssists').children, function (el) { el.hidden = !el.querySelector('#dLine'); });
+      var sh = $('dSteer'); if (sh && sh.parentNode) sh.parentNode.hidden = true;
+      document.documentElement.classList.remove('gears-manual');
+      return;
+    }
     paintSeg('dPreset', assist.preset);
     $('dNote').textContent = PRESET_NOTE[assist.preset] || '';
     $('dAssists').hidden = assist.model === 'arcade';
@@ -1718,7 +1758,7 @@ window.__apexBoot = function () {
     assist.preset = v; saveAssist(); if (AI_LEVEL[p.ai]) setAi(p.ai); assistUI();
   });
   [['dAbs', 'abs', true], ['dTcs', 'tcs', true], ['dEsc', 'esc', true], ['dSteer', 'steer', true], ['dLine', 'line', false], ['dGears', 'gears', false]].forEach(function (f) {
-    wireSeg(f[0], function (v) { assist[f[1]] = f[2] ? +v : v; assist.model = 'sim'; assist.preset = 'custom'; saveAssist(); assistUI(); });
+    wireSeg(f[0], function (v) { assist[f[1]] = f[2] ? +v : v; if (SIM_BUILD) { assist.model = 'sim'; assist.preset = 'custom'; } saveAssist(); assistUI(); });
   });
   assistUI();
   $('tiltSens').value = String(tiltSens); $('tiltSensVal').textContent = String(tiltSens);
@@ -2376,7 +2416,7 @@ window.__apexBoot = function () {
     t = t * t * (3 - 2 * t);
     return -(W - 1.5) + (PLO + (W - 1.5)) * t;
   }
-  var trackGroup = null, treeMeshes = [], treePlaced = 0, RAD = [];
+  var trackGroup = null, treeMeshes = [], treePlaced = 0, RAD = [], pitArrows = null;
 
   function sideX(i, o) { return PX[i] + TZ[i] * o; }
   function sideZ(i, o) { return PZ[i] - TX[i] * o; }
@@ -3288,6 +3328,27 @@ window.__apexBoot = function () {
       var nose = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.2, 3.2), new THREE.MeshLambertMaterial({ map: noseT }));
       nose.position.set(sideX(ni, nl), PY[ni] + 0.6, sideZ(ni, nl)); nose.rotation.y = headingAt(ni); nose.castShadow = true; G.add(nose);
     }
+    // arrows painted on the asphalt that lead into the pit lane: shown only on the lap you are called in
+    pitArrows = new THREE.Group(); pitArrows.visible = false;
+    var arC = document.createElement('canvas'); arC.width = 64; arC.height = 96;
+    var ac = arC.getContext('2d'); ac.fillStyle = '#ffffff';
+    for (var ak = 0; ak < 2; ak++) { var ay = 8 + ak * 40; ac.beginPath(); ac.moveTo(32, ay); ac.lineTo(60, ay + 30); ac.lineTo(48, ay + 30); ac.lineTo(32, ay + 14); ac.lineTo(16, ay + 30); ac.lineTo(4, ay + 30); ac.closePath(); ac.fill(); }
+    var arM = new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(arC), transparent: true, opacity: 0.9, depthWrite: false, color: 0xffd23b });
+    var arStep = Math.max(1, Math.round(14 / step)), arFrom = P0 - Math.round(180 / step), arTo = P0 + Math.round(PTAP * 0.7);
+    for (var au = arFrom; au <= arTo; au += arStep) {
+      var ai = wrapI(au), f2 = clamp((au - arFrom) / (P0 + PTAP * 0.7 - arFrom), 0, 1);
+      // from the middle of the road, drifting over to the pit side and into the lane
+      var al = au < P0 ? -(W - 2) * Math.pow(f2 / ((P0 - arFrom) / (P0 + PTAP * 0.7 - arFrom)), 1.6) : laneLat(au);
+      var aw = au < P0 ? 0 : clamp((au - P0) / (PTAP * 0.7), 0, 1), bl = al;
+      var arr = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 4.2), arM);
+      arr.rotation.order = 'YXZ'; arr.rotation.x = -Math.PI / 2;
+      // point along the road, turned a little toward the lane
+      var ahead = wrapI(au + arStep), dl2 = (au + arStep < P0 ? -(W - 2) * Math.pow(clamp((au + arStep - arFrom) / (P0 - arFrom), 0, 1), 1.6) : laneLat(au + arStep)) - bl;
+      arr.rotation.y = headingAt(ai) + Math.atan2(-dl2, arStep * step) + Math.PI;
+      arr.position.set(sideX(ai, bl), PY[ai] + 0.035, sideZ(ai, bl));
+      arr.renderOrder = 2; pitArrows.add(arr);
+    }
+    G.add(pitArrows);
     var mid = wrapI((P0 + PTAP + P1 - PTAP) / 2);
     var sign = new THREE.Mesh(new THREE.PlaneGeometry(10, 2.5), new THREE.MeshBasicMaterial({
       side: THREE.DoubleSide,
@@ -3770,125 +3831,191 @@ window.__apexBoot = function () {
     var group = new THREE.Group(), body = new THREE.Group();
     group.rotation.order = 'YXZ'; group.add(body);
     var L = def.len, Wd = def.wid, h = L / 2;
-    var paint = new THREE.Color(def.color), dark = new THREE.Color(0x141418), carbon = new THREE.Color(0x24242c), white = new THREE.Color(0xf1ece3),
-        helmetC = new THREE.Color(def.accent || '#f2b233');
+    var paint = new THREE.Color(def.color), dark = new THREE.Color(0x141418), carbon = new THREE.Color(0x1e1f25), carbon2 = new THREE.Color(0x2b2c34),
+        white = new THREE.Color(0xf1ece3), helmetC = new THREE.Color(def.accent || '#f2b233'), accentC = new THREE.Color(def.accent || (lum(paint) > 0.5 ? '#16161b' : '#f4f1ea'));
     function zu(u) { return (u - 0.5) * L; }
     function us(n, a, b) { var r = []; for (var k = 0; k <= n; k++) r.push(a + (b - a) * k / n); return r; }
-    // the nose, the tub round the driver and the engine cover, as one smooth piece
-    var cw = curve([[0.12, 0.08], [0.25, 0.14], [0.4, 0.18], [0.5, 0.29], [0.6, 0.29], [0.68, 0.16], [0.8, 0.1], [0.97, 0.06]]);
-    var cb = curve([[0.12, 0.2], [0.3, 0.17], [0.85, 0.18], [0.97, 0.17]]);
-    var ch = curve([[0.12, 0.14], [0.25, 0.36], [0.4, 0.76], [0.46, 0.8], [0.51, 0.5], [0.56, 0.42], [0.66, 0.36], [0.8, 0.26], [0.97, 0.1]]);
-    var PAINT = { b: 'paint', c: paint }, CARB = { b: 'trim', c: carbon }, HOLE = { b: 'trim', c: dark }, PODP = { b: 'trim', c: paint };
-    var tubRings = us(36, 0.12, 0.97).map(function (u) {
+    // the monocoque: a long low nose that rises to the cockpit, the airbox over the driver, then the engine cover sweeping down
+    var cw = curve([[0.1, 0.07], [0.2, 0.1], [0.32, 0.17], [0.44, 0.22], [0.55, 0.27], [0.62, 0.26], [0.7, 0.17], [0.82, 0.11], [0.92, 0.085], [0.985, 0.06]]);
+    var cb = curve([[0.1, 0.22], [0.3, 0.17], [0.66, 0.17], [0.76, 0.24], [0.86, 0.26], [0.985, 0.2]]);
+    var ch = curve([[0.1, 0.12], [0.2, 0.22], [0.34, 0.42], [0.44, 0.68], [0.48, 0.74], [0.52, 0.58], [0.56, 0.47], [0.64, 0.44], [0.7, 0.32], [0.82, 0.2], [0.92, 0.15], [0.985, 0.1]]);
+    var PAINT = { b: 'paint', c: paint }, CARB = { b: 'trim', c: carbon }, HOLE = { b: 'trim', c: dark };
+    var NR = 44, U0 = 0.1, U1 = 0.985;
+    var tubRings = us(NR, U0, U1).map(function (u) {
       var w = cw(u), y = cb(u), t = ch(u);
-      return { z: zu(u), u: u, pts: [[0, y], [w * 0.85, y], [w, y + t * 0.25], [w, y + t * 0.62], [w * 0.75, y + t * 0.95], [0, y + t]] };
+      return { z: zu(u), u: u, pts: [[0, y], [w * 0.7, y], [w, y + t * 0.2], [w * 1.02, y + t * 0.55], [w * 0.8, y + t * 0.9], [0, y + t]] };
     });
     var tub = loft(tubRings, function (seg, i) {
-      var u = 0.12 + (i + 0.5) / 36 * 0.85;
+      var u = U0 + (i + 0.5) / NR * (U1 - U0);
       if (seg === 0) return CARB;
-      if (seg === 4 && u > 0.535 && u < 0.64) return HOLE;                 // the cockpit opening
+      if (seg === 4 && u > 0.545 && u < 0.645) return HOLE;                 // the cockpit opening
       return PAINT;
-    }, function () { return PAINT; });
-    // sidepods: wide at the front, tucked in towards the gearbox
-    var sw = curve([[0.2, 0.36], [0.3, 0.6], [0.52, 0.62], [0.58, 0.56]]), sh = curve([[0.2, 0.2], [0.3, 0.33], [0.5, 0.42], [0.58, 0.4]]);
-    var pods = loft(us(20, 0.2, 0.58).map(function (u) {
-      var w = sw(u), t = sh(u), y = 0.17;
-      return { z: zu(u), u: u, pts: [[0, y], [w * 0.95, y], [w, y + t * 0.3], [w, y + t * 0.7], [w * 0.85, y + t], [0, y + t]] };
-    }), function (seg) { return seg === 0 ? CARB : PODP; }, function () { return HOLE; });
-    // livery on the nose, the tub and the engine cover: a stripe down the nose, numbers on the nose and both flanks
-    var midR = tubRings[13], V = midR.v, light = lum(paint) > 0.5, accent = def.accent || (light ? '#16161b' : '#f4f1ea');
-    var livTex = livery(L * 0.85, midR.perim, function (x, cv, place, band) {
+    }, function () { return CARB; });
+    // sidepods: deep inlets beside the driver, an undercut beneath, and a waist that pinches in hard toward the gearbox
+    var sw = curve([[0.3, 0.2], [0.38, 0.34], [0.46, 0.52], [0.53, 0.62], [0.585, 0.64], [0.6, 0.6]]);
+    var sh = curve([[0.3, 0.16], [0.38, 0.22], [0.48, 0.36], [0.56, 0.42], [0.6, 0.42]]);
+    var pods = loft(us(26, 0.3, 0.6).map(function (u) {
+      var w = sw(u), t = sh(u), y = 0.16;
+      return { z: zu(u), u: u, pts: [[0, y], [w * 0.55, y], [w * 0.86, y + t * 0.32], [w, y + t * 0.66], [w * 0.9, y + t * 0.94], [w * 0.5, y + t], [0, y + t]] };
+    }), function (seg) { return seg <= 1 ? CARB : PAINT; }, function () { return HOLE; });
+    // livery on the nose, the tub and the engine cover
+    var midR = tubRings[Math.floor(NR / 2)], V = midR.v, light = lum(paint) > 0.5, accent = def.accent || (light ? '#16161b' : '#f4f1ea');
+    var livTex = livery(L * 0.885, midR.perim, function (x, cv, place, band) {
       x.fillStyle = hexCss(paint); x.fillRect(0, 0, cv.width, cv.height);
-      function uu(u) { return (u - 0.12) / 0.85; }
-      band(0.5 - 0.06 / midR.perim, 0.5 + 0.06 / midR.perim, uu(0.64), 1, accent);
-      band(V[2], V[3], uu(0.14), uu(0.5), 'rgba(0,0,0,0.22)');
-      band(1 - V[3], 1 - V[2], uu(0.14), uu(0.5), 'rgba(0,0,0,0.22)');
-      place(uu(0.84), 0.5, 'top', function (c) { roundel(c, num, 9); });
-      place(uu(0.33), (V[3] + V[4]) / 2, 'right', function (c) { roundel(c, num, 12); });
-      place(uu(0.33), 1 - (V[3] + V[4]) / 2, 'left', function (c) { roundel(c, num, 12); });
+      function uu(u) { return (u - U0) / (U1 - U0); }
+      band(0.5 - 0.07 / midR.perim, 0.5 + 0.07 / midR.perim, uu(0.66), 1, accent);            // stripe down the nose
+      band(0.5 - 0.035 / midR.perim, 0.5 + 0.035 / midR.perim, uu(0.12), uu(0.44), accent);  // and along the engine cover
+      band(V[2], V[3], uu(0.12), uu(0.52), 'rgba(0,0,0,0.25)');
+      band(1 - V[3], 1 - V[2], uu(0.12), uu(0.52), 'rgba(0,0,0,0.25)');
+      place(uu(0.86), 0.5, 'top', function (c) { roundel(c, num, 8); });
+      place(uu(0.3), (V[3] + V[4]) / 2, 'right', function (c) { roundel(c, num, 11); });
+      place(uu(0.3), 1 - (V[3] + V[4]) / 2, 'left', function (c) { roundel(c, num, 11); });
       var nameImg = wordImg('APEX DUSK', accent, false);
-      ['right', 'left'].forEach(function (s) { place(uu(0.7), s === 'right' ? (V[2] + V[3]) / 2 : 1 - (V[2] + V[3]) / 2, s, function (c) { putWord(c, nameImg, 7); }); });
+      ['right', 'left'].forEach(function (s) { place(uu(0.74), s === 'right' ? (V[2] + V[3]) / 2 : 1 - (V[2] + V[3]) / 2, s, function (c) { putWord(c, nameImg, 6); }); });
     });
     var mats = carMats(livTex, paint);
     function topY(u) { return cb(u) + ch(u); }
-    var parts = [tub.trim, pods.trim], cols = [null, null];
+    var parts = [tub.trim, pods.trim, pods.paint], cols = [null, null, null];
     function add(g, c, x, y, z) { g.translate(x, y, z); parts.push(g); cols.push(c); }
-    // a strut between two points, as a thin box
     function strut(a, b, t, c) {
       var dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      var g = new THREE.BoxGeometry(t, len, t);
+      var g = new THREE.CylinderGeometry(t / 2, t / 2, len, 6);
       var q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx / len, dy / len, dz / len));
       g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(q)); g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); parts.push(g); cols.push(c);
     }
-    add(rbox(Wd * 0.72, 0.05, L * 0.54, 0.02), carbon, 0, 0.115, zu(0.42));                         // floor
-    // front wing hangs from the nose on two pylons: main plane, two flaps, end plates
-    var zfw = h - 0.24;
-    add(rbox(Wd - 0.06, 0.035, 0.42, 0.015), carbon, 0, 0.1, zfw);
-    add(rbox(Wd - 0.5, 0.03, 0.22, 0.012), paint, 0, 0.16, zfw - 0.12);
-    add(rbox(Wd - 0.8, 0.03, 0.16, 0.012), white, 0, 0.21, zfw - 0.22);
+    // a wing element: a thin cambered section (leading edge forward), spread across the car between x0 and x1,
+    // its trailing edge tipped up by aoa. Upside down from an aeroplane wing, so it pushes the car down.
+    function foil(chord, thick, camber, x0, x1, aoa, y, z, c) {
+      var shp = new THREE.Shape(), n = 10, up = [], lo = [];
+      for (var k = 0; k <= n; k++) {
+        var xx = k / n, yt = 5 * thick * (0.2969 * Math.sqrt(xx) - 0.126 * xx - 0.3516 * xx * xx + 0.2843 * xx * xx * xx - 0.1015 * xx * xx * xx * xx), yc = -camber * 4 * xx * (1 - xx);
+        up.push([xx * chord, (yc + yt) * chord]); lo.push([xx * chord, (yc - yt) * chord]);
+      }
+      shp.moveTo(up[0][0], up[0][1]); for (k = 1; k <= n; k++) shp.lineTo(up[k][0], up[k][1]);
+      for (k = n; k >= 0; k--) shp.lineTo(lo[k][0], lo[k][1]);
+      var g = new THREE.ExtrudeGeometry(shp, { depth: Math.max(0.01, x1 - x0), bevelEnabled: false, curveSegments: 1 });
+      g.rotateY(Math.PI / 2); g.rotateX(aoa); g.translate(x0, y, z); parts.push(g); cols.push(c);
+    }
+    // a flat plate with an outline in the side view (z along the car, y up), thickness across the car, at x
+    function plate(pts, t, x, c) { var g = sideShape(pts, t, Math.min(0.006, t * 0.3)); g.translate(x, 0, 0); parts.push(g); cols.push(c); }
+
+    // ---- floor: a flat plank with an edge that curls up, and the diffuser rising behind the rear axle ----
+    var fl = new THREE.Shape(), fz0 = zu(0.66), fz1 = zu(0.08), fwM = Wd * 0.72 / 2, fwR = Wd * 0.48 / 2;
+    fl.moveTo(-0.3, fz0); fl.lineTo(0.3, fz0); fl.quadraticCurveTo(fwM, fz0 - 0.15, fwM, zu(0.55)); fl.lineTo(fwM, zu(0.3));
+    fl.quadraticCurveTo(fwM, zu(0.2), fwR, zu(0.15)); fl.lineTo(fwR, fz1); fl.lineTo(-fwR, fz1); fl.lineTo(-fwR, zu(0.15));
+    fl.quadraticCurveTo(-fwM, zu(0.2), -fwM, zu(0.3)); fl.lineTo(-fwM, zu(0.55)); fl.quadraticCurveTo(-fwM, fz0 - 0.15, -0.3, fz0);
+    var flg = new THREE.ExtrudeGeometry(fl, { depth: 0.03, bevelEnabled: false, curveSegments: 4 }); flg.rotateX(Math.PI / 2); flg.scale(1, 1, -1); flg.translate(0, 0.13, 0);
+    parts.push(flg); cols.push(carbon);
     [-1, 1].forEach(function (s) {
-      add(rbox(0.03, 0.22, 0.52, 0.01), paint, s * (Wd / 2 - 0.045), 0.18, zfw - 0.02);
-      strut([s * 0.07, 0.11, zfw - 0.05], [s * 0.05, cb(0.95) + 0.02, zfw - 0.05], 0.03, carbon);  // pylons up to the nose
+      add(rbox(0.02, 0.07, zu(0.55) - zu(0.3), 0.008), carbon2, s * (fwM - 0.01), 0.16, (zu(0.55) + zu(0.3)) / 2);     // floor edge fence
+      strut([s * 0.25, 0.135, zu(0.64)], [s * 0.5, 0.135, zu(0.6)], 0.012, carbon2);                                      // stay to the floor edge
     });
-    // halo: the hoop round the cockpit, its two legs at the back and the pillar in front, all down onto the tub
-    var zc = zu(0.585), hy = topY(0.585) + 0.26;
-    var halo = new THREE.TorusGeometry(0.25, 0.028, 6, 18, Math.PI); halo.rotateX(Math.PI / 2);
-    add(halo, carbon, 0, hy, zc);
-    [-1, 1].forEach(function (s) { strut([s * 0.25, hy, zc], [s * 0.27, topY(0.56) - 0.02, zc - 0.12], 0.05, carbon); });
-    strut([0, hy, zc + 0.25], [0, topY(0.64) - 0.02, zc + 0.36], 0.05, carbon);
-    // the driver: shoulders in the cockpit and a helmet with a visor
-    var zd = zu(0.565), dy = topY(0.565);
-    add(rbox(0.34, 0.16, 0.24, 0.06), new THREE.Color(0x2a2c36), 0, dy - 0.02, zd - 0.02);
-    var helmet = new THREE.SphereGeometry(0.14, 16, 12); add(helmet, helmetC, 0, dy + 0.1, zd);
-    add(rbox(0.2, 0.055, 0.06, 0.02), dark, 0, dy + 0.12, zd + 0.11);
-    // mirrors on stalks from the tub sides
+    // diffuser: a ramp out of the back with strakes and side walls
+    var dz0 = zu(0.17), dz1 = zu(0.075);
+    var dif = new THREE.Shape(); dif.moveTo(dz0, 0.13); dif.lineTo(dz1, 0.33); dif.lineTo(dz1, 0.35); dif.lineTo(dz0, 0.15);
+    var difg = new THREE.ExtrudeGeometry(dif, { depth: fwR * 2, bevelEnabled: false }); difg.rotateY(-Math.PI / 2); difg.translate(fwR, 0, 0);
+    parts.push(difg); cols.push(carbon);
+    [-1, -0.45, 0.45, 1].forEach(function (f) { plate([[dz0, 0.13], [dz1, 0.13], [dz1, 0.35], [dz0, 0.15]], 0.012, f * (fwR - 0.01), carbon2); });
+
+    // ---- front wing: a main plane and three flaps, sweeping up toward the end plates; a flat centre under the nose ----
+    var zfw = h - 0.06, fy = 0.075;
+    foil(0.42, 0.09, 0.06, -0.26, 0.26, 0.06, fy, zfw, carbon);
     [-1, 1].forEach(function (s) {
-      var mx = s * (cw(0.64) + 0.2), my = topY(0.64) + 0.07, mz = zu(0.64);
-      add(rbox(0.15, 0.065, 0.045, 0.02), paint, mx, my, mz);
-      strut([s * (cw(0.64) - 0.02), topY(0.64) - 0.06, mz - 0.04], [mx - s * 0.05, my - 0.02, mz - 0.01], 0.025, carbon);
+      var xi = s > 0 ? 0.24 : -(Wd / 2 - 0.05), xo = s > 0 ? Wd / 2 - 0.05 : -0.24;
+      foil(0.4, 0.09, 0.07, xi, xo, 0.1, fy, zfw, carbon);
+      foil(0.2, 0.1, 0.09, xi, xo, 0.42, fy + 0.07, zfw - 0.3, paint);
+      foil(0.16, 0.1, 0.09, s > 0 ? 0.42 : xi, s > 0 ? xo : -0.42, 0.68, fy + 0.13, zfw - 0.42, paint);
+      foil(0.13, 0.1, 0.09, s > 0 ? 0.56 : xi, s > 0 ? xo : -0.56, 0.9, fy + 0.2, zfw - 0.5, accentC);
+      // end plate: tall at the back, cut low at the front, with a foot that turns out
+      var ex = s * (Wd / 2 - 0.035);
+      plate([[zfw + 0.02, fy - 0.03], [zfw - 0.6, fy - 0.03], [zfw - 0.62, fy + 0.23], [zfw - 0.48, fy + 0.25], [zfw - 0.2, fy + 0.1], [zfw + 0.02, fy + 0.05]], 0.016, ex, carbon2);
+      add(rbox(0.09, 0.012, 0.5, 0.004), carbon, ex + s * 0.04, fy - 0.025, zfw - 0.3);
+      strut([s * 0.09, fy + 0.03, zfw - 0.12], [s * 0.05, cb(0.95) + 0.01, zfw - 0.2], 0.022, carbon);   // pylons up to the nose
     });
-    // air intakes: over the driver's head and at the front of each sidepod
-    add(rbox(0.22, 0.14, 0.05, 0.03), dark, 0, topY(0.46) - 0.09, zu(0.475));
-    [-1, 1].forEach(function (s) { add(rbox(0.26, 0.2, 0.05, 0.03), dark, s * 0.42, 0.17 + sh(0.575) * 0.55, zu(0.585)); });
-    // gearbox and crash structure out to the back, with the rain light, the diffuser beneath and the rear wing on its pylon
-    var zt0 = zu(0.12), zt1 = -h + 0.1;
-    add(rbox(0.24, 0.16, zt0 - zt1 + 0.1, 0.05), carbon, 0, 0.33, (zt0 + zt1) / 2);
-    add(rbox(Wd * 0.48, 0.05, zt0 - zt1 + 0.25, 0.02), carbon, 0, 0.16, (zt0 + zt1) / 2 - 0.02);
-    for (var f = -2; f <= 2; f++) add(new THREE.BoxGeometry(0.015, 0.16, zt0 - zt1), carbon, f * 0.2, 0.22, (zt0 + zt1) / 2 - 0.05);
-    var zw = -h + 0.3;
-    add(rbox(Wd * 0.52, 0.05, 0.36, 0.02), carbon, 0, 0.9, zw);
-    add(rbox(Wd * 0.52, 0.04, 0.22, 0.015), paint, 0, 1.02, zw - 0.08);
-    [-1, 1].forEach(function (s) { add(rbox(0.03, 0.42, 0.5, 0.012), paint, s * Wd * 0.27, 0.9, zw - 0.02); });
-    add(rbox(0.06, 0.52, 0.12, 0.02), carbon, 0, 0.66, zw + 0.06);                                 // pylon from the gearbox to the wing
-    // engine cover fin, from the cover to the rear wing
-    var finPts = [[zu(0.44), topY(0.44) - 0.04], [zu(0.42), topY(0.42) + 0.05], [zw + 0.05, 0.93], [zw - 0.05, 0.93], [zw - 0.05, 0.86], [zu(0.2), topY(0.2) - 0.03]];
-    var fin = sideShape(finPts, 0.02, 0.004); add(fin, paint, 0, 0, 0);
-    // wishbones from the body out to each wheel, upper and lower
+    // ---- halo: a hoop over the cockpit on two rear legs and a centre pillar ----
+    var zc = zu(0.6), hy = topY(0.6) + 0.2;
+    var haloPath = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.27, topY(0.53) - 0.02, zu(0.53)), new THREE.Vector3(-0.27, hy, zu(0.565)), new THREE.Vector3(-0.2, hy + 0.02, zu(0.63)),
+      new THREE.Vector3(0, hy + 0.03, zu(0.655)), new THREE.Vector3(0.2, hy + 0.02, zu(0.63)), new THREE.Vector3(0.27, hy, zu(0.565)), new THREE.Vector3(0.27, topY(0.53) - 0.02, zu(0.53))]);
+    parts.push(new THREE.TubeGeometry(haloPath, 40, 0.028, 8, false)); cols.push(carbon);
+    strut([0, hy + 0.02, zu(0.655)], [0, topY(0.69) - 0.01, zu(0.69)], 0.045, carbon);
+    // the driver: shoulders, helmet with a dark visor and a stripe
+    var zd = zu(0.575), dy = topY(0.575);
+    add(rbox(0.36, 0.14, 0.24, 0.06), new THREE.Color(0x2a2c36), 0, dy - 0.03, zd - 0.03);
+    var helmet = new THREE.SphereGeometry(0.135, 18, 14); helmet.scale(1, 0.98, 1.1); add(helmet, helmetC, 0, dy + 0.09, zd);
+    var visor = new THREE.SphereGeometry(0.137, 16, 6, -0.9, 1.8, 1.2, 0.5); visor.rotateY(Math.PI / 2 - Math.PI / 2); add(visor, dark, 0, dy + 0.09, zd + 0.004);
+    add(rbox(0.04, 0.02, 0.28, 0.008), white, 0, dy + 0.22, zd - 0.02);
+    // the airbox over the driver's head, a camera pod on top, and the roll hoop intake
+    var abz = zu(0.5), aby = topY(0.5);
+    add(rbox(0.2, 0.18, 0.06, 0.05), dark, 0, aby - 0.11, abz + 0.02);
+    add(rbox(0.1, 0.05, 0.1, 0.02), carbon, 0, aby + 0.03, abz - 0.02);
+    add(rbox(0.16, 0.04, 0.06, 0.015), white, 0, aby + 0.02, abz - 0.1);
+    // mirrors on aero stalks from the sidepods
+    [-1, 1].forEach(function (s) {
+      var mx = s * (cw(0.62) + 0.24), my = topY(0.62) + 0.02, mz = zu(0.62);
+      var mh = new THREE.SphereGeometry(0.075, 10, 6); mh.scale(1.4, 0.55, 0.5); add(mh, paint, mx, my, mz);
+      add(rbox(0.16, 0.06, 0.01, 0.004), new THREE.Color(0x9fb4c8), mx, my, mz - 0.03);
+      strut([s * (sw(0.6) - 0.06), 0.16 + sh(0.6) * 0.95, mz + 0.06], [mx, my - 0.02, mz], 0.02, carbon);
+    });
+    // sidepod inlets, and a small vane on each flank
+    [-1, 1].forEach(function (s) {
+      add(rbox(0.12, sh(0.6) * 0.62, 0.04, 0.03), dark, s * (sw(0.6) - 0.08), 0.16 + sh(0.6) * 0.52, zu(0.6) + 0.01);
+      plate([[zu(0.66), 0.15], [zu(0.62), 0.15], [zu(0.62), 0.42], [zu(0.65), 0.36]], 0.012, s * (cw(0.66) + 0.14), carbon2);
+    });
+    // a small fin on the engine cover, and the cooling outlet below the airbox
+    plate([[zu(0.44), topY(0.44) - 0.02], [zu(0.4), topY(0.4) + 0.08], [zu(0.2), 0.62], [zu(0.15), 0.5], [zu(0.2), topY(0.2) - 0.02]], 0.014, 0, paint);
+    add(rbox(0.12, 0.05, 0.12, 0.02), dark, 0, topY(0.2) - 0.03, zu(0.2));
+    // gearbox, crash structure and the rain light
+    var zt0 = zu(0.12), zt1 = -h + 0.12;
+    add(rbox(0.22, 0.15, zt0 - zt1 + 0.1, 0.05), carbon, 0, 0.32, (zt0 + zt1) / 2);
+    // ---- rear wing: main plane and flap between end plates with louvres, a beam wing below, on a swan-neck pylon ----
+    var zw = -h + 0.28, wy = 0.86, ww = Wd * 0.27;
+    foil(0.34, 0.1, 0.05, -ww + 0.01, ww - 0.01, 0.16, wy, zw + 0.08, carbon);
+    var flapG = new THREE.Group(); flapG.position.set(0, wy + 0.09, zw - 0.17);
+    var flapGeo = (function () { var save = parts.length; foil(0.2, 0.1, 0.06, -ww + 0.01, ww - 0.01, 0.0, 0, 0.12, paint); var g = parts.pop(); cols.pop(); return g; })();
+    [-1, 1].forEach(function (s) {
+      var ex = s * ww;
+      plate([[zw + 0.2, wy - 0.24], [zw - 0.3, wy - 0.24], [zw - 0.32, wy + 0.24], [zw + 0.02, wy + 0.26], [zw + 0.2, wy + 0.04]], 0.018, ex, paint);
+      for (var lv2 = 0; lv2 < 3; lv2++) add(new THREE.BoxGeometry(0.022, 0.012, 0.2), dark, ex, wy + 0.15 - lv2 * 0.045, zw - 0.03);
+    });
+    foil(0.2, 0.1, 0.06, -ww * 0.85, ww * 0.85, 0.1, 0.44, zw + 0.06, carbon);         // beam wing
+    [-1, 1].forEach(function (s) { plate([[zw + 0.3, 0.38], [zw + 0.06, 0.38], [zw + 0.02, wy - 0.01], [zw + 0.1, wy + 0.02], [zw + 0.22, 0.52]], 0.022, s * 0.06, carbon); });
+    // ---- suspension: wishbones out to each wheel, and a push rod ----
     var wf = 1.45, wr = -1.55;
-    [[wf, 0.36, 0.84], [wr, 0.46, 0.19]].forEach(function (w) {
+    [[wf, 0.36, 0.8], [wr, 0.46, 0.2]].forEach(function (w) {
       [-1, 1].forEach(function (s) {
-        var hub = s * (Wd / 2 - w[1] - 0.02), inner = s * (cw(w[2]) - 0.02);
-        [[0.26, 0.012], [0.47, -0.012]].forEach(function (y) {
-          strut([inner, y[0], w[0] + 0.14], [hub, y[0] + y[1], w[0]], 0.028, carbon);
-          strut([inner, y[0], w[0] - 0.14], [hub, y[0] + y[1], w[0]], 0.028, carbon);
+        var hub = s * (Wd / 2 - w[1] - 0.02), inner = s * (Math.max(cw(w[2]), 0.12) - 0.01);
+        [[0.24, 0.0], [0.44, -0.01]].forEach(function (y) {
+          strut([inner, y[0], w[0] + 0.16], [hub, y[0] + y[1], w[0]], 0.024, carbon);
+          strut([inner, y[0], w[0] - 0.16], [hub, y[0] + y[1], w[0]], 0.024, carbon);
         });
+        strut([hub * 0.92, 0.26, w[0] - 0.02], [inner, 0.5, w[0] + 0.1], 0.02, carbon2);
       });
     });
     var shell = new THREE.Mesh(mergeGeos(parts, cols), mats.trim);
     shell.castShadow = true; body.add(shell);
     var skin = new THREE.Mesh(tub.paint, mats.paint); skin.castShadow = true; body.add(skin);
+    // the upper rear flap opens when DRS is open
+    var flap = new THREE.Mesh(mergeGeos([flapGeo], [paint]), mats.trim); flap.castShadow = true; flapG.add(flap); flapG.rotation.x = 0.5; body.add(flapG);
     var tailMat = new THREE.MeshBasicMaterial({ color: 0xb01a14 });
-    var lamp = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.07, 0.03), tailMat);
+    var lamp = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, 0.03), tailMat);
     lamp.position.set(0, 0.33, zt1 - 0.06); body.add(lamp);                                           // rain light
     var glow = glowSprite(); glow.position.set(0, 0.33, zt1 - 0.12); glow.scale.set(0.6, 0.45, 1); body.add(glow);
-    var spins = [], fronts = [];
-    [[-1, wf, 0.36], [1, wf, 0.36], [-1, wr, 0.46], [1, wr, 0.46]].forEach(function (w) {
-      var pivot = new THREE.Group(); pivot.position.set(w[0] * (Wd / 2 - w[2] / 2), 0.38, w[1]);
-      var wh = makeWheel(0.38, w[2], w[0], mats, { rim: 0x26272d, band: 0xf2c230, caliper: 0x2a2a30, spokes: 10 });
+    var spins = [], fronts = [], bandMats = [];
+    [[-1, wf, 0.34, 0.36], [1, wf, 0.34, 0.36], [-1, wr, 0.44, 0.37], [1, wr, 0.44, 0.37]].forEach(function (w) {
+      var pivot = new THREE.Group(); pivot.position.set(w[0] * (Wd / 2 - w[2] / 2), w[3], w[1]);
+      var wh = makeWheel(w[3], w[2], w[0], mats, { rim: 0x1c1d22, caliper: 0x2a2a30, spokes: 10 });
+      // the compound band on the sidewall: red soft, yellow medium, white hard
+      var bm = new THREE.MeshBasicMaterial({ color: 0xffd23b }); bandMats.push(bm);
+      var bg = new THREE.RingGeometry(w[3] * 0.8, w[3] * 0.86, 30); bg.rotateY(Math.PI / 2 * w[0]);
+      var bmesh = new THREE.Mesh(bg, bm); bmesh.position.x = w[0] * (w[2] / 2 + 0.003); wh.spin.add(bmesh);
+      // a wheel cover over the rim
+      var cov = new THREE.Mesh(new THREE.CircleGeometry(w[3] * 0.7, 24), new THREE.MeshLambertMaterial({ color: 0x1a1b20 })); cov.rotation.y = Math.PI / 2 * w[0]; cov.position.x = w[0] * (w[2] / 2 - 0.01);
+      wh.spin.add(cov);
       pivot.add(wh.spin); pivot.add(wh.still); group.add(pivot);
       spins.push(wh.spin); if (w[1] > 0) fronts.push(pivot);
     });
-    return { group: group, body: body, spins: spins, fronts: fronts, wheelR: 0.38, tail: tailMat, glows: [glow] };
+    return { group: group, body: body, spins: spins, fronts: fronts, wheelR: 0.37, tail: tailMat, glows: [glow], drsFlap: flapG, bands: bandMats };
   }
   function makeCar(def, num, lv) {
     if (lv) { def = livDef(def, lv); num = lv.n; }
@@ -4015,7 +4142,10 @@ window.__apexBoot = function () {
     c.strokeStyle = 'rgba(242,178,51,0.45)'; c.lineWidth = Math.max(3, PADW * MS); c.stroke();
     c.beginPath();
     for (var k = 0; k <= N; k++) { var i2 = k % N; var pp = mp(PX[i2], PZ[i2]); if (k === 0) c.moveTo(pp[0], pp[1]); else c.lineTo(pp[0], pp[1]); }
-    c.strokeStyle = 'rgba(246,239,230,0.85)'; c.lineWidth = 3.5; c.stroke();
+    c.strokeStyle = 'rgba(8,8,16,0.9)'; c.lineWidth = 7; c.stroke();
+    c.strokeStyle = 'rgba(246,246,250,0.95)'; c.lineWidth = 3.4; c.stroke();
+    // sector ends: small ticks at a third and two thirds of the lap
+    [1, 2].forEach(function (sk) { var si = Math.floor(N * sk / 3), sq = mp(PX[si], PZ[si]); c.fillStyle = '#ffd23b'; c.beginPath(); c.arc(sq[0], sq[1], 2.6, 0, 6.2832); c.fill(); });
     var s0 = mp(PX[0], PZ[0]); c.fillStyle = '#ff5a36'; c.fillRect(s0[0] - 4, s0[1] - 1.5, 8, 3);
     var b0 = mp(BOX.x, BOX.z); c.fillStyle = '#f2b233'; c.fillRect(b0[0] - 2.5, b0[1] - 2.5, 5, 5);
   }
@@ -4026,11 +4156,16 @@ window.__apexBoot = function () {
     mctx.clearRect(0, 0, map.width, map.height);
     mctx.drawImage(mapBase, 0, 0);
     mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    // rivals: a dot in their colour with their race position on it
+    var order = raceOn ? rivals.filter(function (r) { return !r.out; }).map(function (r) { return { r: r, p: r.finish != null ? 1e9 - r.finish : rivalProg(r) }; }) : [];
+    if (raceOn) { order.push({ me: true, p: pProg }); order.sort(function (a, b) { return b.p - a.p; }); }
     rivals.forEach(function (r) {
-      if (r.out) return;
-      var q = mp(r.x, r.z);
-      mctx.fillStyle = r.css; mctx.beginPath(); mctx.arc(q[0], q[1], 3.5, 0, 6.2832); mctx.fill();
-      mctx.strokeStyle = '#1c0f12'; mctx.lineWidth = 1; mctx.stroke();
+      if (r.out || r.x == null) return;
+      var q = mp(r.x, r.z), pos = 0;
+      for (var oi = 0; oi < order.length; oi++) if (order[oi].r === r) { pos = oi + 1; break; }
+      mctx.fillStyle = r.css || '#ccc'; mctx.beginPath(); mctx.arc(q[0], q[1], pos ? 5.2 : 3.6, 0, 6.2832); mctx.fill();
+      mctx.strokeStyle = '#111'; mctx.lineWidth = 1.2; mctx.stroke();
+      if (pos) { mctx.fillStyle = '#111'; mctx.font = '900 7px sans-serif'; mctx.textAlign = 'center'; mctx.textBaseline = 'middle'; mctx.fillText(String(pos), q[0], q[1] + 0.3); }
     });
     var p = mp(car.x, car.z);
     var hx = -Math.sin(car.h) * 9, hy = -Math.cos(car.h) * 9;
@@ -4369,121 +4504,131 @@ window.__apexBoot = function () {
     if (audio) musicUpdate();
   }
   ['pointerdown', 'keydown', 'touchend'].forEach(function (n) { window.addEventListener(n, wakeAudio, true); });
-  // ---------- engine sound: a V8 made from scratch (no recordings), screaming to 18,500 rpm on the single-seater ----------
-  // a V8 fires four times per turn of the crank, so the note is rpm / 60 * 4: about 270 Hz at idle and 1,230 Hz at the limiter
-  function v8Wave(ctx, n, tilt, evenK) {
-    var re = new Float32Array(n + 1), im = new Float32Array(n + 1);
-    for (var k = 1; k <= n; k++) im[k] = Math.pow(k, -tilt) * (k % 2 ? 1 : evenK) * (k === 3 || k === 5 ? 1.25 : 1);
-    return ctx.createPeriodicWave(re, im);
+  // ---------- engine sound: rpm layers made in code from a model of a V8, played like a racing game plays its recordings ----------
+  // What a 2006-13 F1 V8 is: 2.4 litres, 90 degree vee, flat crank, revving to 18,000-19,000. A flat crank makes each bank
+  // fire like a four-cylinder (every 180 degrees), the banks 90 degrees apart, so the exhaust note is rpm / 60 * 4
+  // (1,200 Hz at 18,000) with strong 8th, 12th and 16th orders, and a little half-order roughness from the two banks
+  // differing. On top: the airbox roar over the driver's head and the whine of straight-cut gears. Off the throttle the
+  // engine keeps firing late, so it crackles and pops. A road-car V8 has a cross-plane crank: uneven firing within each
+  // bank, which is where the deep burble comes from.
+  var ENG_LAYERS = { f: [4500, 6500, 8500, 10500, 12500, 14200, 15800, 17200, 18600, 19600], r: [900, 1500, 2300, 3200, 4200, 5200, 6200, 7200, 8200, 8800] };
+  function genEngineLayer(sr, R, load, open, seed) {
+    var cyc = 120 / R, nCyc = Math.max(4, Math.round((open ? 0.9 : 1.2) / cyc)), n = Math.round(nCyc * cyc * sr), out = new Float32Array(n);
+    var rs = seed || 1; function rnd() { rs = (rs * 16807) % 2147483647; return rs / 2147483647; }
+    // firing angles over one cycle (720 degrees), bank 0 or 1
+    var fire = open ? [[0, 0], [90, 1], [180, 0], [270, 1], [360, 0], [450, 1], [540, 0], [630, 1]]
+                    : [[0, 0], [90, 1], [270, 0], [180, 1], [360, 1], [450, 0], [540, 1], [630, 0]]; // cross-plane: uneven within each bank
+    fire.sort(function (a, b) { return a[0] - b[0]; });
+    var per = 60 / R / 4, tauR = per * (open ? 0.06 : 0.1), tauD = per * (open ? 0.22 : 0.32);
+    // exhaust pipe resonances per bank (a touch different between banks), the airbox, and a sharp crack per firing
+    function bp(f, q) { var w0 = 2 * Math.PI * Math.min(f, sr * 0.45) / sr, al = Math.sin(w0) / (2 * q), a0 = 1 + al; return { b0: al / a0, b2: -al / a0, a1: -2 * Math.cos(w0) / a0, a2: (1 - al) / a0, x1: 0, x2: 0, y1: 0, y2: 0 }; }
+    function run(b, x) { var y = b.b0 * x + b.b2 * b.x2 - b.a1 * b.y1 - b.a2 * b.y2; b.x2 = b.x1; b.x1 = x; b.y2 = b.y1; b.y1 = y; return y; }
+    var RES = open ? [[[420, 1.4, 0.7], [1150, 2.2, 1], [2600, 2.8, 0.7], [5200, 3.5, 0.3]], [[455, 1.4, 0.7], [1240, 2.2, 1], [2800, 2.8, 0.65], [5600, 3.5, 0.28]]]
+                   : [[[160, 1.2, 1], [420, 1.6, 0.8], [980, 2.2, 0.45], [2300, 3, 0.15]], [[175, 1.2, 1], [455, 1.6, 0.8], [1060, 2.2, 0.4], [2500, 3, 0.14]]];
+    var bank = [RES[0].map(function (r) { return bp(r[0], r[1]); }), RES[1].map(function (r) { return bp(r[0], r[1]); })];
+    var airbox = [bp(open ? 780 : 380, 1.6), bp(open ? 1900 : 900, 2.4)], gearW = bp(1, 1);
+    var pulses = [], dcx = 0, dcy = 0, lp = 0;
+    var fireT = [], amps = [];
+    for (var c = 0; c < nCyc; c++) fire.forEach(function (f, k) {
+      var a = load ? 1 : 0.16;
+      a *= 1 + (rnd() - 0.5) * (open ? 0.04 : 0.1) + (f[1] ? (open ? 0.03 : 0.08) : 0);
+      if (!load) { var q = rnd(); if (q < 0.1) a *= 5.5; else if (q < 0.35) a *= 0.15; } // overrun: misfires and cracks
+      fireT.push(Math.round((c * cyc + f[0] / 360 * (60 / R)) * sr)); amps.push([a, f[1]]);
+    });
+    var gearHz = R / 60 * (open ? 11.5 : 9.3); // a straight-cut gear meshing, tied to the revs
+    var gph = 0, nxt = 0, act = [];
+    for (var i = 0; i < n; i++) {
+      while (nxt < fireT.length && fireT[nxt] <= i) { act.push([i, amps[nxt][0], amps[nxt][1]]); nxt++; }
+      var s0 = 0, s1 = 0, crack = 0;
+      for (var j = act.length - 1; j >= 0; j--) {
+        var t = (i - act[j][0]) / sr; if (t > tauD * 8) { act.splice(j, 1); continue; }
+        var p = act[j][1] * (t < tauR ? t / tauR : Math.exp(-(t - tauR) / tauD));
+        if (act[j][2]) s1 += p; else s0 += p;
+        if (t < 0.0006) crack += act[j][1] * (1 - t / 0.0006);
+      }
+      var nz = rnd() * 2 - 1, e0 = s0 + nz * s0 * 0.06, e1 = s1 + nz * s1 * 0.06, y = 0;
+      for (var k2 = 0; k2 < 4; k2++) y += run(bank[0][k2], e0) * RES[0][k2][2] + run(bank[1][k2], e1) * RES[1][k2][2];
+      y += (s0 + s1) * 0.35;                                                          // the raw pulse train itself
+      y += crack * nz * (open ? 0.5 : 0.25) * (load ? 0.6 : 1.6);                     // the crack of each firing
+      var intake = nz * (s0 + s1) * (load ? 0.5 : 0.08);
+      y += (run(airbox[0], intake) * 0.8 + run(airbox[1], intake) * 0.5) * (open ? 1 : 0.6);
+      gph += gearHz / sr; y += Math.sin(gph * 2 * Math.PI) * (open ? 0.025 : 0.012) * (load ? 1 : 0.6);
+      // remove the steady offset, then a soft saturation like a microphone pushed hard
+      var dc = y - dcx + 0.997 * dcy; dcx = y; dcy = dc;
+      out[i] = Math.tanh(dc * 1.4);
+    }
+    // a short crossfade at the loop point so it never clicks
+    var xf = Math.min(400, n >> 4);
+    for (var m = 0; m < xf; m++) { var w = m / xf; out[n - xf + m] = out[n - xf + m] * (1 - w) + out[m] * w; }
+    var pk = 0; for (i = 0; i < n; i++) pk = Math.max(pk, Math.abs(out[i]));
+    var g = 0.8 / (pk || 1); for (i = 0; i < n; i++) out[i] *= g;
+    return out;
   }
-
-  // the engine itself, sample by sample: eight cylinders fire in turn, each firing a pulse of exhaust gas that rings the
-  // pipes (fixed resonances, so the tone changes as the revs sweep through them), with a crack of noise on every pulse
-  var V8_WORKLET = [
-    'var RES = { f: [[180, 1.2, 0.55], [620, 2.2, 1], [1450, 2.6, 0.8], [3100, 3.2, 0.38]], r: [[105, 1.1, 1], [300, 1.8, 0.95], [780, 2.4, 0.55], [1900, 3, 0.22]] };',
-    'var BANK = { f: [0.05, -0.03, 0.04, -0.05, 0.03, -0.04, 0.05, -0.02], r: [0.2, -0.12, 0.14, -0.18, 0.16, -0.08, 0.18, -0.14] };',
-    'class ApexV8 extends AudioWorkletProcessor {',
-    '  static get parameterDescriptors() { return [{ name: "rpm", defaultValue: 4000, minValue: 300, maxValue: 22000 }, { name: "thr", defaultValue: 0, minValue: 0, maxValue: 1 }, { name: "open", defaultValue: 1, minValue: 0, maxValue: 1 }]; }',
-    '  constructor() { super(); this.ph = 0; this.cyl = 0; this.t = 1e9; this.w = 40; this.amp = 0; this.prev = 0; this.seed = 12345; this.kind = ""; this.bq = []; this.dc1 = 0; this.dc2 = 0; this.click = 0; }',
-    '  rnd() { this.seed = (this.seed * 1103515245 + 12345) & 0x7fffffff; return this.seed / 0x7fffffff; }',
-    '  setup(kind) {',
-    '    this.kind = kind; this.bq = [];',
-    '    for (var k = 0; k < 4; k++) { var r = RES[kind][k], w0 = 2 * Math.PI * r[0] / sampleRate, al = Math.sin(w0) / (2 * r[1]), a0 = 1 + al;',
-    '      this.bq.push({ b0: al / a0 * r[2], b2: -al / a0 * r[2], a1: -2 * Math.cos(w0) / a0, a2: (1 - al) / a0, x1: 0, x2: 0, y1: 0, y2: 0 }); }',
-    '  }',
-    '  process(ins, outs, P) {',
-    '    var out = outs[0][0]; if (!out) return true;',
-    '    var open = P.open[0] > 0.5, kind = open ? "f" : "r"; if (kind !== this.kind) this.setup(kind);',
-    '    var bank = BANK[kind], thr = P.thr[0];',
-    '    for (var i = 0; i < out.length; i++) {',
-    '      var rpm = P.rpm.length > 1 ? P.rpm[i] : P.rpm[0], fF = rpm / 15;',
-    '      this.ph += fF / sampleRate;',
-    '      if (this.ph >= 1) {',
-    '        this.ph -= 1; this.cyl = (this.cyl + 1) & 7; this.t = 0;',
-    '        this.w = Math.max(5, (open ? 0.32 : 0.5) * sampleRate / fF);',
-    '        var a = (0.35 + 0.65 * thr) * (1 + bank[this.cyl]) * (1 + (this.rnd() - 0.5) * (open ? 0.025 : 0.1));',
-    '        if (thr < 0.1 && rpm > (open ? 9000 : 3500)) { var q = this.rnd(); if (q < 0.06) a *= 2.4; else if (q < 0.3) a *= 0.3; }',
-    '        this.amp = a; this.click = Math.floor(sampleRate * 0.0007);',
-    '      }',
-    '      var p = 0; if (this.t < this.w) { p = this.amp * 0.5 * (1 - Math.cos(2 * Math.PI * this.t / this.w)); } this.t++;',
-    '      var e = p - 0.55 * this.prev; this.prev = p;',
-    '      var nz = (this.rnd() * 2 - 1);',
-    '      var x = e + nz * p * (0.04 + 0.08 * thr) + (this.click > 0 ? nz * this.amp * (open ? 0.12 : 0.06) : 0); if (this.click > 0) this.click--;',
-    '      var y = 0.4 * x;',
-    '      for (var k = 0; k < 4; k++) { var b = this.bq[k], v = b.b0 * x + b.b2 * b.x2 - b.a1 * b.y1 - b.a2 * b.y2; b.x2 = b.x1; b.x1 = x; b.y2 = b.y1; b.y1 = v; y += v; }',
-    '      var d = y - this.dc1 + 0.995 * this.dc2; this.dc1 = y; this.dc2 = d;',
-    '      out[i] = Math.tanh(1.7 * d) * 0.6;',
-    '    }',
-    '    return true;',
-    '  }',
-    '}',
-    'registerProcessor("apex-v8", ApexV8);'
-  ].join('\n');
-  var v8Mods = typeof WeakMap === 'function' ? new WeakMap() : null;
-  function v8Module(ctx) {
-    if (!ctx.audioWorklet || !window.Blob || !window.URL || !v8Mods) return Promise.reject(new Error('no worklet'));
-    if (!v8Mods.has(ctx)) v8Mods.set(ctx, ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([V8_WORKLET], { type: 'application/javascript' }))));
-    return v8Mods.get(ctx);
+  var engBank = {}; // generated layers, by sample rate and kind
+  function engineLayers(ctx, open) {
+    var key = ctx.sampleRate + (open ? 'f' : 'r');
+    if (engBank[key]) return engBank[key];
+    var Rs = ENG_LAYERS[open ? 'f' : 'r'], bufs = { on: [], off: [] }, i = 0;
+    engBank[key] = new Promise(function (res) {
+      // a layer at a time, so the page stays smooth while they are made
+      function step() {
+        if (i >= Rs.length * 2) { res(bufs); return; }
+        var R = Rs[i >> 1], load = !(i & 1), data = genEngineLayer(ctx.sampleRate, R, load, open, 7 + i * 31);
+        var b = ctx.createBuffer(1, data.length, ctx.sampleRate); b.getChannelData(0).set(data);
+        (load ? bufs.on : bufs.off).push(b); i++;
+        if (typeof OfflineAudioContext !== 'undefined' && ctx instanceof OfflineAudioContext) step(); else setTimeout(step, 0);
+      }
+      step();
+    });
+    return engBank[key];
   }
   function buildV8(ctx, dest) {
     var out = ctx.createGain(); out.gain.value = 0;
-    // the note: two voices a touch apart, so it shimmers like two banks of four
-    var wave = v8Wave(ctx, 28, 0.82, 0.62), half = v8Wave(ctx, 14, 1.1, 0.35);
-    var a = ctx.createOscillator(), b = ctx.createOscillator(), c = ctx.createOscillator(), m = ctx.createOscillator();
-    a.setPeriodicWave(wave); b.setPeriodicWave(wave); c.setPeriodicWave(half); m.type = 'sine';
-    b.detune.value = 9;
-    var ga = ctx.createGain(), gb = ctx.createGain(), gc = ctx.createGain();
-    ga.gain.value = 0.55; gb.gain.value = 0.4; gc.gain.value = 0.3;
-    // the rasp: noise opened and shut by the firing pulse, so it rattles at the engine note
-    var nb = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), nd = nb.getChannelData(0);
-    for (var i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
-    var ns = ctx.createBufferSource(); ns.buffer = nb; ns.loop = true;
-    var nbp = ctx.createBiquadFilter(); nbp.type = 'bandpass'; nbp.Q.value = 0.9;
-    var ram = ctx.createGain(); ram.gain.value = 0;
-    var mg = ctx.createGain(); mg.gain.value = 0.18; m.connect(mg); mg.connect(ram.gain);
-    ns.connect(nbp); nbp.connect(ram);
-    var sum = ctx.createGain(); sum.gain.value = 1;
-    a.connect(ga); b.connect(gb); c.connect(gc); ga.connect(sum); gb.connect(sum); gc.connect(sum); ram.connect(sum);
-    // drive it into soft clipping for the edge of a real exhaust, then shape the tone
-    var ws = ctx.createWaveShaper(), curve = new Float32Array(1024);
-    for (var j = 0; j < 1024; j++) { var x = j / 511.5 - 1; curve[j] = Math.tanh(2.2 * x) / Math.tanh(2.2); }
-    ws.curve = curve; ws.oversample = '2x';
-    var hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 45;
-    var pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 2400; pk.Q.value = 1.1; pk.gain.value = 5;
-    var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3000; lp.Q.value = 0.6;
-    sum.connect(ws); ws.connect(hp); hp.connect(pk); pk.connect(lp); lp.connect(out); out.connect(dest);
+    var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6000; lp.Q.value = 0.5;
+    var hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 35;
+    out.connect(lp); lp.connect(hp); hp.connect(dest);
     // pops and crackle on the overrun
     var pop = ctx.createBiquadFilter(); pop.type = 'bandpass'; pop.frequency.value = 1100; pop.Q.value = 0.8;
     var popG = ctx.createGain(); popG.gain.value = 0; pop.connect(popG); popG.connect(dest);
-    a.start(); b.start(); c.start(); m.start(); ns.start();
     function set(p, v, t, k) { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, k); }
-    var wk = null;
+    var lay = null, kind = null, want = null;
+    function start(open) {
+      want = open;
+      engineLayers(ctx, open).then(function (bufs) {
+        if (want !== open) return;
+        if (lay) lay.forEach(function (l) { try { l.src.stop(); } catch (e) {} l.g.disconnect(); });
+        var Rs = ENG_LAYERS[open ? 'f' : 'r'];
+        lay = [];
+        ['on', 'off'].forEach(function (ld) {
+          bufs[ld].forEach(function (b, k) {
+            var src = ctx.createBufferSource(), g = ctx.createGain();
+            src.buffer = b; src.loop = true; g.gain.value = 0; src.connect(g); g.connect(out);
+            src.start(ctx.currentTime, Math.random() * b.duration);
+            lay.push({ src: src, g: g, R: Rs[k], on: ld === 'on' });
+          });
+        });
+        kind = open; eng.ready2 = true;
+      });
+    }
     var eng = {
-      ready: v8Module(ctx).then(function () {
-        wk = new AudioWorkletNode(ctx, 'apex-v8', { numberOfInputs: 0, numberOfOutputs: 1, outputChannelCount: [1] });
-        sum.disconnect(); wk.connect(ws);
-        try { a.stop(); b.stop(); c.stop(); m.stop(); ns.stop(); } catch (e) {}
-        pk.gain.value = 0; eng.worklet = true;
-      }).catch(function () { eng.worklet = false; }),
-      out: out,
-      // rpm in revolutions per minute, thr 0..1, on: engine heard at all, open: single-seater (brighter, higher)
+      out: out, ready: engineLayers(ctx, true),
+      // rpm: revolutions per minute; thr 0..1; vol: loudness; open: the single-seater
       set: function (rpm, thr, vol, open, t) {
-        var f = rpm / 15, n = clamp((rpm - (open ? 4000 : 900)) / (open ? 14500 : 7600), 0, 1), k = 0.025;
-        if (wk) {
-          var WP = wk.parameters;
-          set(WP.get('rpm'), rpm, t, 0.02); set(WP.get('thr'), thr, t, 0.03); WP.get('open').value = open ? 1 : 0;
-          set(lp.frequency, (open ? 5200 : 2600) + thr * (open ? 6000 : 3000), t, 0.04);
-          set(pk.gain, 0, t, 0.1);
-          if (t >= (eng.cutT || 0)) set(out.gain, vol * 1.25 * (0.6 + 0.4 * thr), t, 0.04);
-          return;
-        }
-        set(a.frequency, f, t, k); set(b.frequency, f, t, k); set(c.frequency, f / 2, t, k); set(m.frequency, f, t, k);
-        set(nbp.frequency, Math.min(9000, f * 3.2), t, k);
-        set(gc.gain, (open ? 0.28 : 0.42) * (1 - 0.75 * n), t, 0.05);
-        set(mg.gain, 0.05 + 0.2 * thr * (open ? 1 : 0.7), t, 0.05);
-        set(lp.frequency, (open ? 2400 : 1500) + thr * (open ? 6000 : 3000) + n * 2000, t, 0.04);
-        set(pk.gain, open ? 4 + 4 * n : 2, t, 0.1);
-        if (t >= (eng.cutT || 0)) set(out.gain, vol * (0.45 + 0.55 * thr) * (0.7 + 0.3 * n), t, 0.04);
+        if (want !== open) start(open);
+        var cutOn = t < (eng.cutT || 0);
+        if (!cutOn) set(out.gain, vol * 1.6, t, 0.03);
+        set(lp.frequency, (open ? 5200 : 3000) + thr * (open ? 7000 : 4000), t, 0.04);
+        if (!lay || kind !== open) return;
+        // the two layers either side of the revs, crossfaded, each played faster or slower to land on the exact pitch
+        var Rs = ENG_LAYERS[open ? 'f' : 'r'], k = 0;
+        while (k < Rs.length - 2 && rpm > Rs[k + 1]) k++;
+        var f = clamp((rpm - Rs[k]) / (Rs[k + 1] - Rs[k]), 0, 1), wOn = Math.sqrt(clamp(thr, 0, 1)), wOff = Math.sqrt(1 - clamp(thr, 0, 1));
+        lay.forEach(function (l) {
+          var idx = Rs.indexOf(l.R), w = idx === k ? Math.cos(f * Math.PI / 2) : idx === k + 1 ? Math.sin(f * Math.PI / 2) : 0;
+          w *= l.on ? wOn : wOff * 0.85;
+          set(l.g.gain, w, t, 0.025);
+          if (w > 0.001 || l.g.gain.value > 0.001) set(l.src.playbackRate, clamp(rpm / l.R, 0.5, 2), t, 0.012);
+        });
       },
       pop: function (t, amt) {
         var len = Math.floor(ctx.sampleRate * (0.012 + Math.random() * 0.03)), pb = ctx.createBuffer(1, len, ctx.sampleRate), pd = pb.getChannelData(0);
@@ -4493,11 +4638,12 @@ window.__apexBoot = function () {
         popG.gain.setValueAtTime(amt * (0.5 + Math.random() * 0.5), t);
         src.start(t);
       },
-      cut: function (t) { eng.cutT = t + 0.07; out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(out.gain.value * 0.25, t, 0.01); }
+      // a gear change: the ignition is cut for a few hundredths of a second
+      cut: function (t) { eng.cutT = t + 0.045; out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(out.gain.value * 0.3, t, 0.006); }
     };
     return eng;
   }
-  window.__apexV8 = buildV8; // used to render a sample of the engine outside the game
+  window.__apexV8 = buildV8; window.__apexEngLayers = engineLayers; // used to render a sample of the engine outside the game
   function initAudio() {
     try {
       var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
@@ -4545,7 +4691,7 @@ window.__apexBoot = function () {
     if (v < 3) r = Math.max(r, thr ? 0.62 : 0.12); // revving on the spot
     r = clamp(r, 0.12, 1.04);
     var want = idle + (red - idle) * clamp((r - 0.12) / 0.88, 0, 1.03);
-    audio.rpm += (want - audio.rpm) * Math.min(1, dt * (want > audio.rpm ? 9 : 14));
+    audio.rpm += (want - audio.rpm) * Math.min(1, dt * (open ? (want > audio.rpm ? 22 : 28) : (want > audio.rpm ? 9 : 14))); // a racing engine spins up and down in a blink
     if (audio.rpm < idle * 0.9) audio.rpm = want;
     audio.thr += ((thr ? 1 : 0) - audio.thr) * Math.min(1, dt * 12);
     var on = !muted && state !== 'menu' && !paused && !(car.fuel <= 0 && v < 0.5);
@@ -4624,8 +4770,8 @@ window.__apexBoot = function () {
   $('camBtn').addEventListener('click', toggleCam);
   // the camera button lives in the pause menu
   (function () { var pb = document.querySelector('#pause .pause-btns'), b = $('camBtn'); b.classList.remove('cam-btn'); b.classList.add('back-like'); b.textContent = 'Switch camera'; pb.insertBefore(b, $('pQuit')); })();
-  function setMapPref(v) { store('apex-dusk.map', v); paintSeg('mapSeg', v); $('map').hidden = v !== 'on'; }
-  wireSeg('mapSeg', setMapPref); setMapPref(recall('apex-dusk.map') === 'on' ? 'on' : 'off');
+  function setMapPref(v) { store('apex-dusk.map2', v); paintSeg('mapSeg', v); $('map').hidden = v !== 'on'; }
+  wireSeg('mapSeg', setMapPref); setMapPref(recall('apex-dusk.map2') === 'off' ? 'off' : 'on');
   var wheelAng = 0, near = { i: 0, d: 0 };
 
   function nearest(x, z, hint) {
@@ -4734,6 +4880,104 @@ window.__apexBoot = function () {
   }
   // best lap and the last lap against it, under the clock
   var hudL = { best: null, delta: null, start: 0 };
+  // ---------- sector times, like the timing screens: yellow slower than your best, green your best, purple fastest of all ----------
+  var SEC = { p: 0, last: 0, next: 0, t0: 0, k: 0, live: false, pb: [null, null, null], ob: [null, null, null], show: [null, null, null], col: ['', '', ''], cut: false, ai: [] };
+  function secReset() {
+    SEC.last = car.idx; SEC.p = pitU(car.idx); SEC.t0 = 0; SEC.k = 0; SEC.cut = false;
+    if (raceOn) { SEC.live = true; SEC.next = N / 3 * (Math.floor(Math.max(0, SEC.p) / (N / 3)) + 1); } // a race: the clock runs from the green light
+    else { SEC.live = false; SEC.next = SEC.p < 0 ? 0 : N; } // a timed lap starts at the line
+    SEC.show = [null, null, null]; SEC.col = ['', '', ''];
+    SEC.pb = [null, null, null]; SEC.ob = [null, null, null];
+    SEC.ai = rivals.map(function (r) { return { next: N / 3 * (Math.floor(Math.max(0, rivalProg(r)) / (N / 3)) + 1), t0: 0 }; });
+    secPaint();
+  }
+  function secDone(k, t, cut) {
+    var c;
+    if (cut) c = 'r';
+    else {
+      if (SEC.ob[k] == null || t <= SEC.ob[k] + 1e-6) { SEC.ob[k] = t; c = 'p'; }
+      else if (SEC.pb[k] == null || t < SEC.pb[k]) c = 'g';
+      else c = 'y';
+      if (SEC.pb[k] == null || t < SEC.pb[k]) SEC.pb[k] = t;
+    }
+    if (k === 0) { SEC.show = [null, null, null]; SEC.col = ['', '', '']; }
+    SEC.show[k] = t; SEC.col[k] = c; secPaint();
+  }
+  function secPaint() {
+    for (var k = 0; k < 3; k++) {
+      var el = $('sec' + k); if (!el) continue;
+      var cls = SEC.col[k] || (SEC.live && k === SEC.k ? 'cur' : '');
+      if (el.className !== cls) el.className = cls;
+      var tx = SEC.show[k] == null ? '--.--' : SEC.show[k] >= 60 ? fmtH(SEC.show[k]) : SEC.show[k].toFixed(2);
+      var b = el.querySelector('b'); if (b.textContent !== tx) b.textContent = tx;
+    }
+  }
+  function secTick() {
+    if (state !== 'racing' || !N) return;
+    var dI = car.idx - SEC.last; if (dI > N / 2) dI -= N; else if (dI < -N / 2) dI += N;
+    SEC.p += dI; SEC.last = car.idx;
+    if (lapCut) SEC.cut = true;
+    var guard = 0;
+    while (SEC.p >= SEC.next && guard++ < 4) {
+      if (SEC.live) { secDone(SEC.k, raceTime - SEC.t0, SEC.cut); SEC.k = (SEC.k + 1) % 3; }
+      else { SEC.live = true; SEC.k = 0; secPaint(); }
+      SEC.t0 = raceTime; SEC.cut = false; SEC.next += N / 3;
+    }
+    // the rivals' sectors count toward the fastest-of-all (purple) times
+    rivals.forEach(function (r, i) {
+      var a = SEC.ai[i]; if (!a || r.out || r.remote) return;
+      if (rivalProg(r) >= a.next) {
+        var k = (Math.round(a.next / (N / 3)) + 2) % 3, st = raceTime - a.t0;
+        if (st > 3 && (SEC.ob[k] == null || st < SEC.ob[k])) SEC.ob[k] = st;
+        a.t0 = raceTime; a.next += N / 3;
+      }
+    });
+  }
+  // ---------- a car alongside or right behind: glowing bars at the edges of the screen ----------
+  function proxTick() {
+    var L = 0, R = 0, B = 0;
+    if (state === 'racing' && !paused) {
+      var sh = Math.sin(car.h), ch = Math.cos(car.h);
+      rivals.forEach(function (r) {
+        if (r.out || r.x == null) return;
+        var dx = r.x - car.x, dz = r.z - car.z; if (dx * dx + dz * dz > 1600) return;
+        var fw = dx * sh + dz * ch, rg = -dx * ch + dz * sh;
+        if (Math.abs(fw) < 6.5 && Math.abs(rg) > 1.2 && Math.abs(rg) < 7.5) { var v = 1 - (Math.abs(rg) - 1.2) / 6.3; if (rg > 0) R = Math.max(R, v); else L = Math.max(L, v); }
+        else if (fw < -4 && fw > -28 && Math.abs(rg) < 3.5) B = Math.max(B, 1 - (-fw - 4) / 24);
+      });
+    }
+    var o = [L, R, B].map(function (v) { return v ? (0.35 + 0.65 * v).toFixed(2) : '0'; });
+    if ($('proxL').style.opacity !== o[0]) $('proxL').style.opacity = o[0];
+    if ($('proxR').style.opacity !== o[1]) $('proxR').style.opacity = o[1];
+    if ($('proxB').style.opacity !== o[2]) $('proxB').style.opacity = o[2];
+  }
+  // ---------- the call to pit: a banner on the lap you should stop, and arrows on the road into the lane ----------
+  var boxS = { on: false, t: 0, why: '' };
+  function boxWanted() {
+    if (state !== 'racing' || party.on || quali.on || pit.active || pitAuto.on || finished) return '';
+    if (fm.on) {
+      if (!raceOn) return '';
+      var left = fLapsLeft(); if (left < 1) return '';
+      if (!fRuleMet() && left <= 1) return 'Second compound needed';
+      if (car.tires < 24) return 'Tyres are gone';
+      var sp = stratPlan(); if (/^Box this lap/.test(sp.plan) || sp.cls === 'late') return 'Pit this lap';
+      return '';
+    }
+    if (mode === 'time' && !raceOn) return '';
+    if (car.fuel < 20) return 'Fuel is low';
+    if (car.tires < 24) return 'Tyres are worn';
+    return '';
+  }
+  function boxTick(dt) {
+    boxS.t -= dt; if (boxS.t > 0) return; boxS.t = 0.4;
+    var why = boxWanted(), u = pitU(car.idx), near = why && !(u > P1 && u < N / 2 - 1);
+    boxS.on = !!why; boxS.why = why;
+    if (pitArrows) pitArrows.visible = boxS.on;
+    // the banner shows on the run up to the entry; the arrows stay all lap
+    var span = Math.round(600 / (LEN / N)), show = boxS.on && ((u < P0 && u > P0 - span) || (u >= P0 && u < P0 + PTAP));
+    setHidden('boxCall', !show);
+    if (show) setText('boxCallSub', why + ' · follow the arrows');
+  }
   function hudLap(t, prevBest) {
     if (!(t > 5)) return;
     hudL.delta = prevBest != null ? t - prevBest : null;
@@ -5373,6 +5617,8 @@ window.__apexBoot = function () {
       if (r.spinA) r.obj.group.rotation.y += r.spinA;
       r.wheel += r.v * dt / r.obj.wheelR;
       r.obj.spins.forEach(function (w) { w.rotation.x = r.wheel; });
+      if (r.obj.bands) { var rbc = fm.on ? CMP[r.cmp].css : '#ffd23b'; if (r.obj.bandC !== rbc) { r.obj.bandC = rbc; r.obj.bands.forEach(function (m) { m.color.set(rbc); }); } }
+      if (r.obj.drsFlap) r.obj.drsFlap.rotation.x += ((r.drsOpen ? 0.04 : 0.5) - r.obj.drsFlap.rotation.x) * Math.min(1, dt * 14);
 
       // contact with your car: push apart and share speed along the line between the two
       var dx = car.x - r.x, dz = car.z - r.z, d = Math.hypot(dx, dz);
@@ -5889,6 +6135,7 @@ window.__apexBoot = function () {
       if (inRange(i, z.zs, z.ze)) { if (r.drsOk) mul = 1.06; }
       else if (r.drsOk && inRange(i, z.ze, (z.ze + 5) % N)) r.drsOk = false;
     });
+    r.drsOpen = mul > 1;
     r.drsLast = i;
     return mul;
   }
@@ -7615,7 +7862,7 @@ window.__apexBoot = function () {
         countShown = shown;
         var el = $('count'); el.textContent = shown === 0 ? 'GO' : String(shown);
         el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop');
-        if (shown === 0) { state = 'racing'; raceTime = 0; lapStart = 0; }
+        if (shown === 0) { state = 'racing'; raceTime = 0; lapStart = 0; secReset(); }
       }
     }
     if (state === 'racing' || state === 'finished') raceTime += dt;
@@ -7682,6 +7929,8 @@ window.__apexBoot = function () {
       }
     }
 
+    if (state === 'racing') { secTick(); boxTick(dt); }
+    proxTick();
     if (net.racing && state !== 'menu') sendState(dt);
 
     // lap logic (time attack)
@@ -7700,6 +7949,9 @@ window.__apexBoot = function () {
     wheelAng += (info.vf || 0) * dt / carObj.wheelR;
     carObj.spins.forEach(function (w) { w.rotation.x = wheelAng; });
     carObj.fronts.forEach(function (p) { p.rotation.y = -car.steer * 0.45; });
+    // the single-seater: tyre bands show the compound, and the top flap of the rear wing opens with DRS
+    if (carObj.bands) { var bcol = fm.on ? CMP[tyreSt.c].css : '#ffd23b'; if (carObj.bandC !== bcol) { carObj.bandC = bcol; carObj.bands.forEach(function (m) { m.color.set(bcol); }); } }
+    if (carObj.drsFlap) carObj.drsFlap.rotation.x += ((drs.open ? 0.04 : 0.5) - carObj.drsFlap.rotation.x) * Math.min(1, dt * 14);
     setBrakeLamps(carObj, state === 'racing' && (inp.down || inp.brk > 0.05) && spd > 1);
     updateCorner();
     updateRain(dt);
