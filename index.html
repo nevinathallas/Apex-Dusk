@@ -330,6 +330,15 @@
   .back { min-height: 40px; padding: 0 14px; color: var(--ink); }
   .settings-col { flex-direction: column; gap: 14px; }
   .howto.first { margin-top: 0; margin-bottom: 16px; }
+  .board-tracks { display: flex; flex-wrap: wrap; }
+  .board-tracks button { flex: 1 1 auto; }
+  .board { list-style: none; margin: 14px 0 0; padding: 0; max-width: 560px; }
+  .board li { display: grid; grid-template-columns: 30px 96px 1fr; gap: 10px; align-items: baseline; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+  .board .pos { font-family: var(--mono); font-size: 12px; color: var(--ink-dim); }
+  .board .t { font-family: var(--mono); font-weight: 600; font-size: 15px; color: var(--ink); }
+  .board .who { font-size: 12px; color: var(--ink-dim); }
+  .board li.first .t { color: var(--good); }
+  .board li.fresh { background: rgba(255, 255, 255, 0.06); }
   .field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
   .text-in {
     font: inherit; font-size: 16px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 4px;
@@ -503,6 +512,7 @@
         <button class="menu-btn" id="m-race" type="button" disabled>Race<small>Three laps against three AI rivals.</small></button>
         <button class="menu-btn" id="m-party" type="button" disabled>Dusk Party<small>Four wild events, ten cars, four party tracks with hills and jumps.</small></button>
         <button class="menu-btn" id="m-online" type="button" disabled>Online race<small>Up to 4 players with a room code.</small></button>
+        <button class="menu-btn minor" id="m-board" type="button">Leaderboard</button>
         <button class="menu-btn minor" id="m-settings" type="button">Settings</button>
         <button class="menu-btn minor" id="m-help" type="button">How to play</button>
       </nav>
@@ -614,6 +624,16 @@
           <div class="seg-note" id="ctrlNote"></div>
         </div>
       </div>
+    </section>
+
+    <section class="screen" id="scr-board" hidden>
+      <div class="scr-head">
+        <button class="small-btn back" type="button">&larr; Back</button>
+        <div><span class="label">The ten fastest laps on this device</span><h2>Leaderboard</h2></div>
+      </div>
+      <div class="seg board-tracks" id="boardSeg" role="group" aria-label="Track"></div>
+      <ol class="board" id="boardList"></ol>
+      <p class="howto" id="boardNote"></p>
     </section>
 
     <section class="screen" id="scr-help" hidden>
@@ -800,6 +820,7 @@ window.__apexBoot = function () {
   var quality = recall('apex-dusk.gfx'); if (!Q[quality]) quality = isTouch ? 'medium' : 'high';
   var ctrl = recall('apex-dusk.ctrl'); if (!CTRL_NOTE[ctrl]) ctrl = 'pad';
   var applyQuality = null;
+  var weather = { wet: false, amt: 0 };
   var tilt = { on: false, ok: false, v: 0 };
 
   function paintSeg(id, v) {
@@ -3624,7 +3645,7 @@ window.__apexBoot = function () {
   onTrackChange = function () { applyTheme(TRACKS[tsel].theme); buildTrack(TRACKS[tsel]); placeOnGrid(); };
 
   // ---------- menu screens ----------
-  var SCREENS = ['main', 'track', 'car', 'settings', 'help', 'online', 'lobby'];
+  var SCREENS = ['main', 'track', 'car', 'settings', 'help', 'online', 'lobby', 'board'];
   var MODE_NAME = { time: 'Time attack', race: 'Race', party: 'Dusk Party' };
   var screenNow = 'main', paused = false;
   function show(name) {
@@ -3659,6 +3680,7 @@ window.__apexBoot = function () {
   $('m-online').addEventListener('click', function () { netMsg(''); show('online'); });
   $('m-settings').addEventListener('click', function () { show('settings'); });
   $('m-help').addEventListener('click', function () { show('help'); });
+  $('m-board').addEventListener('click', function () { boardTrack = null; renderBoard(); show('board'); });
   $('trackNext').addEventListener('click', function () { show('car'); });
   Array.prototype.forEach.call(document.querySelectorAll('.back'), function (b) { b.addEventListener('click', back); });
 
@@ -4437,6 +4459,45 @@ window.__apexBoot = function () {
     if (sub) { var s = document.createElement('small'); s.textContent = sub; el.appendChild(s); }
     el.classList.add('show'); toastT = 3;
   }
+  // ---------- leaderboard: the ten fastest clean laps on each track, kept on this device ----------
+  var boardTrack = null, boardFresh = null;
+  function boardKey(id) { return 'apex-dusk.board.' + id; }
+  function boardGet(id) {
+    try {
+      var a = JSON.parse(recall(boardKey(id)) || '[]');
+      return Array.isArray(a) ? a.filter(function (e) { return e && typeof e.t === 'number' && isFinite(e.t) && e.t > 1 && e.t < 36000; }) : [];
+    } catch (e) { return []; }
+  }
+  function boardAdd(id, entry) {
+    var a = boardGet(id);
+    a.push(entry); a.sort(function (x, y) { return x.t - y.t; }); a = a.slice(0, 10);
+    store(boardKey(id), JSON.stringify(a));
+    var k = a.indexOf(entry); if (k >= 0) boardFresh = entry.d;
+    return k;
+  }
+  function renderBoard() {
+    var list = TRACKS.filter(function (t) { return !t.party; }), seg = $('boardSeg');
+    if (!seg.children.length) list.forEach(function (t) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = t.name; b.setAttribute('data-v', t.id);
+      b.addEventListener('click', function () { boardTrack = t.id; renderBoard(); });
+      seg.appendChild(b);
+    });
+    if (!boardTrack) boardTrack = TRACKS[tsel] && !TRACKS[tsel].party ? TRACKS[tsel].id : list[0].id;
+    paintSeg('boardSeg', boardTrack);
+    var rows = boardGet(boardTrack), ol = $('boardList');
+    ol.textContent = '';
+    rows.forEach(function (e, k) {
+      var li = document.createElement('li'), carDef = CARS.filter(function (c) { return c.id === e.car; })[0];
+      if (k === 0) li.className = 'first';
+      if (e.d === boardFresh) li.className += ' fresh';
+      var when = ''; try { when = new Date(e.d).toLocaleDateString(); } catch (x) {}
+      [['pos', String(k + 1)], ['t', fmt(e.t)], ['who', [carDef ? carDef.name : 'Car', e.m === 'online' ? 'Online' : MODE_NAME[e.m] || 'Time attack', e.wet ? 'Rain' : '', when].filter(Boolean).join(' · ')]].forEach(function (c) {
+        var sp = document.createElement('span'); sp.className = c[0]; sp.textContent = c[1]; li.appendChild(sp);
+      });
+      ol.appendChild(li);
+    });
+    $('boardNote').textContent = rows.length ? 'Laps that leave the track limits do not count.' : 'No laps yet on this track. Set one in Time attack or a race.';
+  }
   // ---------- ghost: your best lap with this car on this track, driven again beside you in time attack ----------
   var ghost = { obj: null, mats: [], best: null, rec: [], recT: 0, alpha: 0 };
   var GHOST_DT = 0.1;
@@ -4507,7 +4568,8 @@ window.__apexBoot = function () {
       best = t; store(bestKey(), String(t));
       $('bestTime').textContent = fmt(best); $('statBest').textContent = fmt(best);
     }
-    toast('Lap ' + laps + '  ' + fmt(t), isBest ? 'New best lap' : '');
+    var pos = party.on ? -1 : boardAdd(TRACKS[tsel].id, { t: Math.round(t * 1000) / 1000, car: CARS[sel].id, m: mode, d: Date.now(), wet: !!(weather && weather.wet) });
+    toast('Lap ' + laps + '  ' + fmt(t), pos === 0 ? 'Track record on this device' : isBest ? 'New best lap' + (pos > 0 ? ' · Leaderboard P' + (pos + 1) : '') : pos > 0 ? 'Leaderboard P' + (pos + 1) : '');
     $('lapLabel').textContent = 'Lap ' + (laps + 1);
   }
 
