@@ -571,6 +571,15 @@
           <div class="seg-note" id="gpuInfo"></div>
         </div>
         <div class="seg-wrap">
+          <div class="label">Weather</div>
+          <div class="seg" id="weatherSeg" role="group" aria-label="Weather">
+            <button type="button" data-v="dry">Dry</button>
+            <button type="button" data-v="mix">Changeable</button>
+            <button type="button" data-v="rain">Rain</button>
+          </div>
+          <div class="seg-note" id="weatherNote"></div>
+        </div>
+        <div class="seg-wrap">
           <div class="label">Look</div>
           <div class="seg" id="lookSeg" role="group" aria-label="Look of the world">
             <button type="button" data-v="classic">Classic</button>
@@ -643,6 +652,7 @@
       </div>
       <p class="howto">Low on fuel or tires? Drive into the <b>yellow pit box</b> beside the start straight and stop. The crew refuels you and fits new tires while the clock keeps running.</p>
       <p class="howto">In <b>Race</b> and <b>Online race</b> you run three laps, and fuel and tires last twice as long.</p>
+      <p class="howto"><b>Rain:</b> in Settings, Weather, choose Changeable for a one in two chance of rain at Ardennes Ridge, or Rain for every track. A wet road has less grip, so brake earlier. The boards marked 150, 100 and 50 count down the metres to the big braking points.</p>
       <p class="howto"><b>Dusk Party</b> is four short events for points: Knockout Sprint, Elimination, Drift Challenge and Checkpoint Rush, each on its own party track. Drive through a yellow box to get one item, then use it. Each new lap brings a surprise such as fog or low grip.</p>
       <p class="howto"><b>Drifting:</b> tap the handbrake as you turn in, keep the throttle down, and steer against the slide to hold the angle. Let go of the wheel to straighten up. Long held drifts are for the Drift Challenge; in other modes the car grips again when you release the handbrake.</p>
       <dl class="controls">
@@ -821,6 +831,7 @@ window.__apexBoot = function () {
   var ctrl = recall('apex-dusk.ctrl'); if (!CTRL_NOTE[ctrl]) ctrl = 'pad';
   var applyQuality = null;
   var weather = { wet: false, amt: 0 };
+  var weatherPref = recall('apex-dusk.weather'); if (['dry', 'mix', 'rain'].indexOf(weatherPref) < 0) weatherPref = 'mix';
   var tilt = { on: false, ok: false, v: 0 };
 
   function paintSeg(id, v) {
@@ -890,6 +901,11 @@ window.__apexBoot = function () {
     } catch (e) {}
   }
   wireSeg('ctrlSeg', function (v) { setCtrl(v, false); });
+  var WEATHER_NOTE = { dry: 'Always dry.', mix: 'Ardennes Ridge has a one in two chance of rain each run, like the real thing. Other tracks stay dry.',
+    rain: 'Rain on every track: less grip, spray and a darker sky.' };
+  function setWeatherPref(v) { weatherPref = v; store('apex-dusk.weather', v); paintSeg('weatherSeg', v); $('weatherNote').textContent = WEATHER_NOTE[v] + ' Online races are always dry.'; }
+  setWeatherPref(weatherPref);
+  wireSeg('weatherSeg', setWeatherPref);
   // the look is chosen when the world is built, so a new look reloads the game
   paintSeg('lookSeg', LOOK);
   $('lookNote').textContent = { classic: 'The original flat dusk look.', broadcast: 'Bright race day: textured track, glossy cars, clouds.',
@@ -1288,6 +1304,14 @@ window.__apexBoot = function () {
       if (key === 'river') t2.water = 0x3a6f9a;
       theme = t2;
     }
+    if (weather.wet) {
+      var t3 = {}, k3;
+      for (k3 in theme) t3[k3] = theme[k3];
+      t3.hor = 0x9aa3ad; t3.zen = 0x58636f; t3.fog = 0x8e979f; t3.sun = 0xc9ced4; t3.hill = 0x6d7580;
+      t3.hemiSky = 0xb9c2cc; t3.hemiGround = 0x4a5048; t3.hemi = 0.95; t3.light = 0xdde3ea; t3.lightI = 0.42;
+      t3.ground = [t3.ground[0] * 0.8, t3.ground[1] * 0.85, t3.ground[2] * 0.85];
+      theme = t3;
+    }
     lookSky();
     var hor = new THREE.Color(theme.hor), zen = new THREE.Color(theme.zen), tmp = new THREE.Color();
     var p = skyGeo.attributes.position, col = skyGeo.attributes.color;
@@ -1300,7 +1324,10 @@ window.__apexBoot = function () {
     sun.material.color.setHex(theme.sun);
     sun.position.set(theme.sunDir[0], theme.sunDir[1], theme.sunDir[2]).normalize().multiplyScalar(900);
     sun.lookAt(skyGroup.position);
-    if (sunGlow) { sunGlow.position.copy(sun.position).multiplyScalar(0.97); sunGlow.material.color.setHex(theme.sun); sunGlow.visible = !!(lookCfg() && lookCfg().clouds); }
+    if (sunGlow) { sunGlow.position.copy(sun.position).multiplyScalar(0.97); sunGlow.material.color.setHex(theme.sun); sunGlow.visible = !!(lookCfg() && lookCfg().clouds) && !weather.wet; }
+    sun.visible = !weather.wet;
+    if (cloudGroup) cloudGroup.children.forEach(function (c) { c.material.color.setHex(weather.wet ? 0x7d858f : 0xffffff); });
+    WET_U.value = weather.wet ? 1 : 0; WET_SKY.value.setHex(theme.hor);
     scene.fog.color.setHex(theme.fog);
     hillMat.color.setHex(theme.hill);
     if (hillMat.vertexColors) {
@@ -1329,7 +1356,7 @@ window.__apexBoot = function () {
   // ---------- look helpers: grain on the ground, clouds, glossy paint ----------
   // A tiling noise picture, made once, that darkens and lightens the road and grass at two sizes:
   // fine grain for asphalt up close, broad patches for the fields further off.
-  var detailTex = null;
+  var detailTex = null, WET_U = { value: 0 }, WET_SKY = { value: new THREE.Color(0x9aa3ad) };
   function makeDetailTex() {
     var S = 128, data = new Uint8Array(S * S * 4), grid = [], g, x, y, o;
     function lattice(n, seed) { var a = []; for (var i = 0; i < n * n; i++) { seed = (seed * 16807) % 2147483647; a.push(seed / 2147483647); } return a; }
@@ -1357,12 +1384,19 @@ window.__apexBoot = function () {
     mat.userData.detail = true;
     mat.onBeforeCompile = function (sh) {
       sh.uniforms.detailMap = { value: detailTex };
-      sh.vertexShader = 'varying vec2 vDW;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vDW = (modelMatrix * vec4(transformed, 1.0)).xz;');
-      sh.fragmentShader = 'uniform sampler2D detailMap;\nvarying vec2 vDW;\n' + sh.fragmentShader.replace('#include <color_fragment>',
+      sh.uniforms.wetness = WET_U; sh.uniforms.wetSky = WET_SKY;
+      sh.vertexShader = 'varying vec2 vDW;\nvarying vec3 vWV;\n' + sh.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\n  vec4 dwp = modelMatrix * vec4(transformed, 1.0);\n  vDW = dwp.xz; vWV = cameraPosition - dwp.xyz;');
+      sh.fragmentShader = 'uniform sampler2D detailMap;\nuniform float wetness;\nuniform vec3 wetSky;\nvarying vec2 vDW;\nvarying vec3 vWV;\n' + sh.fragmentShader.replace('#include <envmap_fragment>',
+        // wet road: grey surfaces darken and mirror the sky at a low angle
+        '  vec3 wv = normalize(vWV); float wfres = pow(1.0 - clamp(wv.y, 0.0, 1.0), 5.0);\n' +
+        '  outgoingLight = mix(outgoingLight, wetSky * 0.9, wetness * wetGrey * (0.02 + 0.55 * wfres) * (0.5 + 0.5 * dFine));\n' +
+        '#include <envmap_fragment>').replace('#include <color_fragment>',
         '#include <color_fragment>\n  float dFine = texture2D(detailMap, vDW * 0.21).r, dBroad = texture2D(detailMap, vDW * 0.013).r;\n' +
         '  diffuseColor.rgb *= 0.74 + 0.3 * dFine + 0.24 * dBroad;\n' +
         '  float grassy = step(diffuseColor.r * 1.12, diffuseColor.g) * step(diffuseColor.b * 1.05, diffuseColor.g);\n' +
-        '  diffuseColor.rgb *= 1.0 + grassy * 0.07 * sign(sin((vDW.x * 0.6 + vDW.y * 0.8) * 0.34));');
+        '  diffuseColor.rgb *= 1.0 + grassy * 0.07 * sign(sin((vDW.x * 0.6 + vDW.y * 0.8) * 0.34));\n' +
+        '  float wetGrey = 1.0 - step(0.07, max(abs(diffuseColor.r - diffuseColor.g), abs(diffuseColor.g - diffuseColor.b)));\n' +
+        '  diffuseColor.rgb *= 1.0 - wetness * (0.42 * wetGrey + 0.1);');
     };
     mat.customProgramCacheKey = function () { return 'apex-detail'; };
     mat.needsUpdate = true;
@@ -2792,20 +2826,51 @@ window.__apexBoot = function () {
       g.addColorStop(0, 'rgba(255,255,255,0.9)'); g.addColorStop(1, 'rgba(255,255,255,0)');
       x.fillStyle = g; x.fillRect(0, 0, 64, 64);
     });
-    for (var i = 0; i < 44; i++) {
+    for (var i = 0; i < 96; i++) {
       var sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, opacity: 0, depthWrite: false }));
       sp.visible = false; scene.add(sp);
       puffs.push({ s: sp, life: 0, max: 1, vx: 0, vz: 0 });
     }
   })();
   var puffI = 0;
-  function emit(x, z, off, vx, vz) {
+  function emit(x, z, off, vx, vz, spray, y) {
     var p = puffs[puffI++ % puffs.length];
-    p.life = p.max = 0.7 + Math.random() * 0.4;
+    p.life = p.max = spray ? 0.45 + Math.random() * 0.25 : 0.7 + Math.random() * 0.4;
     p.vx = vx * 0.3 + (Math.random() - 0.5) * 1.2; p.vz = vz * 0.3 + (Math.random() - 0.5) * 1.2;
-    p.s.position.set(x, 0.3 + (car.y || 0), z);
-    p.s.material.color.set(off ? 0x8a8f5e : 0xf2ebe4);
+    p.s.position.set(x, 0.3 + (y != null ? y : car.y || 0), z);
+    p.s.material.color.set(spray ? 0xd5dbe1 : off ? 0x8a8f5e : 0xf2ebe4);
     p.s.visible = true;
+  }
+
+  // ---------- rain: falling streaks round the camera, a grey sky, a wet road and spray behind the cars ----------
+  var RAIN_N = 1400, RAIN_BOX = 26, RAIN_H = 16;
+  var rainPos = new Float32Array(RAIN_N * 6), rainP = new Float32Array(RAIN_N * 3);
+  for (var ri0 = 0; ri0 < RAIN_N; ri0++) { rainP[ri0 * 3] = (Math.random() * 2 - 1) * RAIN_BOX; rainP[ri0 * 3 + 1] = (Math.random() * 2 - 1) * RAIN_H; rainP[ri0 * 3 + 2] = (Math.random() * 2 - 1) * RAIN_BOX; }
+  var rainGeo = new THREE.BufferGeometry();
+  rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+  var rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xdfe6ee, transparent: true, opacity: 0.55, depthWrite: false, fog: false }));
+  rain.frustumCulled = false; rain.visible = false; scene.add(rain);
+  function setWeather(wet) {
+    wet = !!wet;
+    rain.visible = wet;
+    if (weather.wet !== wet) { weather.wet = wet; applyTheme(TRACKS[tsel].theme); }
+    if (scene.fog) { scene.fog.near = wet ? 30 : 90; scene.fog.far = wet ? 330 : 700; }
+  }
+  function updateRain(dt) {
+    if (!rain.visible) return;
+    // the drops live in a box that follows the camera; a drop that falls out of the box comes back at the top
+    rain.position.copy(camera.position);
+    var fall = 26 * dt, sx = 2.5 * dt, len = 0.9;
+    for (var i = 0; i < RAIN_N; i++) {
+      var o = i * 3;
+      rainP[o + 1] -= fall; rainP[o] += sx;
+      if (rainP[o + 1] < -RAIN_H) { rainP[o + 1] += 2 * RAIN_H; rainP[o] = (Math.random() * 2 - 1) * RAIN_BOX; rainP[o + 2] = (Math.random() * 2 - 1) * RAIN_BOX; }
+      if (rainP[o] > RAIN_BOX) rainP[o] -= 2 * RAIN_BOX;
+      var p = i * 6;
+      rainPos[p] = rainP[o]; rainPos[p + 1] = rainP[o + 1]; rainPos[p + 2] = rainP[o + 2];
+      rainPos[p + 3] = rainP[o] - 0.09; rainPos[p + 4] = rainP[o + 1] + len; rainPos[p + 5] = rainP[o + 2];
+    }
+    rainGeo.attributes.position.needsUpdate = true;
   }
 
   // ---------- wind: streaks of air that rush past at speed, drifting on a light breeze ----------
@@ -3517,7 +3582,7 @@ window.__apexBoot = function () {
       var def = {}; for (var key in base) def[key] = base[key];
       def.color = look.color;
       var skill = 1 - k * (inParty ? 0.012 : 0.035); // the rival on pole is the quickest
-      var top = base.maxV * lv.top * skill * agg, lat = lv.lat * skill * agg;
+      var top = base.maxV * lv.top * skill * agg * (weather.wet ? 0.97 : 1), lat = lv.lat * skill * agg * (weather.wet ? 0.8 : 1);
       // target speed around the lap: corner limit, then brake early enough to reach it
       var vt = new Float32Array(N);
       for (var i = 0; i < N; i++) vt[i] = Math.min(top, Math.sqrt(lat * RAD[i]));
@@ -3700,6 +3765,7 @@ window.__apexBoot = function () {
     if (mode === 'party') {}
     else { party.on = false; LAPS = 3; }
     partyClear();
+    setWeather(!party.on && mode !== 'online' && !bench.on && (weatherPref === 'rain' || (weatherPref === 'mix' && TRACKS[tsel].id === 'ardennes' && Math.random() < 0.5)));
     raceOn = mode !== 'time';
     if (raceOn) setupRace(); else { clearRivals(); placeOnGrid(); }
     ghostSetup();
@@ -3716,6 +3782,7 @@ window.__apexBoot = function () {
     $('toast').classList.remove('show'); toastT = 0;
     logEv('start ' + mode + ' on ' + TRACKS[tsel].id + ' in ' + CARS[sel].id + (party.on ? ', event ' + party.ev.id : '') + ', ' + (rivals.length + 1) + ' cars');
     if (party.on) toast(party.ev.name, TRACKS[tsel].name + ' · ' + party.ev.note);
+    else if (weather.wet) toast('Rain', 'Wet track · less grip');
     warmUp();
   }
   // Build every shader during the countdown. A shader that is first needed mid-race (tire smoke, the wind,
@@ -3734,6 +3801,7 @@ window.__apexBoot = function () {
     if (state !== 'menu') logEv('back to menu');
     if (bench.on) { bench.on = false; bench.cur = null; benchApply({}); useTrack(bench.keepTrack); }
     state = 'menu'; releaseAll();
+    setWeather(false);
     paused = false; $('pause').hidden = true;
     $('hud').hidden = true; $('intro').hidden = false;
     pit.active = false;
@@ -4631,7 +4699,7 @@ window.__apexBoot = function () {
     // rear grip falls away in a drift, so the car keeps sliding until you ease off or straighten up
     var baseGrip = off ? 4 : d.grip * (0.45 + 0.55 * tire);
     var driftGrip = 1.4 + (d.grip - 5.7) * 0.15;
-    var grip = (inp.hand ? 1.2 : baseGrip + (driftGrip - baseGrip) * dr) * pf.grip * (1 - 0.45 * (car.unsettle || 0));
+    var grip = (inp.hand ? 1.2 : baseGrip + (driftGrip - baseGrip) * dr) * pf.grip * (1 - 0.45 * (car.unsettle || 0)) * (weather.wet ? 0.8 : 1);
     vr *= Math.exp(-(air ? 0.1 : grip) * dt); // no tire grip in the air
 
     if (!air) vf -= 11 * slopeAt(n.i) * (fx * TX[n.i] + fz * TZ[n.i]) * dt; // gravity: slower uphill, faster downhill
@@ -4698,7 +4766,7 @@ window.__apexBoot = function () {
   function level(v, low, crit) { return v <= crit ? 'crit' : v <= low ? 'low' : 'ok'; }
 
   var info = { vf: 0, vr: 0, off: false, speed: 0 };
-  var smokeT = 0, hudT = 0;
+  var smokeT = 0, hudT = 0, sprayT = 0;
 
   function update(dt) {
     var inp = (state === 'racing' && !pit.active && !paused) ? readInput() : NO_INPUT;
@@ -4779,6 +4847,7 @@ window.__apexBoot = function () {
     carObj.fronts.forEach(function (p) { p.rotation.y = -car.steer * 0.45; });
     setBrakeLamps(carObj, state === 'racing' && (inp.down || inp.brk > 0.05) && spd > 1);
     updateCorner();
+    updateRain(dt);
 
     // smoke
     if (state === 'racing') {
@@ -4789,6 +4858,21 @@ window.__apexBoot = function () {
         var s = Math.sin(car.h), c = Math.cos(car.h), back = cur.len / 2 - 0.6;
         [-1, 1].forEach(function (side) {
           emit(car.x - s * back - c * side * 0.95, car.z - c * back + s * side * 0.95, info.off, car.vx, car.vz);
+        });
+      }
+      // spray off the rear wheels on a wet road, yours and the rivals near you
+      sprayT -= dt;
+      if (weather.wet && Q[quality].smoke && sprayT <= 0) {
+        sprayT = 0.05;
+        var sprayCars = [{ x: car.x, z: car.z, h: car.h, v: spd, len: cur.len, vx: car.vx, vz: car.vz, y: car.y }];
+        rivals.forEach(function (r) {
+          if (r.v > 14 && (r.x - car.x) * (r.x - car.x) + (r.z - car.z) * (r.z - car.z) < 3600)
+            sprayCars.push({ x: r.x, z: r.z, h: r.h, v: r.v, len: r.def.len, vx: Math.sin(r.h) * r.v, vz: Math.cos(r.h) * r.v, y: r.obj.group.position.y });
+        });
+        sprayCars.forEach(function (sc) {
+          if (sc.v < 14) return;
+          var s2 = Math.sin(sc.h), c2 = Math.cos(sc.h), b2 = sc.len / 2 - 0.4;
+          [-1, 1].forEach(function (side) { emit(sc.x - s2 * b2 - c2 * side * 0.8, sc.z - c2 * b2 + s2 * side * 0.8, false, sc.vx, sc.vz, true, sc.y); });
         });
       }
     }
