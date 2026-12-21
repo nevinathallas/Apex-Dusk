@@ -109,6 +109,11 @@
   .speed-unit { font-size: 12px; letter-spacing: 0.2em; color: var(--ink-dim); margin-top: 6px; }
   .bar { width: min(260px, 52vw); height: 5px; background: rgba(246, 239, 230, 0.16); border-radius: 3px; margin-top: 10px; overflow: hidden; }
   .bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+  .bar i.redline { background: #ff2a2a; }
+  #gearTag { color: var(--ink); font-weight: 600; }
+  .t-shift { display: none; right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 152px); width: 50px; height: 40px; font-size: 20px; }
+  .t-shift.down { right: calc(max(16px, env(safe-area-inset-right, 0px)) + 54px); }
+  .gears-manual .t-shift { display: grid; }
 
   .keys-hint {
     position: absolute;
@@ -292,6 +297,9 @@
   .small-btn, .go { touch-action: manipulation; }
   .settings { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-bottom: 16px; }
   .seg-wrap { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .assist-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px 14px; margin-top: 8px; }
+  .assist-grid[hidden] { display: none; }
+  .assist-grid .label { margin-bottom: 4px; }
   .tilt-sens { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
   .tilt-sens[hidden] { display: none; }
   .tilt-sens b { color: var(--ink); font-weight: 600; margin-left: 6px; }
@@ -458,7 +466,7 @@
   </div>
   <div class="speed">
     <div class="speed-num" id="speed">0</div>
-    <div class="speed-unit">KM/H</div>
+    <div class="speed-unit">KM/H<span id="gearTag"></span></div>
     <div class="bar"><i id="speedBar"></i></div>
   </div>
   <div class="keys-hint">
@@ -504,6 +512,8 @@
     <div class="tbtn t-drift" data-k="hand" role="button" aria-label="Handbrake">DRIFT</div>
     <div class="tbtn t-brake" data-k="brake" role="button" aria-label="Brake">BRAKE</div>
     <div class="tbtn t-gas" data-k="gas" role="button" aria-label="Accelerate">GAS</div>
+    <div class="tbtn t-shift" data-k="shiftUp" role="button" aria-label="Shift up">+</div>
+    <div class="tbtn t-shift down" data-k="shiftDown" role="button" aria-label="Shift down">&minus;</div>
   </div>
 </div>
 
@@ -578,6 +588,24 @@
           </div>
           <div class="seg-note" id="gfxNote"></div>
           <div class="seg-note" id="gpuInfo"></div>
+        </div>
+        <div class="seg-wrap">
+          <div class="label">Difficulty</div>
+          <div class="seg" id="dPreset" role="group" aria-label="Difficulty preset">
+            <button type="button" data-v="beginner">Beginner</button>
+            <button type="button" data-v="pro">Pro</button>
+            <button type="button" data-v="sim">Sim</button>
+            <button type="button" data-v="arcade">Arcade</button>
+          </div>
+          <div class="seg-note" id="dNote"></div>
+          <div class="assist-grid" id="dAssists">
+            <div><div class="label">ABS</div><div class="seg" id="dAbs" role="group" aria-label="ABS"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></div></div>
+            <div><div class="label">Traction control</div><div class="seg" id="dTcs" role="group" aria-label="Traction control"><button type="button" data-v="0">Off</button><button type="button" data-v="1">Low</button><button type="button" data-v="2">High</button></div></div>
+            <div><div class="label">Stability control</div><div class="seg" id="dEsc" role="group" aria-label="Stability control"><button type="button" data-v="0">Off</button><button type="button" data-v="1">Low</button><button type="button" data-v="2">High</button></div></div>
+            <div><div class="label">Steering help</div><div class="seg" id="dSteer" role="group" aria-label="Steering help"><button type="button" data-v="0">Off</button><button type="button" data-v="1">On</button></div></div>
+            <div><div class="label">Racing line</div><div class="seg" id="dLine" role="group" aria-label="Racing line"><button type="button" data-v="off">Off</button><button type="button" data-v="brake">Braking</button><button type="button" data-v="full">Full</button></div></div>
+            <div><div class="label">Gears</div><div class="seg" id="dGears" role="group" aria-label="Gears"><button type="button" data-v="auto">Auto</button><button type="button" data-v="manual">Manual</button></div></div>
+          </div>
         </div>
         <div class="seg-wrap">
           <div class="label">Weather</div>
@@ -918,7 +946,47 @@ window.__apexBoot = function () {
       else lock();
     } catch (e) {}
   }
+  // ---------- driving assists and difficulty: saved on this device ----------
+  var ASSIST_PRESETS = {
+    beginner: { model: 'sim', abs: 1, tcs: 2, esc: 2, steer: 1, line: 'full', gears: 'auto', ai: 'easy' },
+    pro:      { model: 'sim', abs: 1, tcs: 1, esc: 1, steer: 0, line: 'brake', gears: 'auto', ai: 'normal' },
+    sim:      { model: 'sim', abs: 0, tcs: 0, esc: 0, steer: 0, line: 'off', gears: 'manual', ai: 'hard' },
+    arcade:   { model: 'arcade', abs: 1, tcs: 2, esc: 2, steer: 1, line: 'off', gears: 'auto', ai: 'normal' }
+  };
+  var assist = (function () {
+    var a = null;
+    try { a = JSON.parse(recall('apex-dusk.assist') || 'null'); } catch (e) { a = null; }
+    var base = ASSIST_PRESETS.pro, out = { preset: 'pro' };
+    for (var k in base) out[k] = base[k];
+    if (a && typeof a === 'object') for (k in base) if (a[k] !== undefined && typeof a[k] === typeof base[k]) out[k] = a[k];
+    if (a && ASSIST_PRESETS[a.preset] || (a && a.preset === 'custom')) out.preset = a.preset;
+    return out;
+  })();
+  function saveAssist() { store('apex-dusk.assist', JSON.stringify(assist)); }
+  function simOn() { return assist.model === 'sim' && !party.on; }
+
   wireSeg('ctrlSeg', function (v) { setCtrl(v, false); });
+  var PRESET_NOTE = { beginner: 'Every assist on and a full racing line. The car catches most slides for you.',
+    pro: 'Some help: ABS, light traction and stability control, and a line where you brake.',
+    sim: 'No help. Too much throttle spins the rear, a locked wheel won\'t steer. Manual gears: X and Z, RB and LB, or the + and - buttons.',
+    arcade: 'The original handling: grippy and forgiving.', custom: 'Your own mix of assists.' };
+  function assistUI() {
+    paintSeg('dPreset', assist.preset);
+    $('dNote').textContent = PRESET_NOTE[assist.preset] || '';
+    $('dAssists').hidden = assist.model === 'arcade';
+    paintSeg('dAbs', String(assist.abs)); paintSeg('dTcs', String(assist.tcs)); paintSeg('dEsc', String(assist.esc));
+    paintSeg('dSteer', String(assist.steer)); paintSeg('dLine', assist.line); paintSeg('dGears', assist.gears);
+    document.documentElement.classList.toggle('gears-manual', assist.model === 'sim' && assist.gears === 'manual');
+  }
+  wireSeg('dPreset', function (v) {
+    var p = ASSIST_PRESETS[v]; if (!p) return;
+    for (var k in p) assist[k] = p[k];
+    assist.preset = v; saveAssist(); if (AI_LEVEL[p.ai]) setAi(p.ai); assistUI();
+  });
+  [['dAbs', 'abs', true], ['dTcs', 'tcs', true], ['dEsc', 'esc', true], ['dSteer', 'steer', true], ['dLine', 'line', false], ['dGears', 'gears', false]].forEach(function (f) {
+    wireSeg(f[0], function (v) { assist[f[1]] = f[2] ? +v : v; assist.model = 'sim'; assist.preset = 'custom'; saveAssist(); assistUI(); });
+  });
+  assistUI();
   $('tiltSens').value = String(tiltSens); $('tiltSensVal').textContent = String(tiltSens);
   $('tiltSens').addEventListener('input', function () {
     tiltSens = Math.max(1, Math.min(10, Math.round(+this.value) || 5));
@@ -3031,6 +3099,7 @@ window.__apexBoot = function () {
     keys[e.code] = true;
     if ((e.code === 'KeyE' || e.code === 'ShiftLeft') && !e.repeat && !paused) useItem();
     if (e.code === 'KeyR' && !e.repeat && !paused) resetAction();
+    if (assist.gears === 'manual' && state === 'racing' && !e.repeat && !paused) { if (e.code === 'KeyX') shiftGear(1); if (e.code === 'KeyZ') shiftGear(-1); }
     if (e.code === 'KeyM' && !e.repeat) toggleMute();
     if (e.code === 'Escape' && !e.repeat) {
       if (state === 'menu') { if (screenNow !== 'main') back(); }
@@ -3057,6 +3126,8 @@ window.__apexBoot = function () {
       set(true);
       if (k === 'reset') resetAction();
       if (k === 'item') useItem();
+      if (k === 'shiftUp' && state === 'racing') shiftGear(1);
+      if (k === 'shiftDown' && state === 'racing') shiftGear(-1);
     });
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { el.addEventListener(n, function () { set(false); }); });
     el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
@@ -3175,7 +3246,11 @@ window.__apexBoot = function () {
     } else {
       if (hit(9)) setPause(true);
       if (hit(3)) resetAction();
-      if (hit(4) || hit(5)) useItem();
+      if (party.on) { if (hit(4) || hit(5)) useItem(); }
+      else if (assist.gears === 'manual' && state === 'racing') {
+        if (hit(5) || hit(2)) shiftGear(1);
+        if (hit(4) || hit(1)) shiftGear(-1);
+      }
       // the controller buzzes on the kerbs, harder on a sausage kerb
       pad.buzzT = (pad.buzzT || 0) - dt;
       if (car.rumble && state === 'racing' && pad.buzzT <= 0 && gp.vibrationActuator && gp.vibrationActuator.playEffect) {
@@ -3835,6 +3910,7 @@ window.__apexBoot = function () {
     partyClear();
     setWeather(!party.on && mode !== 'online' && !bench.on && (weatherPref === 'rain' || (weatherPref === 'mix' && TRACKS[tsel].id === 'ardennes' && Math.random() < 0.5)));
     raceOn = mode !== 'time';
+    buildRacingLine();
     if (raceOn) setupRace(); else { clearRivals(); placeOnGrid(); }
     ghostSetup();
     $('result').hidden = true;
@@ -3843,6 +3919,7 @@ window.__apexBoot = function () {
     $('again').textContent = net.racing ? 'Back to lobby' : 'Race again';
     $('resMenu').textContent = net.racing ? 'Leave room' : 'Menu';
     car.fuel = 100; car.tires = 100;
+    gear.n = 1; gear.shiftT = 0; gear.cut = 0; car.yr = 0; car.axS = 0;
     pit.active = false; pit.cool = false; $('pitPanel').hidden = true;
     laps = 0; cps = [false, false, false, false]; raceTime = 0; lapStart = 0; lapCut = false;
     state = 'countdown'; countT = 0; countShown = 4;
@@ -4720,6 +4797,160 @@ window.__apexBoot = function () {
   function angDiff(a, b) { return ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 
+  // ---------- racing line: a smooth line through the corners, drawn as chevrons ahead of the car ----------
+  // green: keep going, yellow: lift, red: brake now. 'brake' shows only the yellow and red parts.
+  var LINE = { off: null, vt: null, mesh: null, pos: null, col: null, n: 70 };
+  function buildRacingLine() {
+    var lim = Math.max(0.5, W - 1.3), o = new Float32Array(N), px = new Float32Array(N), pz = new Float32Array(N), it, i;
+    // pull every point toward the middle of its neighbours, keeping it on the road: the line straightens through each corner
+    for (it = 0; it < 160; it++) {
+      for (i = 0; i < N; i++) { px[i] = sideX(i, o[i]); pz[i] = sideZ(i, o[i]); }
+      for (i = 0; i < N; i++) {
+        var a = (i - 3 + N) % N, b = (i + 3) % N, mx = (px[a] + px[b]) / 2, mz = (pz[a] + pz[b]) / 2;
+        o[i] = clamp((mx - PX[i]) * TZ[i] - (mz - PZ[i]) * TX[i], -lim, lim);
+      }
+    }
+    LINE.off = o;
+    // the speed the line can be taken at, for this car: corner limit, then braking back from each corner
+    var d = CARS[sel], step = LEN / N, lat = d.grip * 0.42 * 9.81 * 0.85 * (weather.wet ? 0.8 : 1), aero = d.open ? 0.0016 : 0.0005, vt = new Float32Array(N);
+    for (i = 0; i < N; i++) {
+      var ra = (i - 4 + N) % N, rb = (i + 4) % N, ax = sideX(ra, o[ra]), az = sideZ(ra, o[ra]), bx = sideX(rb, o[rb]), bz = sideZ(rb, o[rb]), cx = sideX(i, o[i]), cz = sideZ(i, o[i]);
+      var e1 = Math.hypot(cx - ax, cz - az), e2 = Math.hypot(bx - cx, bz - cz), e3 = Math.hypot(bx - ax, bz - az), cr = Math.abs((cx - ax) * (bz - az) - (cz - az) * (bx - ax));
+      var R = cr < 1e-6 ? 1e6 : e1 * e2 * e3 / (2 * cr);
+      // downforce: grip grows with speed, so v^2 = lat R (1 + aero v^2 / g) gives v^2 = lat R / (1 - lat R aero / g)
+      var den = 1 - lat * R * aero / 9.81;
+      vt[i] = Math.min(d.maxV, den > 0.05 ? Math.sqrt(lat * R / den) : d.maxV);
+    }
+    for (var pass = 0; pass < 2; pass++) for (i = N - 1; i >= 0; i--) { var nx = vt[(i + 1) % N], lm = Math.sqrt(nx * nx + 2 * 20 * step); if (vt[i] > lm) vt[i] = lm; }
+    LINE.vt = vt;
+    if (!LINE.mesh) {
+      var g = new THREE.BufferGeometry();
+      LINE.pos = new Float32Array(LINE.n * 9); LINE.col = new Float32Array(LINE.n * 9);
+      g.setAttribute('position', new THREE.BufferAttribute(LINE.pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(LINE.col, 3));
+      LINE.mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.78, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide }));
+      LINE.mesh.frustumCulled = false; LINE.mesh.renderOrder = 1; scene.add(LINE.mesh);
+    }
+    LINE.mesh.visible = false;
+  }
+  var LINE_G = [0.25, 0.85, 0.35], LINE_Y = [0.98, 0.78, 0.15], LINE_R = [0.92, 0.18, 0.12];
+  function updateRacingLine() {
+    var m = LINE.mesh;
+    if (!m) return;
+    var show = assist.line !== 'off' && state === 'racing' && !party.on && LINE.off && LINE.off.length === N;
+    m.visible = show;
+    if (!show) return;
+    var step = LEN / N, v = Math.max(0, info.vf || 0), i0 = car.idx, every = Math.max(1, Math.round(2.6 / step)), used = 0;
+    for (var k = 1; k <= LINE.n; k++) {
+      var i = (i0 + k * every) % N, j = (i + Math.max(1, Math.round(1.2 / step))) % N, dist = k * every * step;
+      var vt = LINE.vt[i], need = (v * v - vt * vt) / (2 * Math.max(dist, 1));
+      var c = need > 13 ? LINE_R : need > 4 ? LINE_Y : LINE_G;
+      var p = used * 9;
+      if (assist.line === 'brake' && c === LINE_G) { for (var q = 0; q < 9; q++) LINE.pos[p + q] = 0; used++; continue; }
+      // a chevron: two corners at the back, one point in front
+      var oi = LINE.off[i], oj = LINE.off[j], hw = 0.32;
+      var yi = PY[i] + 0.05, yj = PY[j] + 0.05;
+      LINE.pos[p] = sideX(i, oi - hw); LINE.pos[p + 1] = yi; LINE.pos[p + 2] = sideZ(i, oi - hw);
+      LINE.pos[p + 3] = sideX(i, oi + hw); LINE.pos[p + 4] = yi; LINE.pos[p + 5] = sideZ(i, oi + hw);
+      LINE.pos[p + 6] = sideX(j, oj); LINE.pos[p + 7] = yj; LINE.pos[p + 8] = sideZ(j, oj);
+      for (q = 0; q < 3; q++) { LINE.col[p + q * 3] = c[0]; LINE.col[p + q * 3 + 1] = c[1]; LINE.col[p + q * 3 + 2] = c[2]; }
+      used++;
+    }
+    m.geometry.attributes.position.needsUpdate = true; m.geometry.attributes.color.needsUpdate = true;
+  }
+  // ---------- gears: six speeds for the road cars, eight for the single-seater ----------
+  var gear = { n: 1, rpm: 0.2, shiftT: 0, cut: 0 };
+  function gearCount(d) { return d.open ? 8 : 6; }
+  // the top of each gear as a share of top speed; the lower gears are short so the car pulls hard out of slow corners
+  function gearTop(d, g) { var G = gearCount(d); return Math.pow(g / G, 0.78) * 1.04; }
+  function shiftGear(dir) {
+    var d = cur, G = gearCount(d);
+    var to = clamp(gear.n + dir, 1, G);
+    if (to === gear.n) return;
+    gear.n = to; gear.shiftT = 0.12; gear.cut = 0.08;
+    if (audio && audio.shift) audio.shift();
+  }
+  function updateGear(dt, d, u, up) {
+    var G = gearCount(d), top = gearTop(d, gear.n) * d.maxV, low = gear.n > 1 ? gearTop(d, gear.n - 1) * d.maxV : 0;
+    gear.rpm = clamp(Math.abs(u) / Math.max(1, top), 0.12, 1.08);
+    gear.shiftT = Math.max(0, gear.shiftT - dt); gear.cut = Math.max(0, gear.cut - dt);
+    if (assist.gears === 'auto' && gear.shiftT <= 0) {
+      if (gear.rpm > 0.96 && gear.n < G && up) shiftGear(1);
+      else if (gear.n > 1 && Math.abs(u) < low * 0.9) shiftGear(-1);
+    }
+    // engine pull for this gear and speed: strongest in the middle of the rev range, nothing past the limiter
+    var r = gear.rpm, pull = r > 1.02 ? 0 : 0.55 + 0.75 * Math.sin(Math.min(1, r) * Math.PI * 0.85);
+    var ratio = 0.7 + 0.9 * (1 - gear.n / G); // short gears multiply the pull
+    return gear.cut > 0 ? 0 : pull * ratio;
+  }
+
+  // ---------- sim-lite handling: two axles, tire slip angles, load transfer and a friction circle per axle ----------
+  // lateral force from slip angle: rises to its peak near 10 degrees, then falls away as the tire slides
+  function tireF(alpha, cap, B) { return cap * Math.sin(1.45 * Math.atan(B * alpha)); }
+  function simDrive(dt, d, inp, o) {
+    var L = d.len * 0.6, a = L * (d.open ? 0.55 : 0.52), b = L - a, hcg = d.open ? 0.2 : 0.3, k2 = a * b * 1.1;
+    var mu = d.grip * 0.42 * o.surf * (0.8 + 0.2 * o.tire) * (weather.wet ? 0.8 : 1) * o.pf.grip * (1 - 0.4 * (car.unsettle || 0));
+    var r = car.yr || 0, n = 4, h = dt / n, res = { spin: 0, lock: 0, slip: 0 };
+    for (var it = 0; it < n; it++) {
+      var s = Math.sin(car.h), c = Math.cos(car.h);
+      var u = car.vx * s + car.vz * c, w = car.vx * c - car.vz * s, spd = Math.sqrt(u * u + w * w);
+      var load = 9.81 + (d.open ? 0.0016 : 0.0005) * spd * spd; // downforce: more grip the faster you go
+      var ax = car.axS || 0;
+      var fzF = Math.max(0.15 * load, load * b / L - ax * hcg / L), fzR = Math.max(0.15 * load, load * a / L + ax * hcg / L);
+      var capF = mu * fzF, capR = mu * fzR * 1.12; // wider rear tires: the car pushes a little at the limit rather than snapping round
+      // steering: the wheels turn less at speed; with steering help on they also catch a slide by themselves
+      var dmax = 0.6 / (1 + spd / 15), delta = -car.steer * dmax, beta = Math.atan2(w, Math.max(Math.abs(u), 1));
+      if (assist.steer && Math.abs(beta) > 0.04 && u > 5) delta = clamp(delta + 0.75 * beta, -0.6, 0.6);
+      var uu = Math.max(Math.abs(u), 2.5), sg = u >= 0 ? 1 : -1;
+      var aF = delta - Math.atan2(w + a * r, uu) * sg, aR = -Math.atan2(w - b * r, uu) * sg;
+      // longitudinal: engine through the rear wheels, brakes split 62:38 front to rear
+      var drive = o.drive, brake = inp.down && u > 0.5 ? 36 * o.brk : 0;
+      if (assist.tcs && drive > 0) drive = Math.min(drive, capR * (assist.tcs === 2 ? 0.72 : 0.9));
+      var bF = brake * 0.62, bR = Math.min(brake * 0.38, capR * 0.55); // the rear brakes never ask more than the light rear can give
+      var xF = 0, xR = 0, latF = capF, latR = capR;
+      if (bF > 0) {
+        if (assist.abs) bF = Math.min(bF, capF * 0.96);
+        if (bF > capF) { xF = -capF * 0.8; latF = capF * 0.2; res.lock = 1; } // locked fronts: no steering
+        else { xF = -bF; latF = Math.sqrt(Math.max(0, capF * capF - bF * bF)); }
+      }
+      var wantR = drive - bR;
+      if (assist.abs && bR > 0) wantR = Math.max(wantR, -capR * 0.96);
+      if (o.hand) { xR = -sg * capR * 0.8; latR = capR * 0.22; res.lock = 1; }
+      else if (Math.abs(wantR) > capR) {
+        // too much throttle spins the rear wheels, too much brake locks them: either way the rear lets go sideways
+        // the more you overdo it, the more the rear lets go, so a little too much is a slide you can catch
+        var over = Math.min(1.5, Math.abs(wantR) / capR - 1);
+        xR = Math.sign(wantR) * capR * 0.9; latR = capR * clamp(0.85 - 0.45 * over, 0.3, 0.85);
+        if (wantR > 0) res.spin = 1; else res.lock = 1;
+      } else { xR = wantR; latR = Math.sqrt(Math.max(0, capR * capR - 0.6 * wantR * wantR)); }
+      if (u < 0.5 && !o.hand) { xF = 0; xR = drive; } // brakes don't push you backwards
+      var yF = tireF(aF, latF, 9), yR = tireF(aR, latR, 13);
+      var cd = Math.cos(delta), sd = Math.sin(delta);
+      var Fx = xF * cd - yF * sd + xR, Fy = xF * sd + yF * cd + yR;
+      var rdot = (a * (xF * sd + yF * cd) - b * yR) / k2 - 0.6 * r;
+      // stability control: brakes the car back toward the yaw rate the steering asks for, and eases the throttle
+      if (assist.esc && u > 6) {
+        var rd = clamp(u * Math.tan(delta) / L, -mu * load / u, mu * load / u), err = rd - r;
+        var thr = assist.esc === 2 ? 0.04 : 0.22, gain = assist.esc === 2 ? 9 : 4;
+        if (Math.abs(err) > thr) { rdot += gain * (err - Math.sign(err) * thr); if (Math.abs(r) > Math.abs(rd)) Fx -= Math.min(Fx > 0 ? Fx : 0, drive * 0.6); }
+      }
+      var du = Fx + w * r, dw = Fy - u * r;
+      u += du * h; w += dw * h; r += rdot * h;
+      // at a crawl the tires can't make slip angles: steer like a cart instead
+      if (Math.abs(u) < 3 && !o.hand) {
+        var k = 1 - Math.abs(u) / 3, rk = u * Math.tan(delta) / L;
+        r += (rk - r) * k; w *= 1 - 0.5 * k;
+      }
+      car.h += r * h;
+      s = Math.sin(car.h); c = Math.cos(car.h);
+      car.vx = u * s + w * c; car.vz = u * c - w * s;
+      car.axS = (car.axS || 0) + (du - (car.axS || 0)) * Math.min(1, 12 * h);
+      res.slip = Math.max(res.slip, Math.abs(aR), Math.abs(aF - delta) * 0.5);
+    }
+    car.yr = r;
+    var s2 = Math.sin(car.h), c2 = Math.cos(car.h);
+    res.u = car.vx * s2 + car.vz * c2; res.w = car.vx * c2 - car.vz * s2;
+    return res;
+  }
   function physics(dt, inp) {
     var d = cur;
     var s = Math.sin(car.h), c = Math.cos(car.h);
@@ -4746,8 +4977,12 @@ window.__apexBoot = function () {
     var dr = car.drift;
 
     var gasAmt = inp.gas == null ? 1 : inp.gas, brkAmt = inp.brk == null ? 1 : inp.brk;
-    if (up) vf += d.accel * gasAmt * pf.accel * (1 + 0.3 * dr) * Math.max(0, 1 - Math.pow(Math.max(vf, 0) / maxV, 1.6)) * dt;
-    if (inp.down && !air) { if (vf > 0.5) vf -= 40 * brkAmt * dt; else vf = Math.max(vf - 13 * brkAmt * dt, -12); }
+    var sim = simOn() && !air;
+    var gearPull = updateGear(dt, d, vf, up);
+    if (!sim) {
+      if (up) vf += d.accel * gasAmt * pf.accel * (1 + 0.3 * dr) * Math.max(0, 1 - Math.pow(Math.max(vf, 0) / maxV, 1.6)) * dt;
+      if (inp.down && !air) { if (vf > 0.5) vf -= 40 * brkAmt * dt; else vf = Math.max(vf - 13 * brkAmt * dt, -12); }
+    } else if (inp.down && vf <= 0.5) vf = Math.max(vf - 13 * brkAmt * dt, -12); // reversing
     if (!up && !inp.down) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 3 * dt);
     vf -= (vf * 0.05 + Math.sign(vf) * 0.0012 * vf * vf) * dt;
     if (off) vf -= vf * (gravel ? 2.2 : 1.1) * dt;
@@ -4770,17 +5005,26 @@ window.__apexBoot = function () {
       }
     }
     car.unsettle = Math.max(0, (car.unsettle || 0) - 2.2 * dt);
-    if (inp.hand) vf -= vf * 0.3 * dt;
+    if (inp.hand && !sim) vf -= vf * 0.3 * dt;
 
+    if (!air) vf -= 11 * slopeAt(n.i) * (fx * TX[n.i] + fz * TZ[n.i]) * dt; // gravity: slower uphill, faster downhill
+    var target = clamp(inp.steer * pf.steer, -1, 1);
+    car.steer += (target - car.steer) * Math.min(1, dt * (target === 0 ? 9 : 6));
+    if (sim) {
+      car.vx = fx * vf + rx * vr; car.vz = fz * vf + rz * vr;
+      var drv = up && vf > -0.5 ? d.accel * gasAmt * pf.accel * gearPull * 0.85 : 0;
+      var sr = simDrive(dt, d, inp, { surf: off ? (gravel ? 0.45 : 0.6) : 1, tire: tire, pf: pf, drive: drv, brk: brkAmt, hand: inp.hand });
+      vf = sr.u; vr = -sr.w;
+      car.drift = clamp(Math.abs(Math.atan2(sr.w, Math.max(Math.abs(sr.u), 1))) / 0.35, 0, 1);
+      car.wheelspin = sr.spin; car.locked = sr.lock;
+      car.x += car.vx * dt; car.z += car.vz * dt;
+    } else {
+    car.yr = 0; car.wheelspin = 0; car.locked = 0;
     // rear grip falls away in a drift, so the car keeps sliding until you ease off or straighten up
     var baseGrip = off ? 4 : d.grip * (0.45 + 0.55 * tire);
     var driftGrip = 1.4 + (d.grip - 5.7) * 0.15;
     var grip = (inp.hand ? 1.2 : baseGrip + (driftGrip - baseGrip) * dr) * pf.grip * (1 - 0.45 * (car.unsettle || 0)) * (weather.wet ? 0.8 : 1);
     vr *= Math.exp(-(air ? 0.1 : grip) * dt); // no tire grip in the air
-
-    if (!air) vf -= 11 * slopeAt(n.i) * (fx * TX[n.i] + fz * TZ[n.i]) * dt; // gravity: slower uphill, faster downhill
-    var target = clamp(inp.steer * pf.steer, -1, 1);
-    car.steer += (target - car.steer) * Math.min(1, dt * (target === 0 ? 9 : 6));
     var sp = clamp(Math.abs(vf) / 9, 0, 1), hiS = clamp(Math.abs(vf) / d.maxV, 0, 1);
     var yaw = -car.steer * d.steer * sp * (1 - 0.5 * hiS * (1 - 0.6 * dr)) * (vf >= 0 ? 1 : -1) * (1 + 0.5 * dr) * (0.75 + 0.25 * tire);
     // let go of the wheel mid-drift and the nose swings back toward the way the car is moving
@@ -4789,6 +5033,7 @@ window.__apexBoot = function () {
     if (air) yaw *= 0.2;
     car.vx = fx * vf + rx * vr; car.vz = fz * vf + rz * vr;
     car.x += car.vx * dt; car.z += car.vz * dt; car.h += yaw * dt;
+    }
     car.dist = n.d; car.idx = n.i;
     // barrier: on raised road the car cannot leave the track, it slides along the wall
     if (WALL[n.i]) {
@@ -4924,6 +5169,7 @@ window.__apexBoot = function () {
     setBrakeLamps(carObj, state === 'racing' && (inp.down || inp.brk > 0.05) && spd > 1);
     updateCorner();
     updateRain(dt);
+    updateRacingLine();
 
     // smoke
     if (state === 'racing') {
@@ -5001,7 +5247,10 @@ window.__apexBoot = function () {
     if (hudOn && hudT >= 0.05 && !(bench.on && bench.cur.o.hud)) {
       hudT = 0;
       setText('speed', String(Math.round(spd * 3.6)));
-      setWidth('speedBar', spf * 100);
+      var simHud = simOn();
+      setWidth('speedBar', simHud ? clamp(gear.rpm, 0, 1) * 100 : spf * 100);
+      setText('gearTag', simHud ? '  ·  GEAR ' + gear.n : '');
+      $('speedBar').classList.toggle('redline', simHud && gear.rpm > 0.93);
       if (raceOn) {
         setText('lapTime', fmt(finished ? finished.time : state === 'racing' ? raceTime : 0));
         var pe = $('pos'), ptxt = 'P' + (finished ? finished.pos : racePos);
