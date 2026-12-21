@@ -693,6 +693,13 @@
   .hud .gauge .label { font-family: inherit; font-style: inherit; font-weight: 900; font-size: clamp(9px, 3.7vh, 24px); letter-spacing: 0; color: #fff; text-shadow: var(--ol1); display: flex; align-items: center; gap: 1.4vh; }
   .hud .gauge .label::before { content: ""; width: 2.2vh; height: 2.2vh; border-radius: 50%; border: 0.9vh solid currentColor; background: #111; box-shadow: 0 0 0 2px #fff; }
   .hud #tireLbl { color: #fff; }
+  .tbtn[hidden] { display: none !important; }
+  .t-tyre { display: flex !important; flex-direction: column !important; align-items: center !important; justify-content: center !important; gap: 0.6vh; padding: 0 !important; line-height: 1; text-align: center; }
+  .t-tyre span { font-size: 0.7em; letter-spacing: 0.12em; opacity: 0.85; }
+  .t-tyre b { width: 6.4vh; height: 6.4vh; min-width: 26px; min-height: 26px; border-radius: 50%; border: 0.9vh solid #ffd23b; background: #111; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 0.8em; box-sizing: border-box; }
+  .hud .nxt { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-weight: 700; }
+  .hud .nxt[hidden] { display: none; }
+  .hud .nxt i { width: 12px; height: 12px; border-radius: 50%; border: 3px solid #ffd23b; background: #111; box-sizing: border-box; }
   .hud .gauge b { font-size: clamp(9px, 3.7vh, 24px); color: #fff; text-shadow: var(--ol1); font-weight: 900; }
   .hud #fuelG .label::before { border-color: var(--gold); }
   .hud .chip, .hud .strat { margin-top: 1.4vh; }
@@ -901,6 +908,7 @@
       <div class="gauge"><span class="label" id="tireLbl">Tires</span><div class="gbar"><i id="tireBar"></i></div><b id="tirePct">100%</b></div>
     </div>
     <div class="chip" id="boxChip" hidden>Box this lap</div>
+    <div class="nxt" id="nextTyre" hidden><span class="label">Next tyre</span><i id="nextTyreDot"></i><b id="nextTyreC">Medium</b><span class="label key-only">press T</span></div>
     <div class="strat" id="strat" hidden><div class="label">Strategy</div><div id="stratTyre"></div><div id="stratPlan"></div></div>
     <div class="chip evt" id="evtChip" hidden></div>
     <div class="best" id="partyRow" hidden></div>
@@ -972,7 +980,8 @@
     <div class="tbtn t-right" data-k="right" role="button" aria-label="Steer right">&#9654;</div>
     <div class="tilt-tip">Tilt to steer · right side is gas</div>
     <div class="tbtn t-item" id="tItem" data-k="item" role="button" aria-label="Use item" hidden>ITEM</div>
-    <div class="tbtn t-drift" data-k="hand" role="button" aria-label="Handbrake">DRIFT</div>
+    <div class="tbtn t-drift" id="tDrift" data-k="hand" role="button" aria-label="Handbrake">DRIFT</div>
+    <div class="tbtn t-drift t-tyre" id="tTyre" data-k="tyre" role="button" aria-label="Tyre for the next pit stop" hidden><span>TYRE</span><b id="tTyreC">M</b></div>
     <div class="tbtn t-brake" data-k="brake" role="button" aria-label="Brake">BRAKE</div>
     <div class="tbtn t-gas" data-k="gas" role="button" aria-label="Accelerate">GAS</div>
     <div class="tbtn t-shift" data-k="shiftUp" role="button" aria-label="Shift up">+</div>
@@ -1743,9 +1752,9 @@ window.__apexBoot = function () {
 
   // game mode (picked on the main menu) and rival difficulty
   var AI_LEVEL = {
-    easy:   { lat: 15, top: 0.82, note: 'Rivals brake early and leave room.' },
-    normal: { lat: 21, top: 0.90, note: 'A fair fight on most tracks.' },
-    hard:   { lat: 28, top: 0.97, note: 'Rivals carry real speed through corners.' }
+    easy:   { lat: 18, top: 0.87, note: 'Rivals brake early and leave room.' },
+    normal: { lat: 24.5, top: 0.94, note: 'A fair fight: rivals push and pit on a plan.' },
+    hard:   { lat: 31, top: 1.0, note: 'Rivals carry real speed through corners and pit on the best lap.' }
   };
   var mode = 'time'; // 'time', 'race' or 'online'
   var aiLevel = recall('apex-dusk.ai'); if (!AI_LEVEL[aiLevel]) aiLevel = 'normal';
@@ -2337,6 +2346,17 @@ window.__apexBoot = function () {
   var PAD_IN = -(W + K), PAD_OUT = -(W + K + PADW), BOXO = -(W + K + 9);
   var N = 0, LEN = 0, PX = [], PZ = [], TX = [], TZ = [];
   var P0 = 0, P1 = 0, PB = 0, BOX = { x: 0, z: 0, h: 0 };
+  // the pit lane runs from P0 (before the line, so negative) to P1 (after it); indices here are 'unwrapped' round the line
+  var PTAP = 16, PLO = -14, PWALL = -10, PLIM = 22, BOXI = [];
+  function wrapI(i) { return ((Math.round(i) % N) + N) % N; }
+  function pitU(i) { return i > N / 2 ? i - N : i; }
+  function inPitR(i, pad) { var u = pitU(i); return u >= P0 - (pad || 0) && u <= P1 + (pad || 0); }
+  // the lane's centre line: it leaves the track edge over the entry taper and rejoins it over the exit taper
+  function laneLat(u) {
+    var a = (u - P0) / PTAP, b = (P1 - u) / PTAP, t = Math.max(0, Math.min(1, Math.min(a, b)));
+    t = t * t * (3 - 2 * t);
+    return -(W - 1.5) + (PLO + (W - 1.5)) * t;
+  }
   var trackGroup = null, treeMeshes = [], treePlaced = 0, RAD = [];
 
   function sideX(i, o) { return PX[i] + TZ[i] * o; }
@@ -2511,7 +2531,7 @@ window.__apexBoot = function () {
     // sausage kerbs on the inside of the tight corners and chicanes, so cutting across costs time
     SAUS = new Uint8Array(N);
     for (i = 0; i < N; i++) {
-      if (c[i] < 0.55 || (i >= P0 - 6 && i <= P1 + 6)) continue;
+      if (c[i] < 0.55 || inPitR(i, 6)) continue;
       var flag = turn[i] > 0 ? 2 : 1; // inside of a right turn is the right (-) side
       for (k = -5; k <= 5; k++) SAUS[(i + k + N) % N] |= flag;
     }
@@ -2542,8 +2562,8 @@ window.__apexBoot = function () {
         var cap = (d2 - 2.25) / (2 * (l + 1.5)) - (W + K);
         if (sd > 0) { if (cap < wantP[i]) wantP[i] = cap; } else { if (cap < wantN[i]) wantN[i] = cap; if (cap < roomN[i]) roomN[i] = cap; }
       }
-      if (i < P0 - 8 || i > P1 + 8) for (q = P0; q <= P1; q += 2) {
-        var px = sideX(q, po), pz = sideZ(q, po), ex = px - xi, ez = pz - zi, pd = Math.sqrt(ex * ex + ez * ez) - (W + K) - 10;
+      if (!inPitR(i, 8)) for (var qq = P0; qq <= P1; qq += 2) {
+        q = wrapI(qq); var px = sideX(q, po), pz = sideZ(q, po), ex = px - xi, ez = pz - zi, pd = Math.sqrt(ex * ex + ez * ez) - (W + K) - 10;
         if (ex * TZ[i] - ez * TX[i] > 0) { if (pd < wantP[i]) wantP[i] = pd; } else if (pd < wantN[i]) wantN[i] = pd;
       }
     }
@@ -2717,7 +2737,7 @@ window.__apexBoot = function () {
       for (var s = -1; s <= 1; s += 2) {
         var ro = s > 0 ? ROP[r] : RON[r], roj = s > 0 ? ROP[j] : RON[j];
         var as = s > 0 ? ASP[r] : ASN[r], asj = s > 0 ? ASP[j] : ASN[j], outer = OUTS[r] === s;
-        if (s < 0 && r >= P0 - 2 && r <= P1 + 2) { B.post(r, j, s * (e + ro), s * (e + roj), -0.45, hB, cBar); continue; } // pit wall behind the apron
+        if (s < 0 && inPitR(r, 2)) { B.post(r, j, s * (e + ro), s * (e + roj), -0.45, hB, cBar); continue; } // pit wall behind the apron
         if (as > 0.2 || asj > 0.2) B.band(r, j, s * e, s * (e + as), s * e, s * (e + asj), -0.004, cRun);
         B.band(r, j, s * (e + as), s * (e + ro), s * (e + asj), s * (e + roj), -0.01, outer && GRVL[r] ? cGravel : cGrass);
         var bc = concrete ? (outer && KERB[r] && ((r >> 2) & 1) ? cRed : cBar) : (outer && GRVL[r] ? cTire : cBar);
@@ -2778,7 +2798,7 @@ window.__apexBoot = function () {
       var run = 0, sinceHut = 0;
       for (var r = 0; r < N; r += 2) {
         var j = (r + 2) % N;
-        if (s < 0 && r >= P0 - 4 && r <= P1 + 4) { run = 0; continue; }
+        if (s < 0 && inPitR(r, 4)) { run = 0; continue; }
         var ro = s > 0 ? ROP[r] : RON[r], roj = s > 0 ? ROP[j] : RON[j];
         var x0 = sideX(r, s * (e + ro + 0.15)), z0 = sideZ(r, s * (e + ro + 0.15)), x1 = sideX(j, s * (e + roj + 0.15)), z1 = sideZ(j, s * (e + roj + 0.15));
         var y0 = PY[r], y1 = PY[j], len = Math.hypot(x1 - x0, z1 - z0);
@@ -2922,7 +2942,7 @@ window.__apexBoot = function () {
     (ENV.stands || []).forEach(function (st, n) {
       var i = Math.round(st[0] * N) % N, len = st[1], tiers = st[3] || 7, depth0 = tiers * 1.4 + 2;
       // the stand needs clear ground behind the barrier: try the outside of the corner, then the other side
-      function standOff(s) { var ro = s > 0 ? ROP[i] : RON[i]; return W + K + (i >= P0 - 4 && i <= P1 + 4 && s < 0 ? ro + 14 : ro) + 5; }
+      function standOff(s) { var ro = s > 0 ? ROP[i] : RON[i]; return W + K + (inPitR(i, 4) && s < 0 ? ro + 14 : ro) + 5; }
       function clear(s) {
         var off = standOff(s), cx = sideX(i, s * (off + depth0 / 2)), cz = sideZ(i, s * (off + depth0 / 2)), rr = Math.hypot(len / 2, depth0 / 2) + W + K + 4;
         for (var q = 0; q < N; q += 2) {
@@ -3082,7 +3102,7 @@ window.__apexBoot = function () {
     if (trackGroup) { scene.remove(trackGroup); disposeGroup(trackGroup); }
     var G = trackGroup = new THREE.Group();
 
-    W = def.w || 8; PAD_IN = -(W + K); PAD_OUT = -(W + K + PADW); BOXO = -(W + K + 9);
+    W = def.w || 8; PAD_IN = -(W + K); PAD_OUT = -(W + K + PADW); BOXO = -(W + K + 12.5); PLO = -(W + K + 5.5); PWALL = -(W + K + 1.0);
     var curve = new THREE.CatmullRomCurve3(def.pts.map(function (p) { return new THREE.Vector3(p[0], 0, p[1]); }), true, 'centripetal');
     // three.js measures a curve in 200 steps; traced circuits have over a hundred points, so measure finer
     // or the points come out unevenly spaced and the road height jumps under the car on steep slopes
@@ -3105,8 +3125,16 @@ window.__apexBoot = function () {
       RAD.push(cr < 1e-6 ? 1e6 : e1 * e2 * e3 / (2 * cr));
     }
     var step = LEN / N;
-    P0 = Math.round(15 / step); P1 = Math.round(115 / step); PB = Math.round(66 / step);
-    BOX = { x: sideX(PB, BOXO), z: sideZ(PB, BOXO), h: headingAt(PB) };
+    // pit lane: in after the last corner before the line, out before the first corner after it, inside the level ground
+    var lv0 = (def.level || [135, 70])[0], inM = 140, outM = Math.max(80, lv0 - 12);
+    for (var bq = 8; bq * step < 160; bq++) if (RAD[(N - bq) % N] < 55) { inM = bq * step - 12; break; }
+    for (var fq = 4; fq * step < lv0; fq++) if (RAD[fq] < 55) { outM = fq * step - 18; break; }
+    if (def.pit) { inM = def.pit[0]; outM = def.pit[1]; }
+    inM = Math.max(95, Math.min(145, inM)); outM = Math.max(80, Math.min(lv0 - 8, outM));
+    P0 = -Math.round(inM / step); P1 = Math.round(outM / step); PTAP = Math.round(32 / step);
+    PB = Math.round(Math.min(14, (P1 - PTAP) * step - 26) / step);
+    BOXI = []; for (var bi = 0; bi < 10; bi++) BOXI.push(Math.max(P0 + PTAP + 2, PB - Math.round((bi + 1) * 11 / step)));
+    BOX = { x: sideX(wrapI(PB), BOXO), z: sideZ(wrapI(PB), BOXO), h: headingAt(wrapI(PB)) };
     buildHeights(def, step);
     findCrossings();
     ENV = def.env || null; TERR = null; ground.position.y = -0.15; hills.position.y = 0;
@@ -3144,10 +3172,20 @@ window.__apexBoot = function () {
       B.wall(bk, bn, 1, cw); B.wall(bk, bn, -1, cw);
     }
     for (var p = P0; p < P1; p++) {
-      B.quad(p, p + 1, PAD_OUT, PAD_IN, 0.0, cPad);
-      B.quad(p, p + 1, -(W + K + 4.1), -(W + K + 3.9), 0.012, (p % 6 < 3) ? cWhite : cPad);
-      B.quad(p, p + 1, PAD_OUT, PAD_OUT + 0.25, 0.012, cYel);
+      var pa = wrapI(p), pb2 = wrapI(p + 1), la = laneLat(p), lb = laneLat(p + 1), ins = p >= P0 + PTAP && p < P1 - PTAP;
+      var outA = ins ? PAD_OUT : Math.min(PAD_IN, la - 4), outB = ins ? PAD_OUT : Math.min(PAD_IN, lb - 4);
+      B.band(pa, pb2, PAD_IN, outA, PAD_IN, outB, 0.0, cPad);
+      // lane edges: white on the track side, yellow between the fast lane and the boxes
+      B.band(pa, pb2, la + 3.6, la + 3.85, lb + 3.6, lb + 3.85, 0.012, cWhite);
+      if (ins) B.quad(pa, pb2, la - 3.6, la - 3.35, 0.012, cYel);
     }
+    // the boxes: a painted rectangle for every car, yours in yellow
+    BOXI.slice(0, 4).concat([PB]).forEach(function (bu) {
+      var b0 = wrapI(bu - Math.round(2.6 / step)), b1 = wrapI(bu + Math.round(2.6 / step));
+      var cc = bu === PB ? cYel : cWhite;
+      B.quad(b0, wrapI(bu - Math.round(2.6 / step) + 1), BOXO - 1.7, BOXO + 1.7, 0.014, cc);
+      B.quad(wrapI(bu + Math.round(2.6 / step) - 1), b1, BOXO - 1.7, BOXO + 1.7, 0.014, cc);
+    });
     G.add(B.mesh());
     if (CROSS.length) buildBridges(G);
     if (ENV) { buildTerrain(G, minX, maxX, minZ, maxZ); buildStands(G); buildTrackside(G); buildCity(G, (minX + maxX) / 2, (minZ + maxZ) / 2); }
@@ -3194,14 +3232,25 @@ window.__apexBoot = function () {
     mark.rotation.order = 'YXZ'; mark.rotation.x = -Math.PI / 2; mark.rotation.y = BOX.h + Math.PI;
     mark.position.set(BOX.x, 0.02, BOX.z);
     G.add(mark);
-    var dark = new THREE.MeshLambertMaterial({ color: 0x2a2840 });
-    var len = (P1 - P0) * step * 0.85, mid = Math.round((P0 + P1) / 2), go = PAD_OUT - 4;
-    var garage = new THREE.Mesh(new THREE.BoxGeometry(7, 4.5, len), dark);
-    garage.position.set(sideX(mid, go), 2.25, sideZ(mid, go)); garage.rotation.y = headingAt(mid);
-    garage.castShadow = garage.receiveShadow = true; G.add(garage);
-    var roof = new THREE.Mesh(new THREE.BoxGeometry(10, 0.4, len + 1), new THREE.MeshLambertMaterial({ color: 0x3e3a6a }));
-    roof.position.set(sideX(mid, go + 1.5), 4.7, sideZ(mid, go + 1.5)); roof.rotation.y = headingAt(mid);
-    roof.castShadow = true; G.add(roof);
+    var dark = new THREE.MeshLambertMaterial({ color: 0x2a2840 }), roofM = new THREE.MeshLambertMaterial({ color: 0x3e3a6a });
+    var go = PAD_OUT - 4, segN = Math.round(18 / step), wallM = new THREE.MeshLambertMaterial({ color: 0xd9d6cf }), wallTop = new THREE.MeshLambertMaterial({ color: 0xe8231c });
+    for (var gs = P0 + PTAP; gs < P1 - PTAP; gs += segN) {
+      var ge = Math.min(P1 - PTAP, gs + segN), gm = wrapI((gs + ge) / 2), gl = (ge - gs) * step;
+      var gar = new THREE.Mesh(new THREE.BoxGeometry(7, 4.5, gl + 0.05), dark);
+      gar.position.set(sideX(gm, go), 2.25, sideZ(gm, go)); gar.rotation.y = headingAt(gm); gar.castShadow = gar.receiveShadow = true; G.add(gar);
+      var rf = new THREE.Mesh(new THREE.BoxGeometry(10, 0.4, gl + 0.6), roofM);
+      rf.position.set(sideX(gm, go + 1.5), 4.7, sideZ(gm, go + 1.5)); rf.rotation.y = headingAt(gm); rf.castShadow = true; G.add(rf);
+    }
+    // the pit wall between the track and the lane, low concrete with a red top
+    var wsN = Math.round(6 / step);
+    for (var ws = P0 + PTAP; ws < P1 - PTAP; ws += wsN) {
+      var we = Math.min(P1 - PTAP, ws + wsN), wm = wrapI((ws + we) / 2), wl2 = (we - ws) * step + 0.1;
+      var wb = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.95, wl2), wallM);
+      wb.position.set(sideX(wm, PWALL), PY[wm] + 0.47, sideZ(wm, PWALL)); wb.rotation.y = headingAt(wm); G.add(wb);
+      var wt = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.12, wl2), wallTop);
+      wt.position.set(sideX(wm, PWALL), PY[wm] + 0.98, sideZ(wm, PWALL)); wt.rotation.y = headingAt(wm); G.add(wt);
+    }
+    var mid = wrapI((P0 + PTAP + P1 - PTAP) / 2);
     var sign = new THREE.Mesh(new THREE.PlaneGeometry(10, 2.5), new THREE.MeshBasicMaterial({
       side: THREE.DoubleSide,
       map: canvasTex(512, 128, function (s) {
@@ -3213,11 +3262,23 @@ window.__apexBoot = function () {
     sign.position.set(sideX(mid, go + 3.6), 3.2, sideZ(mid, go + 3.6));
     sign.rotation.y = Math.atan2(TZ[mid], -TX[mid]);
     G.add(sign);
+    // boards at the pit entry and exit: the speed limit, and where it ends
+    [[P0 + Math.round(PTAP * 0.55), '80'], [P1 - Math.round(PTAP * 0.45), 'END']].forEach(function (bd) {
+      var bi2 = wrapI(bd[0]), lat2 = laneLat(bd[0]) - 4.6;
+      var bp = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, map: canvasTex(128, 128, function (x) {
+        x.fillStyle = '#fff'; x.beginPath(); x.arc(64, 64, 62, 0, 7); x.fill();
+        if (bd[1] === '80') { x.lineWidth = 14; x.strokeStyle = '#e8231c'; x.beginPath(); x.arc(64, 64, 54, 0, 7); x.stroke(); }
+        x.fillStyle = '#111'; x.font = '900 ' + (bd[1] === '80' ? 58 : 40) + 'px Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(bd[1], 64, 68);
+        if (bd[1] === 'END') { x.strokeStyle = '#111'; x.lineWidth = 8; x.beginPath(); x.moveTo(20, 108); x.lineTo(108, 20); x.stroke(); }
+      }) }));
+      bp.position.set(sideX(bi2, lat2), 1.9, sideZ(bi2, lat2)); bp.rotation.y = headingAt(bi2) + Math.PI; G.add(bp);
+      var pole = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.3, 0.12), dark); pole.position.set(sideX(bi2, lat2), 0.65, sideZ(bi2, lat2)); G.add(pole);
+    });
     var rig = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.8, 0.9), new THREE.MeshLambertMaterial({ color: 0xff5a36 }));
-    rig.position.set(sideX(PB, BOXO - 3.2), 0.9, sideZ(PB, BOXO - 3.2)); rig.rotation.y = BOX.h;
+    rig.position.set(sideX(wrapI(PB), BOXO - 3.2), 0.9, sideZ(wrapI(PB), BOXO - 3.2)); rig.rotation.y = BOX.h;
     rig.castShadow = true; G.add(rig);
     var tireM = new THREE.MeshLambertMaterial({ color: 0x15151c }), tireG = new THREE.CylinderGeometry(0.42, 0.42, 0.3, 14);
-    var stackI = Math.min(P1, PB + Math.round(4 / step));
+    var stackI = wrapI(Math.min(P1, PB + Math.round(4 / step)));
     for (var t = 0; t < 4; t++) {
       var tr = new THREE.Mesh(tireG, tireM);
       tr.position.set(sideX(stackI, BOXO - 3.4), 0.15 + t * 0.31, sideZ(stackI, BOXO - 3.4));
@@ -3249,7 +3310,7 @@ window.__apexBoot = function () {
       for (var e = 0; e < N; e += 2) { var ex = x - PX[e], ez = z - PZ[e], d2 = ex * ex + ez * ez; if (d2 < md) { md = d2; mi = e; } }
       md = Math.sqrt(md);
       if (md < W + K + 7) continue;
-      if (mi >= P0 - 8 && mi <= P1 + 8) { var lat = lateral(mi, x, z); if (lat < 0 && lat > PAD_OUT - 16) continue; }
+      if (inPitR(mi, 8)) { var lat = lateral(mi, x, z); if (lat < 0 && lat > PAD_OUT - 16) continue; }
       var gy0 = 0;
       if (ENV) {
         if (md < envEdge(mi, lateral(mi, x, z)) + 4) continue; // behind the barrier
@@ -3912,7 +3973,7 @@ window.__apexBoot = function () {
     var c = mapBase.getContext('2d'); c.scale(dpr, dpr);
     c.lineJoin = 'round'; c.lineCap = 'round';
     c.beginPath();
-    for (var p = P0; p <= P1; p++) { var q = mp(sideX(p, (PAD_IN + PAD_OUT) / 2), sideZ(p, (PAD_IN + PAD_OUT) / 2)); if (p === P0) c.moveTo(q[0], q[1]); else c.lineTo(q[0], q[1]); }
+    for (var p = P0; p <= P1; p++) { var q = mp(sideX(wrapI(p), laneLat(p)), sideZ(wrapI(p), laneLat(p))); if (p === P0) c.moveTo(q[0], q[1]); else c.lineTo(q[0], q[1]); }
     c.strokeStyle = 'rgba(242,178,51,0.45)'; c.lineWidth = Math.max(3, PADW * MS); c.stroke();
     c.beginPath();
     for (var k = 0; k <= N; k++) { var i2 = k % N; var pp = mp(PX[i2], PZ[i2]); if (k === 0) c.moveTo(pp[0], pp[1]); else c.lineTo(pp[0], pp[1]); }
@@ -3950,7 +4011,7 @@ window.__apexBoot = function () {
     keys[e.code] = true;
     if ((e.code === 'KeyE' || e.code === 'ShiftLeft') && !e.repeat && !paused) useItem();
     if (e.code === 'KeyR' && !e.repeat && !paused) resetAction();
-    if (pit.active && fm.on && !e.repeat) { if (e.code === 'Digit1') pickCmp('S'); if (e.code === 'Digit2') pickCmp('M'); if (e.code === 'Digit3') pickCmp('H'); }
+    if (fm.on && !e.repeat && state !== 'menu') { if (e.code === 'Digit1') pickCmp('S'); if (e.code === 'Digit2') pickCmp('M'); if (e.code === 'Digit3') pickCmp('H'); if (e.code === 'KeyT' && !paused) cycleCmp(1); }
     if (assist.gears === 'manual' && state === 'racing' && !e.repeat && !paused) { if (e.code === 'KeyX') shiftGear(1); if (e.code === 'KeyZ') shiftGear(-1); }
     if (e.code === 'KeyM' && !e.repeat) toggleMute();
     if (e.code === 'KeyC' && !e.repeat && state !== 'menu' && !paused) toggleCam();
@@ -3979,6 +4040,7 @@ window.__apexBoot = function () {
       set(true);
       if (k === 'reset') resetAction();
       if (k === 'item') useItem();
+      if (k === 'tyre' && fm.on) cycleCmp(1);
       if (k === 'shiftUp' && state === 'racing') shiftGear(1);
       if (k === 'shiftDown' && state === 'racing') shiftGear(-1);
     });
@@ -4121,44 +4183,127 @@ window.__apexBoot = function () {
 
   // ---------- audio ----------
   var audio = null, muted = recall('apex-dusk.mute') === 'on';
+  // ---------- engine sound: a V8 made from scratch (no recordings), screaming to 18,500 rpm on the single-seater ----------
+  // a V8 fires four times per turn of the crank, so the note is rpm / 60 * 4: about 270 Hz at idle and 1,230 Hz at the limiter
+  function v8Wave(ctx, n, tilt, evenK) {
+    var re = new Float32Array(n + 1), im = new Float32Array(n + 1);
+    for (var k = 1; k <= n; k++) im[k] = Math.pow(k, -tilt) * (k % 2 ? 1 : evenK) * (k === 3 || k === 5 ? 1.25 : 1);
+    return ctx.createPeriodicWave(re, im);
+  }
+  function buildV8(ctx, dest) {
+    var out = ctx.createGain(); out.gain.value = 0;
+    // the note: two voices a touch apart, so it shimmers like two banks of four
+    var wave = v8Wave(ctx, 28, 0.82, 0.62), half = v8Wave(ctx, 14, 1.1, 0.35);
+    var a = ctx.createOscillator(), b = ctx.createOscillator(), c = ctx.createOscillator(), m = ctx.createOscillator();
+    a.setPeriodicWave(wave); b.setPeriodicWave(wave); c.setPeriodicWave(half); m.type = 'sine';
+    b.detune.value = 9;
+    var ga = ctx.createGain(), gb = ctx.createGain(), gc = ctx.createGain();
+    ga.gain.value = 0.55; gb.gain.value = 0.4; gc.gain.value = 0.3;
+    // the rasp: noise opened and shut by the firing pulse, so it rattles at the engine note
+    var nb = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), nd = nb.getChannelData(0);
+    for (var i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    var ns = ctx.createBufferSource(); ns.buffer = nb; ns.loop = true;
+    var nbp = ctx.createBiquadFilter(); nbp.type = 'bandpass'; nbp.Q.value = 0.9;
+    var ram = ctx.createGain(); ram.gain.value = 0;
+    var mg = ctx.createGain(); mg.gain.value = 0.18; m.connect(mg); mg.connect(ram.gain);
+    ns.connect(nbp); nbp.connect(ram);
+    var sum = ctx.createGain(); sum.gain.value = 1;
+    a.connect(ga); b.connect(gb); c.connect(gc); ga.connect(sum); gb.connect(sum); gc.connect(sum); ram.connect(sum);
+    // drive it into soft clipping for the edge of a real exhaust, then shape the tone
+    var ws = ctx.createWaveShaper(), curve = new Float32Array(1024);
+    for (var j = 0; j < 1024; j++) { var x = j / 511.5 - 1; curve[j] = Math.tanh(2.2 * x) / Math.tanh(2.2); }
+    ws.curve = curve; ws.oversample = '2x';
+    var hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 45;
+    var pk = ctx.createBiquadFilter(); pk.type = 'peaking'; pk.frequency.value = 2400; pk.Q.value = 1.1; pk.gain.value = 5;
+    var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3000; lp.Q.value = 0.6;
+    sum.connect(ws); ws.connect(hp); hp.connect(pk); pk.connect(lp); lp.connect(out); out.connect(dest);
+    // pops and crackle on the overrun
+    var pop = ctx.createBiquadFilter(); pop.type = 'bandpass'; pop.frequency.value = 1100; pop.Q.value = 0.8;
+    var popG = ctx.createGain(); popG.gain.value = 0; pop.connect(popG); popG.connect(dest);
+    a.start(); b.start(); c.start(); m.start(); ns.start();
+    function set(p, v, t, k) { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, k); }
+    var eng = {
+      out: out,
+      // rpm in revolutions per minute, thr 0..1, on: engine heard at all, open: single-seater (brighter, higher)
+      set: function (rpm, thr, vol, open, t) {
+        var f = rpm / 15, n = clamp((rpm - (open ? 4000 : 900)) / (open ? 14500 : 7600), 0, 1), k = 0.025;
+        set(a.frequency, f, t, k); set(b.frequency, f, t, k); set(c.frequency, f / 2, t, k); set(m.frequency, f, t, k);
+        set(nbp.frequency, Math.min(9000, f * 3.2), t, k);
+        set(gc.gain, (open ? 0.28 : 0.42) * (1 - 0.75 * n), t, 0.05);
+        set(mg.gain, 0.05 + 0.2 * thr * (open ? 1 : 0.7), t, 0.05);
+        set(lp.frequency, (open ? 2400 : 1500) + thr * (open ? 6000 : 3000) + n * 2000, t, 0.04);
+        set(pk.gain, open ? 4 + 4 * n : 2, t, 0.1);
+        if (t >= (eng.cutT || 0)) set(out.gain, vol * (0.45 + 0.55 * thr) * (0.7 + 0.3 * n), t, 0.04);
+      },
+      pop: function (t, amt) {
+        var len = Math.floor(ctx.sampleRate * (0.012 + Math.random() * 0.03)), pb = ctx.createBuffer(1, len, ctx.sampleRate), pd = pb.getChannelData(0);
+        for (var q = 0; q < len; q++) pd[q] = (Math.random() * 2 - 1) * Math.pow(1 - q / len, 3);
+        var src = ctx.createBufferSource(); src.buffer = pb; src.connect(pop);
+        pop.frequency.setValueAtTime(700 + Math.random() * 1500, t);
+        popG.gain.setValueAtTime(amt * (0.5 + Math.random() * 0.5), t);
+        src.start(t);
+      },
+      cut: function (t) { eng.cutT = t + 0.07; out.gain.cancelScheduledValues(t); out.gain.setTargetAtTime(out.gain.value * 0.25, t, 0.01); }
+    };
+    return eng;
+  }
+  window.__apexV8 = buildV8; // used to render a sample of the engine outside the game
   function initAudio() {
     try {
       var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
       var ctx = new AC();
-      var o1 = ctx.createOscillator(), o2 = ctx.createOscillator(), f = ctx.createBiquadFilter(), g = ctx.createGain();
-      o1.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 500; g.gain.value = 0;
-      o1.connect(f); o2.connect(f); f.connect(g); g.connect(ctx.destination); o1.start(); o2.start();
+      var master = ctx.createDynamicsCompressor(); master.threshold.value = -14; master.ratio.value = 3; master.connect(ctx.destination);
+      var eng = buildV8(ctx, master);
       // wind: looped noise through a band-pass, louder and brighter with speed
       var nb = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), nd = nb.getChannelData(0);
       for (var ni = 0; ni < nd.length; ni++) nd[ni] = Math.random() * 2 - 1;
       var ns = ctx.createBufferSource(); ns.buffer = nb; ns.loop = true;
       var wf = ctx.createBiquadFilter(); wf.type = 'bandpass'; wf.frequency.value = 400; wf.Q.value = 0.6;
       var wg = ctx.createGain(); wg.gain.value = 0;
-      ns.connect(wf); wf.connect(wg); wg.connect(ctx.destination); ns.start();
-      audio = { ctx: ctx, o1: o1, o2: o2, f: f, g: g, wf: wf, wg: wg };
+      ns.connect(wf); wf.connect(wg); wg.connect(master); ns.start();
+      audio = { ctx: ctx, eng: eng, wf: wf, wg: wg, rpm: 0, g: 1, lift: 0, nextPop: 0, thr: 0 };
+      audio.shift = function () { if (!muted && state === 'racing') eng.cut(ctx.currentTime); };
     } catch (e) { audio = null; }
   }
   // set a sound value: clear what was queued before, so changes never pile up over a long drive
   function aim(p, v, t, k) { var cur = p.value; p.cancelScheduledValues(0); p.value = cur; p.setTargetAtTime(v, t, k); }
   function updateAudio(v, thr) {
     if (!audio) return;
-    var nowA = audio.ctx.currentTime;
-    if (nowA - (audio.last || 0) < 0.08) return; // about 12 times a second is plenty for engine pitch
-    audio.last = nowA;
-    var kmh = v * 3.6, gear = Math.min(5, Math.floor(kmh / 38)), frac = Math.min(1, (kmh - gear * 38) / 38);
-    var rpm = 0.2 + frac * 0.8, hz = 46 + rpm * 120 + gear * 8, t = audio.ctx.currentTime;
-    aim(audio.o1.frequency, hz, t, 0.06); aim(audio.o2.frequency, hz * 0.5, t, 0.06);
-    aim(audio.f.frequency, 300 + rpm * 800 + (thr ? 450 : 0), t, 0.08);
-    var on = !muted && state !== 'menu' && !pit.active && !(car.fuel <= 0 && v < 0.5);
-    aim(audio.g.gain, on ? 0.03 + (thr ? 0.03 : 0) : 0, t, 0.08);
+    var t = audio.ctx.currentTime, dt = Math.min(0.1, t - (audio.lastT || t)); audio.lastT = t;
+    var d = cur, open = !!d.open, idle = open ? 4000 : 900, red = open ? 18500 : 8200;
+    // revs: the real gearbox when you shift yourself, otherwise a gearbox that follows the speed
+    var r;
+    if (simOn() && state === 'racing') r = gear.rpm;
+    else {
+      var vmax = Math.max(10, d.maxV), G = gearCount(d);
+      if (!audio.g || audio.g > G) audio.g = 1;
+      var topG = gearTop(d, audio.g) * vmax, lowG = audio.g > 1 ? gearTop(d, audio.g - 1) * vmax : 0;
+      if (v > topG * 0.97 && audio.g < G) { audio.g++; if (audio.shift) audio.shift(); }
+      else if (audio.g > 1 && v < lowG * 0.86) audio.g--;
+      r = v / Math.max(1, gearTop(d, audio.g) * vmax);
+    }
+    if (v < 3) r = Math.max(r, thr ? 0.62 : 0.12); // revving on the spot
+    r = clamp(r, 0.12, 1.04);
+    var want = idle + (red - idle) * clamp((r - 0.12) / 0.88, 0, 1.03);
+    audio.rpm += (want - audio.rpm) * Math.min(1, dt * (want > audio.rpm ? 9 : 14));
+    if (audio.rpm < idle * 0.9) audio.rpm = want;
+    audio.thr += ((thr ? 1 : 0) - audio.thr) * Math.min(1, dt * 12);
+    var on = !muted && state !== 'menu' && !paused && !(car.fuel <= 0 && v < 0.5);
+    var vol = on ? (pit.active ? 0.05 : 0.11) : 0;
+    audio.eng.set(audio.rpm, pit.active ? 0 : audio.thr, vol, open, t);
+    // overrun: lift at high revs and the exhaust pops for a moment
+    if (thr) audio.lift = 0; else audio.lift += dt;
+    if (on && !thr && audio.lift < 0.9 && audio.rpm > idle + (red - idle) * 0.45 && v > 12 && t >= audio.nextPop) {
+      audio.eng.pop(t + 0.005, 0.1 * (1 - audio.lift / 0.9)); audio.nextPop = t + 0.04 + Math.random() * 0.14;
+    }
     var ws = Math.min(1, v / 60);
     aim(audio.wf.frequency, 350 + ws * 900, t, 0.1);
-    aim(audio.wg.gain, !muted && state === 'racing' ? ws * ws * 0.07 : 0, t, 0.12);
+    aim(audio.wg.gain, !muted && state === 'racing' ? ws * ws * 0.06 : 0, t, 0.12);
   }
   function quietAudio() {
     if (!audio) return;
     var t = audio.ctx.currentTime;
-    aim(audio.g.gain, 0, t, 0.05); aim(audio.wg.gain, 0, t, 0.05);
+    aim(audio.eng.out.gain, 0, t, 0.05); aim(audio.wg.gain, 0, t, 0.05);
   }
   function setMute(v) {
     muted = v; store('apex-dusk.mute', v ? 'on' : 'off');
@@ -4179,6 +4324,7 @@ window.__apexBoot = function () {
   var state = 'menu', cur = CARS[sel];
   var car = { x: 0, z: 0, h: 0, vx: 0, vz: 0, steer: 0, idx: 0, dist: 0, fuel: 100, tires: 100, y: 0, vy: 0, air: false, pitch: 0 };
   var pit = { active: false, cool: false, t: 0 };
+  var pitAuto = { on: false, ph: '' };
   var TIRE_TIME = 2.6, FUEL_RATE = 32;
   var lapCut = false; // went past a sausage kerb onto the grass this lap
   var raceTime = 0, lapStart = 0, laps = 0, cps = [false, false, false, false], lastIdx = 0;
@@ -4215,9 +4361,9 @@ window.__apexBoot = function () {
   function resetAction() {
     if (state !== 'racing' || pit.active) return;
     if (car.fuel <= 0.5) { // tow to the pit box
-      place(BOX.x, BOX.z, BOX.h, PB); pit.cool = false;
+      place(BOX.x, BOX.z, BOX.h, wrapI(PB)); pit.cool = false;
       // in a race the tow keeps you in the lap you were on; before, the jump to the pits counted as driving there
-      if (raceOn) { pProg = Math.floor(pProg / N) * N + PB; raceLast = PB; }
+      if (raceOn) { pProg = Math.floor(pProg / N) * N + PB; raceLast = wrapI(PB); }
       return;
     }
     var n = nearest(car.x, car.z, car.idx); placeAt(n.i);
@@ -4371,7 +4517,7 @@ window.__apexBoot = function () {
       // item boxes: five places around the lap, one box on each side of the road
       for (var k = 0; k < 5; k++) {
         var i = Math.round(N * (k + 0.5) / 5) % N;
-        if (i > P0 - 6 && i < P1 + 6) i = P1 + 12;
+        if (inPitR(i, 6)) i = wrapI(P1 + 12);
         [-0.75 * W, -0.25 * W, 0.25 * W, 0.75 * W].forEach(function (lat) {
           var m = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.3, 1.3), new THREE.MeshLambertMaterial({ color: 0xf2b233, emissive: 0x6a3a00 }));
           var x = sideX(i, lat), z = sideZ(i, lat);
@@ -4861,21 +5007,24 @@ window.__apexBoot = function () {
       var def = {}; for (var key in base) def[key] = base[key];
       def.color = look.color;
       var skill = 1 - k * (inParty ? 0.012 : 0.035); // the rival on pole is the quickest
-      var top = base.maxV * lv.top * skill * agg * (weather.wet ? 0.97 : 1), lat = lv.lat * skill * agg * (weather.wet ? 0.8 : 1);
+      // single-seaters have downforce: they corner faster and brake much later than the road cars
+      var aero = base.open ? 1.28 : 1, brk = base.open ? 30 : 20;
+      var top = base.maxV * lv.top * skill * agg * (weather.wet ? 0.97 : 1), lat = lv.lat * aero * skill * agg * (weather.wet ? 0.8 : 1);
       // target speed around the lap: corner limit, then brake early enough to reach it
       var vt = new Float32Array(N);
       for (var i = 0; i < N; i++) vt[i] = Math.min(top, Math.sqrt(lat * RAD[i]));
       for (var pass = 0; pass < 2; pass++) {
         for (var j = N - 1; j >= 0; j--) {
-          var nx = vt[(j + 1) % N], lim = Math.sqrt(nx * nx + 2 * 20 * step);
+          var nx = vt[(j + 1) % N], lim = Math.sqrt(nx * nx + 2 * brk * step);
           if (vt[j] > lim) vt[j] = lim;
         }
       }
       var slot = gridSlot(quali.grid && quali.grid.indexOf(look.name) >= 0 ? quali.grid.indexOf(look.name) : k);
       var r = { name: look.name, css: look.css, def: def, obj: makeCar(def, RIVAL_NUMS[k % RIVAL_NUMS.length]), vt: vt, top: top,
                 s: slot.i, lap: -1, off: slot.off, lane: (k % 3 - 1) * W * 0.44, v: 0, x: 0, z: 0, h: 0, wheel: 0, finish: null,
-                cmp: ['M', 'S', 'H'][k % 3], tw: 100, used: {}, pit: null, pitNext: null };
+                cmp: ['M', 'S', 'H'][k % 3], tw: 100, used: {}, pit: null, pitNext: null, bi: k, plan: [] };
       r.used[r.cmp] = 1;
+      if (fm.on && !inParty) rivalStrategy(r, k);
       if (inParty) r.obj.group.traverse(function (o) { o.castShadow = false; }); // nine extra shadows cost too much
       scene.add(r.obj.group);
       rivals.push(r);
@@ -4900,7 +5049,7 @@ window.__apexBoot = function () {
       if (fm.on) {
         target *= Math.sqrt(CMP[r.cmp].grip * tyreGrip(r.tw / 100));
         r.tw = Math.max(0, r.tw - fPerLap(r.cmp) * r.v * dt / LEN);
-        if (r.pitNext && !r.pit && r.s > N - 140 / step) { r.pit = { ph: 'in', c: r.pitNext, t: 0 }; r.pitNext = null; }
+        if (r.pitNext && !r.pit && r.finish == null) { var ru = pitU(r.s); if (ru < P0 && ru > P0 - 90 / step) { r.pit = { ph: 'in', c: r.pitNext, t: 0, x: 0.2 + Math.random() * 0.7 }; r.pitNext = null; } }
       }
       if (r.finish != null) target = Math.min(target, 20);
       if (sc.on && !r.pit) target = scTarget(r, target);
@@ -4923,7 +5072,7 @@ window.__apexBoot = function () {
       r.off += clamp(want - r.off, -latR * dt, latR * dt);
 
       if (r.v < target) r.v = Math.min(target, r.v + r.def.accel * 0.8 * Math.max(0.15, 1 - r.v / (r.top * (r.drsOk ? 1.11 : 1.05))) * dt);
-      else r.v = Math.max(target, r.v - (r.spin ? 18 : 24) * dt);
+      else r.v = Math.max(target, r.v - (r.spin ? 18 : r.def.open ? 34 : 24) * dt);
       setBrakeLamps(r.obj, target < r.v - 0.5);
       r.s += r.v * dt / step;
       if (r.s >= N) {
@@ -4950,34 +5099,90 @@ window.__apexBoot = function () {
       }
     });
   }
-  // Formula: after each lap, decide whether to stop at the start of the next one, and on which tyres
-  function rivalPlan(r) {
-    var after = LAPS - r.lap - 1; // laps still to run after a stop at the next pass of the line
-    if (after < 1 || r.pitNext || r.pit) return;
-    var per = fPerLap(r.cmp), ruleNeed = fm.two && LAPS >= 3 && Object.keys(r.used).length < 2;
-    var lowSoon = r.tw - 2 * per < 12 && r.tw - per * (LAPS - r.lap) < 20;
-    if (!lowSoon && !(ruleNeed && after <= Math.ceil(LAPS / 2))) return;
-    var pick = null;
-    CMP_KEYS.forEach(function (c) { if (!pick && fPerLap(c) * after <= 80 && !(ruleNeed && c === r.cmp)) pick = c; });
-    if (!pick) pick = ruleNeed && r.cmp === 'H' ? 'M' : 'H';
-    r.pitNext = pick;
+  // Formula: each rival plans its race at the start: how many stops, on which laps, on which tyres. Every rival stops at least once.
+  function pitAutoTick(dt) {
+    if (bench.on) return;
+    var u = pitU(car.idx), lat = lateral(car.idx, car.x, car.z);
+    if (!pitAuto.on) {
+      var into = (u >= P0 && u <= P0 + PTAP && lat < -(W + K) + 0.3) || (u > P0 + PTAP && u < P1 - PTAP && lat < PWALL);
+      if (into) { pitAuto.on = true; pitAuto.ph = u < PB ? 'in' : 'out'; toast('PIT LANE', 'Limiter on: 80 km/h' + (fm.on ? ' · ' + CMP[tyreSt.pick].name + ' tyres ready' : '')); }
+      return;
+    }
+    if (pitAuto.ph === 'stop' && !pit.active) pitAuto.ph = 'out';
+    if (u >= P1 - 1 || u < P0 - 4) { pitAuto.on = false; pitAuto.ph = ''; }
+    // the limiter: never faster than 80 km/h between the boards
+    var spd = info.speed || 0;
+    if (u > P0 + PTAP * 0.6 && u < P1 - PTAP * 0.6 && spd > PLIM + 1) { var kk = Math.max(0, spd - 14 * dt) / spd; car.vx *= kk; car.vz *= kk; }
   }
-  // Formula: drive into the pit box, stand for the tyre change, and rejoin at the end of the pit lane
+  function pitAutoInput() {
+    var step = LEN / N, v = info.speed || 0, u = pitU(car.idx), ph = pitAuto.ph;
+    var ua = u + (6 + v * 0.35) / step, latT = ph === 'in' ? (ua > PB ? BOXO : boxLat(ua, PB)) : (ua < PB ? BOXO : boxLat(ua, PB));
+    var ia = wrapI(ua), tx = sideX(ia, latT), tz = sideZ(ia, latT);
+    var steer = clamp(-angDiff(car.h, Math.atan2(tx - car.x, tz - car.z)) * 2.6, -1, 1);
+    var want;
+    if (ph === 'in') { var dist = (PB - u) * step + 0.2; want = Math.min(u < P0 + PTAP * 0.5 ? PLIM + (P0 + PTAP * 0.5 - u) * step * 0.5 : PLIM, Math.max(0, Math.sqrt(2 * 5 * Math.max(0, dist)))); }
+    else if (ph === 'stop') want = 0;
+    else want = u > P1 - PTAP * 0.6 ? 60 : PLIM;
+    var up = v < want - 0.4, down = v > want + 1;
+    return { up: up, down: down && v > 0.5, gas: up ? 1 : 0, brk: down ? clamp((v - want) / 6, 0.3, 1) : 0, hand: false, steer: steer };
+  }
+  function rivalStrategy(r, k) {
+    var life = function (c) { return 70 / fPerLap(c); }, rule = fm.two && LAPS >= 3, c1 = r.cmp;
+    var best = null;
+    // one stop: try every lap and every second compound, keep the one that fits with the softest tyres
+    for (var a = 1; a < LAPS; a++) {
+      if (a > life(c1) + 0.3) break;
+      CMP_KEYS.forEach(function (c2) {
+        if (rule && c2 === c1) return;
+        if (LAPS - a > life(c2) + 0.3) return;
+        var score = a * CMP[c1].grip + (LAPS - a) * CMP[c2].grip - Math.abs(a - LAPS / 2) * 0.004;
+        if (!best || score > best.score) best = { score: score, plan: [{ lap: a, c: c2 }] };
+      });
+    }
+    if (!best) {
+      // two stops: three stints of about the same length
+      var a1 = Math.max(1, Math.round(LAPS / 3)), a2 = Math.max(a1 + 1, Math.round(LAPS * 2 / 3));
+      var cA = CMP_KEYS.filter(function (c) { return life(c) + 0.3 >= a2 - a1 && (!rule || c !== c1); })[0] || 'H';
+      var cB = CMP_KEYS.filter(function (c) { return life(c) + 0.3 >= LAPS - a2; })[0] || 'H';
+      best = { plan: [{ lap: a1, c: cA }, { lap: a2, c: cB }] };
+    }
+    // a little variety, so not every car stops on the same lap
+    if (best.plan.length === 1) { var st = best.plan[0], nl = st.lap + (k % 3) - 1; if (nl >= 1 && nl < LAPS && nl <= life(c1) + 0.3 && LAPS - nl <= life(st.c) + 0.3) st.lap = nl; }
+    r.plan = best.plan;
+  }
+  // at every pass of the line: is the planned stop at the end of this lap? if the tyres are going off early, stop now
+  function rivalPlan(r) {
+    var lapNo = r.lap + 1; // the lap just started, counted from 1
+    if (r.pitNext || r.pit || lapNo >= LAPS) return;
+    if (r.plan.length && r.plan[0].lap === lapNo) { r.pitNext = r.plan.shift().c; return; }
+    var per = fPerLap(r.cmp), after = LAPS - lapNo, ruleNeed = fm.two && LAPS >= 3 && Object.keys(r.used).length < 2;
+    if (r.tw - per * 1.05 < 18 || (ruleNeed && !r.plan.length && after <= 1)) {
+      var pick = null;
+      CMP_KEYS.forEach(function (c) { if (!pick && fPerLap(c) * after <= 80 && !(ruleNeed && c === r.cmp)) pick = c; });
+      r.pitNext = pick || (ruleNeed && r.cmp === 'H' ? 'M' : 'H');
+      if (r.plan.length && r.plan[0].lap <= lapNo + 1) r.plan.shift();
+    }
+  }
+  // Formula: follow the pit lane at the limiter, stop in this car's own box, change tyres, and rejoin at the exit
+  function boxLat(u, bu) {
+    var d = Math.abs(bu - u) * (LEN / N);
+    return d < 14 ? BOXO + (laneLat(u) - BOXO) * (d / 14) : laneLat(u);
+  }
   function rivalPit(r, dt, step) {
-    var p = r.pit, s = r.s;
+    var p = r.pit, u = pitU(r.s), bu = BOXI[(r.bi || 0) % BOXI.length];
     if (p.ph === 'in') {
-      if (s < P0 || s > PB + 6) return { want: 2.5 - W, target: 28 };
-      var dist = (PB - s) * step;
-      if (dist <= 0.5) { p.ph = 'stop'; p.t = 0; r.v = 0; return { want: BOXO, target: 0 }; }
-      return { want: BOXO, target: Math.max(1.5, Math.sqrt(2 * 7 * dist)) };
+      if (u < P0) return { want: -(W - 2), target: PLIM + Math.sqrt(2 * 14 * (P0 - u) * step) };
+      var dist = (bu - u) * step;
+      if (dist <= 0.4) { p.ph = 'stop'; p.t = 0; r.v = 0; return { want: BOXO, target: 0 }; }
+      return { want: boxLat(u, bu), target: Math.min(PLIM, Math.max(1.5, Math.sqrt(2 * 6 * dist))) };
     }
     if (p.ph === 'stop') {
       r.v = 0; p.t += dt;
-      if (p.t >= TIRE_TIME + 0.5) { r.tw = 100; r.cmp = p.c; r.used[r.cmp] = 1; p.ph = 'out'; }
+      if (p.t >= TIRE_TIME + p.x) { r.tw = 100; r.cmp = p.c; r.used[r.cmp] = 1; p.ph = 'out'; }
       return { want: BOXO, target: 0 };
     }
-    if (s > P1) { r.pit = null; return { want: r.lane, target: 99 }; }
-    return { want: s < PB + 25 / step ? BOXO : r.lane, target: 22 };
+    if (u >= P1 || u < P0 - 5) { r.pit = null; return { want: r.lane, target: 99 }; }
+    return { want: u > bu ? boxLat(u, bu) : BOXO, target: u > P1 - PTAP * 0.5 ? 45 : PLIM };
   }
   function renderResult() {
     if (party.on) return; // the party draws its own results
@@ -5130,7 +5335,14 @@ window.__apexBoot = function () {
     if (tyreSt.pick === tyreSt.c && !fRuleMet()) note = 'Same compound again: the two-compound rule is not met yet.';
     $('pitNote').textContent = note; $('pitNote').hidden = !note;
   }
-  function pickCmp(c) { if (!CMP[c] || !pit.active || !fm.on) return; tyreSt.pick = c; paintPitCmp(); }
+  function pickCmp(c) { if (!CMP[c] || !fm.on) return; tyreSt.pick = c; tyreSt.chosen = true; paintPitCmp(); paintNext(); }
+  // the tyre the crew gets ready for your next stop: shown on the HUD and on the touch button
+  function paintNext() {
+    var c = CMP[tyreSt.pick] || CMP.M;
+    $('nextTyreC').textContent = c.name; $('nextTyreDot').style.borderColor = c.css;
+    $('tTyreC').textContent = tyreSt.pick; $('tTyreC').style.borderColor = c.css;
+  }
+  function nextTyreReset() { if (fm.on) { tyreSt.pick = fSuggest(); tyreSt.chosen = false; paintNext(); } }
   function cycleCmp(d) { pickCmp(CMP_KEYS[(CMP_KEYS.indexOf(tyreSt.pick) + d + 3) % 3]); }
   Array.prototype.forEach.call($('pitCmp').querySelectorAll('button'), function (b) {
     b.addEventListener('click', function () { pickCmp(b.getAttribute('data-c')); });
@@ -5578,6 +5790,7 @@ window.__apexBoot = function () {
       sel = FORMULA_I; // Formula rules are for the single-seater only
       if (rebuildCar) rebuildCar();
     }
+    $('tDrift').hidden = fm.on; $('tTyre').hidden = !fm.on;
     cur = CARS[sel];
     if (isTouch && ctrl === 'tilt' && !tilt.ok) enableTilt(); // iOS grants motion access only from a tap
     $('intro').hidden = true; $('hud').hidden = false;
@@ -5609,6 +5822,7 @@ window.__apexBoot = function () {
     tyreSt.c = frules.start; tyreSt.used = {}; tyreSt.used[tyreSt.c] = 1; tyreSt.pick = tyreSt.c; tyreSt.pen = 0;
     strat.k = 1; strat.lapTw = 100; strat.pitted = false; strat.t = 0;
     hudL.best = null; hudL.delta = null; hudL.start = 0;
+    pitAuto.on = false; pitAuto.ph = ''; tyreSt.chosen = false; if (fm.on) nextTyreReset();
     $('fuelG').hidden = fm.on; $('pitFuelG').hidden = fm.on; $('pitCmp').hidden = !fm.on; $('pitNote').hidden = true;
     tyreLabel();
     gear.n = 1; gear.shiftT = 0; gear.cut = 0; car.yr = 0; car.axS = 0;
@@ -6849,7 +7063,7 @@ window.__apexBoot = function () {
     var G = gearCount(d), top = gearTop(d, gear.n) * vmax, low = gear.n > 1 ? gearTop(d, gear.n - 1) * vmax : 0;
     gear.rpm = clamp(Math.abs(u) / Math.max(1, top), 0.12, 1.08);
     gear.shiftT = Math.max(0, gear.shiftT - dt); gear.cut = Math.max(0, gear.cut - dt);
-    if ((assist.gears === 'auto' || scAutoOn()) && gear.shiftT <= 0) {
+    if ((assist.gears === 'auto' || scAutoOn() || pitAuto.on) && gear.shiftT <= 0) {
       if (gear.rpm > 0.96 && gear.n < G && up) shiftGear(1);
       else if (gear.n > 1 && Math.abs(u) < low * 0.9) shiftGear(-1);
     }
@@ -6934,7 +7148,7 @@ window.__apexBoot = function () {
     var vf = car.vx * fx + car.vz * fz, vr = car.vx * rx + car.vz * rz;
     var n = nearest(car.x, car.z, car.idx);
     var lat = lateral(n.i, car.x, car.z);
-    var inPad = n.i >= P0 && n.i <= P1 && lat <= PAD_IN + 0.6 && lat >= PAD_OUT;
+    var inPad = inPitR(n.i, 0) && lat <= PAD_IN + 0.6 && lat >= PAD_OUT;
     // on a real-world circuit the paved run-off outside a corner costs little; gravel costs most
     var runAs = ENV ? (lat > 0 ? ASP[n.i] : ASN[n.i]) : 0;
     var off = n.d > W + K + 0.4 + runAs && !inPad;
@@ -7029,14 +7243,28 @@ window.__apexBoot = function () {
       if (lim > 0) {
         var bo = Math.abs(bl) - (W + K + lim - 0.9);
         if (bo > 0 && bo < 6) {
-          var bs = bl > 0 ? 1 : -1, bx = TZ[n.i], bz = -TX[n.i];
-          car.x -= bs * bo * bx; car.z -= bs * bo * bz;
+          // ease back from the barrier: a big correction in one frame flung the car sideways
+          var bs = bl > 0 ? 1 : -1, bx = TZ[n.i], bz = -TX[n.i], bm = Math.min(bo, 0.25 + 6 * dt);
+          car.x -= bs * bm * bx; car.z -= bs * bm * bz;
           var bv = car.vx * bx + car.vz * bz;
           if (bv * bs > 0) { car.vx -= bv * bx; car.vz -= bv * bz; }
           var rub = Math.max(0, 1 - 1.5 * dt); car.vx *= rub; car.vz *= rub;
         }
       }
     }
+    // the pit wall: the track and the pit lane are kept apart between the entry and exit tapers
+    var pu = pitU(n.i);
+    if (pu >= P0 + PTAP && pu <= P1 - PTAP) {
+      var pl = lateral(n.i, car.x, car.z), side = (car.pwSide && Math.abs(pl - PWALL) < 2.5) ? car.pwSide : (pl > PWALL ? 1 : -1), gap = (pl - PWALL) * side;
+      if (gap < 1.3) {
+        var px2 = TZ[n.i], pz2 = -TX[n.i], mv = Math.min(1.3 - gap, 0.25 + 6 * dt);
+        car.x += side * mv * px2; car.z += side * mv * pz2;
+        var pv = car.vx * px2 + car.vz * pz2;
+        if (pv * side < 0) { car.vx -= pv * px2; car.vz -= pv * pz2; }
+        var rb2 = Math.max(0, 1 - 1.2 * dt); car.vx *= rb2; car.vz *= rb2;
+      }
+      car.pwSide = side;
+    } else car.pwSide = 0;
     // height: follow the ground, or fly when the ground drops away faster than the car can fall
     var gy = groundY(n.i, n.d, car.x, car.z);
     if (car.air) {
@@ -7068,7 +7296,7 @@ window.__apexBoot = function () {
   var smokeT = 0, hudT = 0, sprayT = 0;
 
   function update(dt) {
-    var inp = (state === 'racing' && !pit.active && !paused) ? (scAutoOn() ? scAutoInput() : readInput()) : NO_INPUT;
+    var inp = (state === 'racing' && !pit.active && !paused) ? (pitAuto.on ? pitAutoInput() : scAutoOn() ? scAutoInput() : readInput()) : NO_INPUT;
 
     if (state === 'countdown') {
       countT += dt;
@@ -7098,6 +7326,7 @@ window.__apexBoot = function () {
             car.tires = 100; tyreSt.c = tyreSt.pick; tyreSt.used[tyreSt.c] = 1; tyreLabel(); strat.pitted = true;
             pit.active = false; pit.cool = true; $('pitPanel').hidden = true;
             toast('Pit stop ' + pit.t.toFixed(1) + ' s', CMP[tyreSt.c].name + ' tyres on. Go!');
+            nextTyreReset();
           }
         } else {
         car.fuel = Math.min(100, car.fuel + FUEL_RATE * dt);
@@ -7109,9 +7338,11 @@ window.__apexBoot = function () {
         }
       } else if (!pit.cool && bd < 2.8 && info.speed < 2.2) {
         pit.active = true; pit.t = 0; car.vx = car.vz = 0; $('pitPanel').hidden = false;
-        if (fm.on) { tyreSt.pick = fSuggest(); paintPitCmp(); }
+        if (fm.on) { if (!tyreSt.chosen) tyreSt.pick = fSuggest(); paintPitCmp(); }
+        pitAuto.on = true; pitAuto.ph = 'stop';
       }
       if (pit.cool && bd > 5) pit.cool = false;
+      pitAutoTick(dt);
     }
 
     if (party.on && state === 'racing') partyTick(dt);
@@ -7295,7 +7526,9 @@ window.__apexBoot = function () {
         var needCmp = !fRuleMet() && fLapsLeft() <= 2 && fLapsLeft() >= 1;
         setText('boxChip', needCmp ? 'Pit: second compound needed' : 'Box this lap');
         setHidden('boxChip', !(state === 'racing' && !pit.active && (car.tires < 28 || needCmp)));
-      } else setHidden('boxChip', !(state === 'racing' && !party.on && !pit.active && (car.fuel < 25 || car.tires < 35)));
+        setHidden('nextTyre', !(raceOn && !quali.on && state === 'racing'));
+        if (!tyreSt.chosen && !pit.active && (strat.t % 30) === 2) { var sg = fSuggest(); if (sg !== tyreSt.pick) { tyreSt.pick = sg; paintNext(); } }
+      } else { setHidden('boxChip', !(state === 'racing' && !party.on && !pit.active && (car.fuel < 25 || car.tires < 35))); setHidden('nextTyre', true); }
       if (pit.active) {
         var tp = Math.min(1, pit.t / TIRE_TIME) * 100;
         $('pitFuelBar').style.width = car.fuel.toFixed(1) + '%'; $('pitFuelPct').textContent = Math.floor(car.fuel) + '%';
