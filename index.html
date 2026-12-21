@@ -3043,6 +3043,7 @@ window.__apexBoot = function () {
       var q = null;
       net.players.forEach(function (o) { if (o.peer === p.peer) q = o; });
       if (q) {
+        if (q.miss) { logEv('online: player ' + (q.id + 1) + ' back'); q.miss = 0; }
         var nm = cleanName(p.presence.name), cr = carIdx(p.presence.car);
         if (q.name !== nm || q.car !== cr) { q.name = nm; q.car = cr; changed = true; }
         if (p.presence.s !== net.seen[p.peer]) { net.seen[p.peer] = p.presence.s; var m = stateOf(p.presence.s, q.id); if (m) onState(m); }
@@ -3063,6 +3064,7 @@ window.__apexBoot = function () {
       var now = Date.now();
       if (!q.miss) { q.miss = now; setTimeout(function () { if (net.R) roomHostPeers(); }, 5200); return; }
       if (now - q.miss < 5000) return;
+      logEv('online: player ' + (q.id + 1) + ' gone from the room for 5 s, seat freed');
       net.players = net.players.filter(function (o) { return o !== q; });
       delete net.seen[q.peer];
       dropRemote(q.id);
@@ -3125,10 +3127,24 @@ window.__apexBoot = function () {
       showLobby();
       return;
     }
+    if (!me) return; // the room can answer before it lists this copy of the game; wait for the next answer
     if (hp !== net.lastHost) {
       net.lastHost = hp;
-      var players = cleanPlayers(hp.players), still = me && players.some(function (o) { return o.peer === me.peer && o.id === net.id; });
-      if (!still) { netFail('Lost the connection to the host.'); return; }
+      var players = cleanPlayers(hp.players), still = players.some(function (o) { return o.peer === me.peer && o.id === net.id; });
+      if (!still) {
+        // the host may have lost sight of this player for a moment; give up only if the seat stays gone
+        logEv('online: seat ' + net.id + ' missing from the host list (' + players.map(function (o) { return o.id; }).join(',') + ')');
+        if (!net.seatGone) net.seatGone = setTimeout(function () {
+          net.seatGone = 0;
+          if (!net.R || !net.on) return;
+          var h2 = null, me2 = null;
+          net.R.peers().forEach(function (p) { if (p.sameTab) me2 = p; else if (p.peer === net.hostPeer && mine(p)) h2 = p; });
+          var ok2 = h2 && me2 && cleanPlayers(h2.presence.players).some(function (o) { return o.peer === me2.peer && o.id === net.id; });
+          if (!ok2) netFail('Lost the connection to the host.');
+        }, 6000);
+        return;
+      }
+      if (net.seatGone) { clearTimeout(net.seatGone); net.seatGone = 0; }
       var gone = net.players.filter(function (o) { return !players.some(function (n) { return n.id === o.id; }); });
       net.players = players; net.track = trackIdx(hp.track);
       gone.forEach(function (o) { dropRemote(o.id); });
@@ -3159,6 +3175,7 @@ window.__apexBoot = function () {
     var p = net.peer;
     if (net.timer) { clearTimeout(net.timer); net.timer = 0; }
     if (net.hostGone) { clearTimeout(net.hostGone); net.hostGone = 0; }
+    if (net.seatGone) { clearTimeout(net.seatGone); net.seatGone = 0; }
     net.peer = null; net.hostConn = null; net.conns = []; net.players = [];
     net.on = net.host = net.busy = net.racing = false; net.code = '';
     if (mode === 'online') mode = 'time';
@@ -3338,7 +3355,14 @@ window.__apexBoot = function () {
       c.on('close', function () {
         if (tok === net.tok) netFail(net.on ? 'The host left, so the room closed.' : 'Could not join room ' + code + '.');
       });
-      c.on('error', function () { if (tok === net.tok) netFail('Lost the connection to the host.'); });
+      c.on('error', function (e) {
+        if (tok !== net.tok) return;
+        var type = e && e.type;
+        logEv('online link error: ' + type + (e && e.message ? ' (' + String(e.message).slice(0, 120) + ')' : '') + ', link ' + (c.open ? 'open' : 'closed'));
+        // a message that could not be sent is not the end of the link; a failed or closed link is
+        if (c.open && type !== 'negotiation-failed' && type !== 'connection-closed') return;
+        netFail(net.on ? 'Lost the connection to the host.' : LINK_FAIL);
+      });
     });
     peer.on('error', function (err) {
       if (tok !== net.tok || net.on) return; // once joined, the direct link to the host is what matters
