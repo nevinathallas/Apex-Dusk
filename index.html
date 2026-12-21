@@ -3898,8 +3898,8 @@ window.__apexBoot = function () {
     var paint = new THREE.Color(def.color), dark = new THREE.Color(0x111114), carbon = new THREE.Color(0x1c1d22), carbon2 = new THREE.Color(0x2a2b32),
         white = new THREE.Color(0xf1ece3), helmetC = new THREE.Color(def.accent || '#f2b233');
     var light = lum(paint) > 0.5, accentHex = def.accent || (light ? '#16161b' : '#f4f1ea'), accentC = new THREE.Color(accentHex);
-    var paint2 = paint.clone().multiplyScalar(0.8);
-    var ZF = 1.5, ZR = -1.7, RW = 0.36, TWF = 0.3, TWR = 0.4;                // axles, tyre radius and widths
+    var paint2 = paint.clone().multiplyScalar(0.8), darkTone = paint.clone().multiplyScalar(0.35).lerp(new THREE.Color(0x15161c), 0.35);
+    var ZF = 1.5, ZR = -1.7, RW = 0.36, TWF = 0.34, TWR = 0.42;                // axles, tyre radius and widths
     var XF = Wd / 2 - TWF / 2, XR = Wd / 2 - TWR / 2;                          // wheel centre lines
     var parts = [], cols = [];
     function add(g, c, x, y, z) { if (x || y || z) g.translate(x || 0, y || 0, z || 0); parts.push(g); cols.push(c); }
@@ -3951,20 +3951,20 @@ window.__apexBoot = function () {
       [2.2, 0.15, 0.07, 0.22, 0.055, 0.285, 0],
       [1.9, 0.16, 0.095, 0.26, 0.07, 0.34, 0],
       [1.55, 0.16, 0.12, 0.31, 0.09, 0.41, 0],
-      [1.2, 0.13, 0.155, 0.38, 0.12, 0.5, 0],
-      [0.95, 0.1, 0.2, 0.46, 0.15, 0.58, 0],
-      [0.8, 0.09, 0.235, 0.52, 0.17, 0.63, 0],
-      [0.7, 0.09, 0.25, 0.56, 0.18, 0.645, 1],
-      [0.45, 0.09, 0.27, 0.58, 0.19, 0.65, 1],
-      [0.22, 0.09, 0.28, 0.6, 0.19, 0.655, 1],
-      [0.1, 0.09, 0.285, 0.62, 0.14, 0.8, 0],
-      [-0.02, 0.09, 0.285, 0.62, 0.105, 0.93, 0],
-      [-0.22, 0.09, 0.28, 0.6, 0.095, 0.9, 0],
-      [-0.5, 0.09, 0.26, 0.56, 0.085, 0.8, 0],
-      [-0.85, 0.1, 0.23, 0.5, 0.075, 0.68, 0],
-      [-1.2, 0.12, 0.19, 0.44, 0.07, 0.57, 0],
-      [-1.55, 0.15, 0.15, 0.4, 0.07, 0.49, 0],
-      [-1.85, 0.2, 0.12, 0.38, 0.07, 0.44, 0],
+      [1.2, 0.13, 0.15, 0.37, 0.115, 0.48, 0],
+      [0.85, 0.1, 0.2, 0.45, 0.15, 0.57, 0],
+      [0.55, 0.09, 0.235, 0.52, 0.17, 0.63, 0],
+      [0.44, 0.09, 0.25, 0.56, 0.18, 0.645, 1],
+      [0.15, 0.09, 0.27, 0.58, 0.19, 0.65, 1],
+      [-0.1, 0.09, 0.28, 0.6, 0.19, 0.655, 1],
+      [-0.22, 0.09, 0.285, 0.62, 0.14, 0.8, 0],
+      [-0.36, 0.09, 0.285, 0.62, 0.105, 0.93, 0],
+      [-0.56, 0.09, 0.28, 0.6, 0.095, 0.89, 0],
+      [-0.82, 0.09, 0.26, 0.56, 0.085, 0.79, 0],
+      [-1.12, 0.1, 0.23, 0.5, 0.075, 0.67, 0],
+      [-1.42, 0.12, 0.19, 0.44, 0.07, 0.56, 0],
+      [-1.68, 0.15, 0.15, 0.4, 0.07, 0.49, 0],
+      [-1.9, 0.2, 0.12, 0.38, 0.07, 0.44, 0],
       [-2.1, 0.24, 0.09, 0.36, 0.06, 0.4, 0],
       [-2.3, 0.27, 0.06, 0.35, 0.045, 0.37, 0]
     ];
@@ -3991,21 +3991,21 @@ window.__apexBoot = function () {
     }
     var spine = loft(rings, function (seg, i) {
       var rg = rings[i], rg2 = rings[i + 1];
-      if (seg === 0) return CARB;
+      if (seg <= 1) return CARB;
       if (rg.dip && rg2.dip && seg >= 5) return HOLE;
       return PAINT;
     }, function () { return CARB; });
 
     // ---------------- sidepods: letterbox inlets up front, an undercut beneath, a downwash ramp toward the gearbox ----------------
     var SP = [ // z, bottom y, half width, top y
-      [0.72, 0.34, 0.55, 0.6],
-      [0.62, 0.24, 0.66, 0.62],
-      [0.4, 0.16, 0.72, 0.62],
-      [0.1, 0.13, 0.72, 0.6],
-      [-0.25, 0.12, 0.68, 0.55],
-      [-0.6, 0.12, 0.58, 0.48],
-      [-0.95, 0.13, 0.44, 0.4],
-      [-1.3, 0.15, 0.3, 0.32]
+      [0.42, 0.36, 0.56, 0.6],
+      [0.32, 0.26, 0.67, 0.615],
+      [0.12, 0.17, 0.73, 0.615],
+      [-0.15, 0.13, 0.73, 0.59],
+      [-0.45, 0.12, 0.67, 0.53],
+      [-0.75, 0.12, 0.56, 0.46],
+      [-1.05, 0.13, 0.43, 0.39],
+      [-1.35, 0.15, 0.3, 0.32]
     ];
     var spC = [1, 2, 3].map(function (k) { return curve(SP.slice().reverse().map(function (r) { return [r[0], r[k]]; })); });
     function lerpSP(z) { return [z, spC[0](z), spC[1](z), spC[2](z)]; }
@@ -4013,9 +4013,10 @@ window.__apexBoot = function () {
     for (ri = 0; ri <= 34; ri++) {
       z = SP[SP.length - 1][0] + (SP[0][0] - SP[SP.length - 1][0]) * ri / 34; s = lerpSP(z);
       var b0 = s[1], w0 = s[2], t0 = s[3], hh = t0 - b0;
-      prings.push({ z: z, pts: [[0, b0], [w0 * 0.55, b0], [w0 * 0.84, b0 + hh * 0.3], [w0 * 0.98, b0 + hh * 0.62], [w0, b0 + hh * 0.8], [w0 * 0.97, b0 + hh * 0.93], [w0 * 0.86, t0], [0.18, t0 + 0.01]] });
+      prings.push({ z: z, pts: [[0, b0], [w0 * 0.5, b0], [w0 * 0.72, b0 + hh * 0.22], [w0 * 0.93, b0 + hh * 0.55], [w0, b0 + hh * 0.72], [w0 * 0.96, b0 + hh * 0.8], [w0 * 0.8, t0 - 0.03], [0.18, t0 + 0.02]] });
     }
-    var pods = loft(prings, function (seg) { return seg <= 1 ? CARB : PAINT; }, function () { return HOLE; });
+    var DARKP = { b: 'trim', c: darkTone };
+    var pods = loft(prings, function (seg, i) { if (seg <= 2) return CARB; var zz = prings[i].z; return zz < -0.5 ? DARKP : PAINT; }, function () { return HOLE; });
     // ---------------- floor, its edge, and the diffuser ----------------
     var fl = new THREE.Shape(), fw = 0.82, fz0 = 1.12, fz1 = -1.42;
     fl.moveTo(-0.2, fz0); fl.lineTo(0.2, fz0); fl.quadraticCurveTo(0.55, fz0 - 0.02, 0.6, fz0 - 0.2); fl.quadraticCurveTo(fw, 0.75, fw, 0.5);
@@ -4037,8 +4038,8 @@ window.__apexBoot = function () {
 
     // ---------------- front wing: four elements that sweep up and back toward rounded end plates ----------------
     var FW = Wd / 2 - 0.03;
-    function rise(ax, k) { return 0.055 + k * 0.032 + 0.125 * Math.pow(smooth((ax - 0.22) / (FW - 0.22)), 1.4) * (0.55 + k * 0.18); }
-    function back(ax, k) { return 2.47 - k * 0.12 - 0.22 * smooth((ax - 0.35) / (FW - 0.35)) * (0.5 + k * 0.25); }
+    function rise(ax, k) { return 0.055 + k * 0.032 + 0.1 * Math.pow(smooth((ax - 0.22) / (FW - 0.22)), 1.4) * (0.55 + k * 0.18); }
+    function back(ax, k) { return 2.47 - k * 0.09 - 0.12 * smooth((ax - 0.35) / (FW - 0.35)) * (0.5 + k * 0.25); }
     var fe = [[0.3, 0.1, 0.07, 0.06, carbon], [0.18, 0.1, 0.09, 0.32, paint], [0.15, 0.1, 0.09, 0.55, paint], [0.13, 0.1, 0.09, 0.8, accentC]];
     fe.forEach(function (e, k) {
       [-1, 1].forEach(function (sd) {
@@ -4050,48 +4051,48 @@ window.__apexBoot = function () {
     [-1, 1].forEach(function (sd) {
       // end plate: low at the front, rounded over the top, swept back to the tyre
       var ex = sd * (FW + 0.005);
-      plate([[2.48, 0.035], [2.0, 0.035], [1.96, 0.13], [1.99, 0.24], [2.1, 0.29], [2.26, 0.25], [2.4, 0.16], [2.48, 0.09]], 0.016, ex, paint2);
+      plate([[2.48, 0.035], [2.0, 0.035], [1.97, 0.12], [2.0, 0.22], [2.1, 0.27], [2.28, 0.24], [2.42, 0.15], [2.48, 0.08]], 0.018, ex, carbon2);
       add(rbox(0.09, 0.012, 0.52, 0.004), carbon, ex - sd * 0.03, 0.036, 2.23);
       // the nose sits on the second element on two short pylons
       plate([[2.32, 0.1], [2.05, 0.12], [2.08, 0.2], [2.3, 0.2]], 0.014, sd * 0.06, carbon);
     });
 
     // ---------------- cockpit, driver and halo ----------------
-    var zd = 0.36, dy = 0.52;
+    var zd = 0.03, dy = 0.52;
     add(rbox(0.38, 0.16, 0.3, 0.06), new THREE.Color(0x2a2c36), 0, dy, zd - 0.05);           // shoulders
     var helmet = new THREE.SphereGeometry(0.13, 20, 14); helmet.scale(1, 1, 1.12); add(helmet, helmetC, 0, dy + 0.18, zd);
     var visor = new THREE.SphereGeometry(0.132, 16, 6, -0.95, 1.9, 1.15, 0.5); add(visor, dark, 0, dy + 0.18, zd + 0.004);
     add(rbox(0.05, 0.02, 0.3, 0.008), white, 0, dy + 0.31, zd - 0.02);
     // headrest pads either side of the helmet
-    [-1, 1].forEach(function (sd) { add(rbox(0.08, 0.1, 0.32, 0.03), carbon2, sd * 0.2, 0.64, 0.25); });
+    [-1, 1].forEach(function (sd) { add(rbox(0.08, 0.1, 0.32, 0.03), carbon2, sd * 0.2, 0.64, -0.08); });
     var hy = 0.86;
     var haloPath = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.27, 0.64, 0.12), new THREE.Vector3(-0.28, 0.78, 0.2), new THREE.Vector3(-0.24, hy - 0.01, 0.42),
-      new THREE.Vector3(-0.12, hy + 0.01, 0.62), new THREE.Vector3(0, hy + 0.015, 0.68), new THREE.Vector3(0.12, hy + 0.01, 0.62),
-      new THREE.Vector3(0.24, hy - 0.01, 0.42), new THREE.Vector3(0.28, 0.78, 0.2), new THREE.Vector3(0.27, 0.64, 0.12)]);
-    var haloG = new THREE.TubeGeometry(haloPath, 48, 0.03, 10, false); haloG.scale(1, 1, 1); add(haloG, carbon);
-    strut([0, hy + 0.01, 0.68], [0, 0.6, 0.9], 0.055, carbon);                                   // the centre pillar
+      new THREE.Vector3(-0.27, 0.64, -0.21), new THREE.Vector3(-0.28, 0.78, -0.13), new THREE.Vector3(-0.24, hy - 0.01, 0.09),
+      new THREE.Vector3(-0.12, hy + 0.01, 0.29), new THREE.Vector3(0, hy + 0.015, 0.35), new THREE.Vector3(0.12, hy + 0.01, 0.29),
+      new THREE.Vector3(0.24, hy - 0.01, 0.09), new THREE.Vector3(0.28, 0.78, -0.13), new THREE.Vector3(0.27, 0.64, -0.21)]);
+    var haloG = new THREE.TubeGeometry(haloPath, 48, 0.03, 10, false); add(haloG, carbon);
+    strut([0, hy + 0.01, 0.35], [0, 0.6, 0.57], 0.055, carbon);                                   // the centre pillar
     // the airbox: a rounded intake over the driver's head, a camera pod on top, the roll hoop behind
     var ab = new THREE.Shape(); ab.moveTo(-0.1, 0.72); ab.lineTo(0.1, 0.72); ab.quadraticCurveTo(0.12, 0.88, 0, 0.92); ab.quadraticCurveTo(-0.12, 0.88, -0.1, 0.72);
-    var abg = new THREE.ShapeGeometry(ab, 6); abg.translate(0, 0, 0.105); add(abg, dark);
-    add(rbox(0.07, 0.05, 0.14, 0.02), carbon, 0, 0.955, -0.06);
-    add(rbox(0.16, 0.035, 0.06, 0.012), white, 0, 0.945, 0.04);
+    var abg = new THREE.ShapeGeometry(ab, 6); abg.translate(0, 0, -0.225); add(abg, dark);
+    add(rbox(0.07, 0.05, 0.14, 0.02), carbon, 0, 0.955, -0.4);
+    add(rbox(0.16, 0.035, 0.06, 0.012), white, 0, 0.945, -0.3);
     // a small fin along the engine cover
-    plate([[-0.25, 0.9], [-0.25, 0.86], [-1.55, 0.49], [-1.75, 0.6], [-1.3, 0.7], [-0.6, 0.84]], 0.012, 0, paint);
+    plate([[-0.5, 0.9], [-0.5, 0.86], [-1.65, 0.48], [-1.82, 0.6], [-1.42, 0.68], [-0.85, 0.82]], 0.012, 0, darkTone);
     // mirrors on stalks from the cockpit sides
     [-1, 1].forEach(function (sd) {
-      var mx = sd * 0.43, my = 0.7, mz = 0.72;
-      var mh = new THREE.SphereGeometry(0.07, 12, 8); mh.scale(1.5, 0.6, 0.55); add(mh, paint, mx, my, mz);
-      add(rbox(0.17, 0.065, 0.01, 0.004), new THREE.Color(0x9fb4c8), mx, my, mz - 0.032);
-      strut([sd * 0.24, 0.6, 0.78], [mx - sd * 0.05, my - 0.01, mz], 0.02, carbon);
-      strut([sd * 0.5, 0.6, 0.62], [mx + sd * 0.04, my - 0.02, mz], 0.016, carbon);
+      var mx = sd * 0.42, my = 0.69, mz = 0.38;
+      var mh = new THREE.SphereGeometry(0.07, 12, 8); mh.scale(1.5, 0.62, 0.6); add(mh, paint, mx, my, mz);
+      add(rbox(0.17, 0.065, 0.01, 0.004), new THREE.Color(0x9fb4c8), mx, my, mz - 0.034);
+      plate([[mz + 0.03, 0.6], [mz - 0.1, 0.6], [mz - 0.04, my - 0.02], [mz + 0.04, my - 0.02]], 0.022, mx, carbon);   // stalk down to the sidepod
+      strut([sd * 0.25, 0.64, mz + 0.02], [mx - sd * 0.08, my, mz], 0.018, carbon);
     });
     // cooling outlet at the back of the engine cover, gearbox and crash structure
     add(rbox(0.13, 0.06, 0.12, 0.02), dark, 0, 0.42, -2.18);
     add(rbox(0.12, 0.1, 0.36, 0.03), carbon, 0, 0.33, -2.3);
 
     // ---------------- rear wing: main plane and flap whose tips curl down into the end plates ----------------
-    var rww = 0.5, rwy = 0.86;
+    var rww = 0.53, rwy = 0.86;
     function uPath(half, y, dropTo, rad, z, n) {
       var r = [], k, seg = n || 10;
       // left tip going up, across the top, down the right tip
@@ -4102,19 +4103,19 @@ window.__apexBoot = function () {
       for (k = 1; k <= 3; k++) r.push([half, y - rad - (y - rad - dropTo) * k / 3, z]);
       return r;
     }
-    sweep(uPath(rww, rwy, 0.48, 0.14, -2.02), 0.34, 0.1, 0.07, 0.12, paint);
+    sweep(uPath(rww, rwy, 0.4, 0.15, -2.0), 0.38, 0.11, 0.07, 0.12, paint);
     // the swan-neck pylon up to the main plane, and the beam wing below
     [-1, 1].forEach(function (sd) {
       plate([[-1.85, 0.36], [-2.0, 0.46], [-2.05, 0.66], [-2.02, 0.85], [-2.12, 0.85], [-2.14, 0.62], [-2.08, 0.36]], 0.02, sd * 0.05, carbon);
     });
-    sweep(span(-0.44, 0.44, 8, function () { return 0.41; }, function () { return -2.0; }), 0.15, 0.11, 0.07, 0.18, carbon);
-    sweep(span(-0.44, 0.44, 8, function () { return 0.47; }, function () { return -2.12; }), 0.12, 0.11, 0.07, 0.42, carbon);
+    sweep(span(-0.46, 0.46, 8, function () { return 0.4; }, function () { return -1.98; }), 0.18, 0.11, 0.07, 0.18, paint2);
+    sweep(span(-0.46, 0.46, 8, function () { return 0.47; }, function () { return -2.13; }), 0.14, 0.11, 0.07, 0.42, carbon);
     // the upper flap on its own group, so it can lie flat when DRS opens
-    var flapG = new THREE.Group(); flapG.position.set(0, rwy + 0.055, -2.26);
+    var flapG = new THREE.Group(); flapG.position.set(0, rwy + 0.06, -2.28);
     var save = parts.length;
-    sweep(uPath(rww - 0.015, 0.0, -0.07, 0.07, 0.0, 8), 0.2, 0.1, 0.07, 0.0, paint2);
+    sweep(uPath(rww - 0.015, 0.0, -0.08, 0.07, 0.0, 8), 0.25, 0.1, 0.07, 0.0, accentC);
     var flapGeo = parts.pop(); cols.pop();
-    add(rbox(0.03, 0.06, 0.03, 0.008), carbon, 0, rwy + 0.06, -2.24);                       // the DRS actuator pod
+    add(rbox(0.03, 0.06, 0.03, 0.008), carbon, 0, rwy + 0.06, -2.26);                       // the DRS actuator pod
 
     // ---------------- suspension: wishbones and push rods, out to each upright ----------------
     [[ZF, XF - TWF / 2 + 0.02, 0.17], [ZR, XR - TWR / 2 + 0.02, 0.2]].forEach(function (w) {
@@ -4135,12 +4136,12 @@ window.__apexBoot = function () {
       x.fillStyle = hexCss(paint); x.fillRect(0, 0, cv.width, cv.height);
       function uu(z) { return (z - rings[0].z) / span0; }
       band(0.5 - 0.06 / perim, 0.5 + 0.06 / perim, uu(1.0), 1, accentHex);                  // stripe down the nose
-      band(0.5 - 0.03 / perim, 0.5 + 0.03 / perim, uu(-1.9), uu(-0.3), accentHex);           // and along the engine cover
+      var g2 = x.createLinearGradient(uu(-0.48) * cv.width, 0, uu(-0.53) * cv.width, 0); g2.addColorStop(0, hexCss(paint)); g2.addColorStop(1, hexCss(darkTone));
+      x.fillStyle = g2; x.fillRect(uu(-2.3) * cv.width, V[2] * cv.height, (uu(-0.45) - uu(-2.3)) * cv.width, (1 - 2 * V[2]) * cv.height);
+      band(0.5 - 0.035 / perim, 0.5 + 0.035 / perim, uu(-2.0), uu(-0.5), accentHex);           // and along the engine cover
       band(V[3] - 0.02, V[4], uu(-1.8), uu(0.95), 'rgba(0,0,0,0.18)');
       band(1 - V[4], 1 - V[3] + 0.02, uu(-1.8), uu(0.95), 'rgba(0,0,0,0.18)');
       place(uu(1.72), 0.5, 'top', function (c) { roundel(c, num, 8); });
-      place(uu(-0.75), (V[4] + V[5]) / 2, 'right', function (c) { roundel(c, num, 10); });
-      place(uu(-0.75), 1 - (V[4] + V[5]) / 2, 'left', function (c) { roundel(c, num, 10); });
       var nameImg = wordImg('APEX DUSK', accentHex, false);
       ['right', 'left'].forEach(function (sd) { place(uu(1.25), sd === 'right' ? (V[2] + V[3]) / 2 : 1 - (V[2] + V[3]) / 2, sd, function (c) { putWord(c, nameImg, 5); }); });
     });
@@ -4148,7 +4149,7 @@ window.__apexBoot = function () {
     var allParts = [spine.trim, pods.trim, pods.paint].concat(parts), allCols = [null, null, null].concat(cols);
     var shell = new THREE.Mesh(mergeGeos(allParts, allCols), mats.trim); shell.castShadow = true; body.add(shell);
     var skin = new THREE.Mesh(spine.paint, mats.paint); skin.castShadow = true; body.add(skin);
-    var flap = new THREE.Mesh(mergeGeos([flapGeo], [paint2]), mats.trim); flap.castShadow = true; flapG.add(flap); flapG.rotation.x = 0.5; body.add(flapG);
+    var flap = new THREE.Mesh(mergeGeos([flapGeo], [accentC]), mats.trim); flap.castShadow = true; flapG.add(flap); flapG.rotation.x = 0.5; body.add(flapG);
     var tailMat = new THREE.MeshBasicMaterial({ color: 0xb01a14 });
     var lamp = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.07, 0.03), tailMat); lamp.position.set(0, 0.33, -2.49); body.add(lamp);  // rain light
     var glow = glowSprite(); glow.position.set(0, 0.33, -2.55); glow.scale.set(0.6, 0.45, 1); body.add(glow);
@@ -8299,7 +8300,7 @@ window.__apexBoot = function () {
     } else if (camMode === 'tcam') {
       // fixed to the car, just above and behind the driver's helmet, looking down the road
       var g = carObj.group; g.updateMatrixWorld();
-      var oc = cur.open, cy = oc ? 1.36 : (carObj.roofY || 1.35) + 0.42, cz = oc ? 0.05 : (cur.cabinZ || 0) - 0.45;
+      var oc = cur.open, cy = oc ? 1.13 : (carObj.roofY || 1.35) + 0.42, cz = oc ? -0.3 : (cur.cabinZ || 0) - 0.45; // a formula car's camera sits on the airbox, behind the helmet
       camV.set(0, cy, cz).applyMatrix4(g.matrixWorld); camT.set(0, cy - 0.55, cz + 14).applyMatrix4(g.matrixWorld);
       camera.position.copy(camV); camera.up.set(0, 1, 0); camera.lookAt(camT);
       camH = car.h; camSnap = true;
