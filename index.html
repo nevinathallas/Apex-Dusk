@@ -151,6 +151,11 @@
   .drs.avail { background: var(--warn); color: #111; }
   .drs.sc { bottom: calc(env(safe-area-inset-bottom, 0px) + 160px); background: var(--warn); color: #111; animation: scBlink 1s steps(2) infinite; }
   @keyframes scBlink { 50% { background: #ff7a1a; } }
+  .strat { margin-top: 6px; padding: 4px 8px; background: rgba(10, 26, 84, 0.72); border: 2px solid #111; font-family: var(--mono, monospace); font-size: 11px; line-height: 1.45; color: #fff; text-transform: uppercase; letter-spacing: 0.04em; max-width: 210px; }
+  .strat .label { color: var(--warn); font-size: 10px; }
+  .strat b { font-weight: 800; }
+  .strat .go { color: #6cf08a; } .strat .now { color: var(--warn); } .strat .late { color: #ff6b5e; }
+  .is-touch .strat { font-size: 9px; padding: 3px 6px; max-width: 170px; }
   .drs.open { background: #1fbf4a; color: #fff; text-shadow: 1px 1px 0 #111; }
   #toast small { display: block; font-family: var(--mono); font-weight: 500; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--good); margin-top: 4px; }
 
@@ -606,6 +611,7 @@
       <div class="gauge"><span class="label" id="tireLbl">Tires</span><div class="gbar"><i id="tireBar"></i></div><b id="tirePct">100%</b></div>
     </div>
     <div class="chip" id="boxChip" hidden>Box this lap</div>
+    <div class="strat" id="strat" hidden><div class="label">Strategy</div><div id="stratTyre"></div><div id="stratPlan"></div></div>
     <div class="chip evt" id="evtChip" hidden></div>
     <div class="best" id="partyRow" hidden></div>
     <div class="item" id="itemBox" hidden><span class="label">Item</span><b id="itemName">None</b><span class="label key-only">press E</span></div>
@@ -4585,6 +4591,38 @@ window.__apexBoot = function () {
   function fRuleMet() { return !fRuleOn() || Object.keys(tyreSt.used).length > 1; }
   function fLapsLeft() { return Math.max(0, LAPS - Math.floor(Math.max(0, pProg) / N)); }
   // what the crew gets ready: a different compound while the rule still needs one, Softs for a short run to the flag
+  // strategy: how long these tyres last at your pace, and when to stop
+  var strat = { k: 1, lapTw: 100, pitted: false, t: 0 };
+  function sPerLap(c) { return fPerLap(c) * strat.k; }
+  function stratLap() {
+    if (!strat.pitted && strat.lapTw - car.tires > 0.2) {
+      var m = (strat.lapTw - car.tires) / fPerLap(tyreSt.c);
+      strat.k = clamp(strat.k * 0.4 + m * 0.6, 0.5, 2);
+    }
+    strat.pitted = false; strat.lapTw = car.tires;
+  }
+  // the compound for a stint of n laps: the softest that lasts, and a different one while the rule still needs it
+  function stratCmp(n, notC) {
+    var order = ['S', 'M', 'H'];
+    for (var k = 0; k < 3; k++) { var c = order[k]; if (c === notC) continue; if (n * sPerLap(c) <= 72) return c; }
+    return notC === 'H' ? 'M' : 'H';
+  }
+  function stratPlan() {
+    var cur = clamp(Math.floor(Math.max(0, pProg) / N) + 1, 1, LAPS), left = LAPS - Math.max(0, pProg) / N;
+    var per = sPerLap(tyreSt.c), lastFor = Math.max(0, (car.tires - 22) / per);
+    var out = { tyre: CMP[tyreSt.c].name + ' ' + Math.ceil(car.tires) + '% · ~' + (lastFor >= 9.5 ? '9+' : lastFor.toFixed(1)) + ' laps', plan: '', cls: '' };
+    if (fRuleMet() && car.tires - left * per >= 20) { out.plan = 'No stop needed'; out.cls = 'go'; return out; }
+    if (cur >= LAPS) { out.plan = fRuleMet() ? 'Last lap · bring it home' : 'Last lap · second compound missed'; out.cls = fRuleMet() ? 'go' : 'late'; return out; }
+    var latest = Math.min(LAPS - 1, cur + Math.floor(lastFor));
+    if (!fRuleMet()) latest = Math.min(latest, LAPS - 1);
+    var notC = fRuleMet() ? '' : tyreSt.c, cmp = stratCmp(LAPS - latest, notC), earliest = latest;
+    while (earliest > cur && (LAPS - (earliest - 1)) * sPerLap(cmp) <= 72) earliest--;
+    var two = (LAPS - latest) * sPerLap(cmp) > 80;
+    out.plan = (earliest === latest ? 'Box end of lap ' + latest : 'Box lap ' + earliest + '–' + latest) + ' · ' + CMP[cmp].name + (two ? ' · 2 stops' : '');
+    out.cls = cur > latest ? 'late' : cur >= earliest ? 'now' : '';
+    if (cur === latest) out.plan = 'Box this lap · ' + CMP[cmp].name;
+    return out;
+  }
   function fSuggest() {
     var left = fLapsLeft();
     if (!fRuleMet()) return tyreSt.c === 'M' ? 'H' : 'M';
@@ -4980,6 +5018,7 @@ window.__apexBoot = function () {
     $('resMenu').textContent = net.racing ? 'Leave room' : 'Menu';
     car.fuel = 100; car.tires = 100;
     tyreSt.c = frules.start; tyreSt.used = {}; tyreSt.used[tyreSt.c] = 1; tyreSt.pick = tyreSt.c; tyreSt.pen = 0;
+    strat.k = 1; strat.lapTw = 100; strat.pitted = false; strat.t = 0;
     $('fuelG').hidden = fm.on; $('pitFuelG').hidden = fm.on; $('pitCmp').hidden = !fm.on; $('pitNote').hidden = true;
     tyreLabel();
     gear.n = 1; gear.shiftT = 0; gear.cut = 0; car.yr = 0; car.axS = 0;
@@ -6440,7 +6479,7 @@ window.__apexBoot = function () {
         pit.t += dt;
         if (fm.on) {
           if (pit.t >= TIRE_TIME) {
-            car.tires = 100; tyreSt.c = tyreSt.pick; tyreSt.used[tyreSt.c] = 1; tyreLabel();
+            car.tires = 100; tyreSt.c = tyreSt.pick; tyreSt.used[tyreSt.c] = 1; tyreLabel(); strat.pitted = true;
             pit.active = false; pit.cool = true; $('pitPanel').hidden = true;
             toast('Pit stop ' + pit.t.toFixed(1) + ' s', CMP[tyreSt.c].name + ' tyres on. Go!');
           }
@@ -6474,6 +6513,7 @@ window.__apexBoot = function () {
         rivals.forEach(function (r) { if (!r.out && (r.finish != null || rivalProg(r) > pProg)) racePos++; });
         var lapNow = clamp(Math.floor(pProg / N) + 1, 1, LAPS);
         if (lapNow > raceLapShown) {
+          if (fm.on) stratLap();
           raceLapShown = lapNow;
           $('lapLabel').textContent = 'Lap ' + lapNow + ' / ' + LAPS;
           toast(lapNow === LAPS ? 'Final lap' : 'Lap ' + lapNow + ' / ' + LAPS, '');
@@ -6597,6 +6637,13 @@ window.__apexBoot = function () {
       setWidth('tireBar', car.tires); setLevel('tireBar', level(car.tires, 45, 25));
       setText('fuelPct', Math.ceil(car.fuel) + '%');
       setText('tirePct', Math.ceil(car.tires) + '%');
+      var showStrat = fm.on && raceOn && !quali.on && state === 'racing';
+      setHidden('strat', !showStrat);
+      if (showStrat && (strat.t += 1) % 15 === 1) {
+        var sp = stratPlan();
+        setText('stratTyre', sp.tyre); setText('stratPlan', sp.plan);
+        var pe2 = $('stratPlan'); if (pe2.className !== sp.cls) pe2.className = sp.cls;
+      }
       if (fm.on) {
         var needCmp = !fRuleMet() && fLapsLeft() <= 2 && fLapsLeft() >= 1;
         setText('boxChip', needCmp ? 'Pit: second compound needed' : 'Box this lap');
