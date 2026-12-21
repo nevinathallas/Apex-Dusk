@@ -524,6 +524,7 @@
       <button class="go" id="pResume" type="button">Resume</button>
       <button class="small-btn back-like" id="pReset" type="button">Back to track</button>
       <button class="small-btn back-like" id="pRestart" type="button">Restart</button>
+      <button class="small-btn back-like" id="pEndQ" type="button" hidden>End qualifying</button>
       <button class="small-btn back-like" id="pQuit" type="button">Quit to menu</button>
     </div>
   </div>
@@ -583,6 +584,13 @@
             <button type="button" id="ai-hard" data-v="hard">Hard</button>
           </div>
           <div class="seg-note" id="aiNote"></div>
+        </div>
+        <div class="seg-wrap" id="qWrap">
+          <div class="label">Qualifying</div>
+          <div class="seg" id="qSeg" role="group" aria-label="Qualifying">
+            <button type="button" data-v="off">Off</button><button type="button" data-v="on">On</button>
+          </div>
+          <div class="seg-note">On: drive 3 laps alone first. Your best lap decides where you start.</div>
         </div>
       </div>
       <div class="settings" id="fWrap" hidden>
@@ -757,6 +765,12 @@
           </div>
           <div class="seg-note" id="chNote"></div>
         </div>
+        <div class="seg-wrap">
+          <div class="label">Qualifying</div>
+          <div class="seg" id="chQ" role="group" aria-label="Qualifying">
+            <button type="button" data-v="off">Off</button><button type="button" data-v="on">On</button>
+          </div>
+        </div>
       </div>
       <div class="run-row">
         <button class="go" id="champGo" type="button">Start round 1</button>
@@ -858,6 +872,14 @@
             <button type="button" id="lobChPrev" aria-label="Championship">&#9664;</button>
             <span id="lobCh">Off</span>
             <button type="button" id="lobChNext" aria-label="Championship">&#9654;</button>
+          </div>
+        </div>
+        <div class="seg-wrap">
+          <div class="label">Qualifying</div>
+          <div class="stepper">
+            <button type="button" id="lobQPrev" aria-label="Qualifying">&#9664;</button>
+            <span id="lobQ">Off</span>
+            <button type="button" id="lobQNext" aria-label="Qualifying">&#9654;</button>
           </div>
         </div>
         <div class="seg-wrap" id="lobCarWrap">
@@ -3884,7 +3906,7 @@ window.__apexBoot = function () {
           if (vt[j] > lim) vt[j] = lim;
         }
       }
-      var slot = gridSlot(k);
+      var slot = gridSlot(quali.grid && quali.grid.indexOf(look.name) >= 0 ? quali.grid.indexOf(look.name) : k);
       var r = { name: look.name, css: look.css, def: def, obj: makeCar(def, RIVAL_NUMS[k % RIVAL_NUMS.length]), vt: vt, top: top,
                 s: slot.i, lap: -1, off: slot.off, lane: (k % 3 - 1) * W * 0.44, v: 0, x: 0, z: 0, h: 0, wheel: 0, finish: null,
                 cmp: ['M', 'S', 'H'][k % 3], tw: 100, used: {}, pit: null, pitNext: null };
@@ -3894,7 +3916,7 @@ window.__apexBoot = function () {
       rivals.push(r);
       poseRival(r);
     }
-    var ps = gridSlot(count); // you start last
+    var ps = gridSlot(quali.grid && quali.grid.indexOf('You') >= 0 ? quali.grid.indexOf('You') : count); // you start last, unless qualifying put you higher
     place(sideX(ps.i, ps.off), sideZ(ps.i, ps.off), headingAt(ps.i), ps.i);
     pProg = ps.i - N; raceLast = ps.i; raceLapShown = 1; racePos = count + 1; finished = null;
     if (inParty) partyBuild();
@@ -3949,8 +3971,9 @@ window.__apexBoot = function () {
         car.x += nx * ov * 0.8; car.z += nz * ov * 0.8;
         var vn = car.vx * nx + car.vz * nz, rvn = (Math.sin(r.h) * nx + Math.cos(r.h) * nz) * r.v;
         if (vn < rvn) { car.vx += nx * (rvn - vn) * 0.9; car.vz += nz * (rvn - vn) * 0.9; }
-        car.vx *= 0.985; car.vz *= 0.985;
-        r.v *= 0.97;
+        // a little scrub on contact, the same at any frame rate; a car leaning on another no longer drags both to a crawl
+        var scrub = Math.exp(-0.5 * dt); car.vx *= scrub; car.vz *= scrub;
+        r.v *= Math.exp(-0.4 * dt);
         if (!r.pit) r.off = clamp(r.off - (nx * TZ[i] - nz * TX[i]) * ov * 0.4, 2 - W, W - 2);
       }
     });
@@ -4016,12 +4039,14 @@ window.__apexBoot = function () {
     finished = { pos: racePos, time: raceTime + tyreSt.pen };
     releaseAll();
     renderResult();
+    quali.done = false; quali.grid = null;
     if (champ.active && !net.racing) $('again').textContent = champ.round + 1 >= champ.cal.length ? 'Final standings' : 'Standings';
     $('result').hidden = false;
     $('pitPanel').hidden = true; pit.active = false;
   }
   $('again').addEventListener('click', function () {
-    if (party.on) partyNext();
+    if (quali.on && quali.over) qualiGo();
+    else if (party.on) partyNext();
     else if (net.racing) { netChampScore(); toLobby(); }
     else if (champ.active) { champScore(); champ.active = false; leaveRun(); renderChamp(); show('champ'); }
     else startRun();
@@ -4202,6 +4227,84 @@ window.__apexBoot = function () {
   });
   $('m-champ').addEventListener('click', function () { champ.active = false; renderChamp(); show('champ'); });
 
+  // ---------- qualifying: a short session alone on track; your best lap sets your place on the grid ----------
+  var Q_LAPS = 3;
+  var quali = { pref: recall('apex-dusk.quali') === 'on', on: false, done: false, best: null, grid: null, ai: [], over: false };
+  function qualiWanted() {
+    if (net.racing) return !!net.rules.q && net.rules.ph === 'q';
+    return quali.pref && !quali.done && (mode === 'race' || mode === 'formula');
+  }
+  function setQPref(v) { quali.pref = v === 'on'; store('apex-dusk.quali', v); paintSeg('qSeg', v); paintSeg('chQ', v); }
+  wireSeg('qSeg', setQPref); wireSeg('chQ', setQPref);
+  setQPref(quali.pref ? 'on' : 'off');
+  // a rival's flying lap: its target speed around the lap, a little slower for the time it takes to reach it
+  function rivalQualiTime(r) {
+    var step = LEN / N, t = 0;
+    for (var i = 0; i < N; i++) t += step / Math.max(5, r.vt[i]);
+    var g = fm.on ? Math.sqrt(CMP[r.cmp].grip) : 1;
+    return t * 1.085 / g * (0.995 + Math.random() * 0.015);
+  }
+  function qualiRows() {
+    var rows = [];
+    if (net.racing) {
+      net.players.forEach(function (p) {
+        var t = p.id === net.id ? quali.best : (net.qt && net.qt[p.id] != null ? net.qt[p.id] : null);
+        rows.push({ key: p.id, name: p.id === net.id ? 'You' : p.name, t: t, me: p.id === net.id });
+      });
+    } else {
+      rows.push({ key: 'You', name: 'You', t: quali.best, me: true });
+      quali.ai.forEach(function (a) { rows.push({ key: a.name, name: a.name, t: a.t, me: false }); });
+    }
+    rows.sort(function (a, b) {
+      if (a.t != null && b.t != null) return a.t - b.t;
+      if (a.t != null) return -1; if (b.t != null) return 1;
+      return a.key < b.key ? -1 : 1;
+    });
+    return rows;
+  }
+  function renderQuali() {
+    var rows = qualiRows(), ol = $('resList'), pos = 1;
+    ol.textContent = '';
+    rows.forEach(function (row, k) {
+      var li = document.createElement('li'); if (row.me) { li.className = 'me'; pos = k + 1; }
+      [String(k + 1), row.name, row.t != null ? fmt(row.t) : (net.racing ? 'on track' : 'no lap')].forEach(function (txt) {
+        var sp = document.createElement('span'); sp.textContent = txt; li.appendChild(sp);
+      });
+      ol.appendChild(li);
+    });
+    $('resLabel').textContent = 'Qualifying';
+    var h = $('resPos'); h.textContent = 'P' + pos;
+    var sm = document.createElement('small'); sm.textContent = 'on the grid'; h.appendChild(sm);
+    $('again').textContent = net.racing ? (net.host ? 'Start race' : 'Waiting for host') : 'Start race';
+    $('again').disabled = net.racing && !net.host;
+    return rows;
+  }
+  function qualiEnd() {
+    if (!quali.on || quali.over) return;
+    quali.over = true;
+    state = 'finished'; releaseAll();
+    $('pitPanel').hidden = true; pit.active = false;
+    renderQuali();
+    $('result').hidden = false;
+  }
+  // after qualifying: line the grid up in lap-time order and start the race
+  function qualiGo() {
+    var rows = renderQuali();
+    $('again').disabled = false;
+    if (net.racing) {
+      if (!net.host) return;
+      net.rules.grid = rows.map(function (r) { return r.key; });
+      net.rules.ph = 'r';
+      if (net.R) { net.start = (net.start | 0) + 1; pushHost(); }
+      else broadcast({ t: 'start', track: net.track, players: net.players, rules: net.rules });
+      beginOnline();
+      return;
+    }
+    quali.grid = rows.map(function (r) { return r.key; });
+    quali.done = true; quali.on = false;
+    startRun();
+  }
+
   var MODE_NAME = { time: 'Time attack', race: 'Race', party: 'Dusk Party', formula: 'Formula race' };
   var screenNow = 'main', paused = false;
   function show(name) {
@@ -4218,6 +4321,7 @@ window.__apexBoot = function () {
     if (!solo && TRACKS[tsel].party) selectTrack(0);
     $('aiWrap').hidden = v !== 'race' && v !== 'party' && v !== 'formula';
     $('fWrap').hidden = v !== 'formula';
+    $('qWrap').hidden = v !== 'race' && v !== 'formula';
     $('trackNext').textContent = v === 'formula' ? 'Start race' : 'Next: car';
     $('trackStep').textContent = v === 'formula' ? 'Formula race · Formula cars only' : MODE_NAME[v] + ' · Step 1 of 2';
     $('carStep').textContent = MODE_NAME[v] + ' · Step 2 of 2';
@@ -4270,9 +4374,13 @@ window.__apexBoot = function () {
     else { party.on = false; LAPS = fm.on ? fm.laps : 3; }
     partyClear();
     setWeather(!party.on && mode !== 'online' && !bench.on && (weatherPref === 'rain' || (weatherPref === 'mix' && TRACKS[tsel].id === 'ardennes' && Math.random() < 0.5)));
-    raceOn = mode !== 'time';
+    quali.on = qualiWanted(); quali.over = false; quali.best = null; quali.ai = [];
+    if (quali.on && net.racing) net.qt = {};
+    raceOn = mode !== 'time' && !quali.on;
     buildRacingLine();
+    if (quali.on && !net.racing) { setupRace(); quali.ai = rivals.map(function (r) { return { name: r.name, t: rivalQualiTime(r) }; }); }
     if (raceOn) setupRace(); else { clearRivals(); placeOnGrid(); }
+    $('again').disabled = false;
     ghostSetup();
     $('result').hidden = true;
     $('bestRow').hidden = raceOn; $('pos').hidden = !raceOn || (party.on && party.ev.id === 'drift');
@@ -4287,11 +4395,12 @@ window.__apexBoot = function () {
     pit.active = false; pit.cool = false; $('pitPanel').hidden = true;
     laps = 0; cps = [false, false, false, false]; raceTime = 0; lapStart = 0; lapCut = false;
     state = 'countdown'; countT = 0; countShown = 4;
-    $('lapLabel').textContent = raceOn ? 'Lap 1 / ' + LAPS : 'Lap 1';
+    $('lapLabel').textContent = quali.on ? 'Qualifying · Lap 1 / ' + Q_LAPS : raceOn ? 'Lap 1 / ' + LAPS : 'Lap 1';
     $('toast').classList.remove('show'); toastT = 0;
     logEv('start ' + mode + ' on ' + TRACKS[tsel].id + ' in ' + CARS[sel].id + (party.on ? ', event ' + party.ev.id : '') + ', ' + (rivals.length + 1) + ' cars');
     if (party.on) toast(party.ev.name, TRACKS[tsel].name + ' · ' + party.ev.note);
     else if (weather.wet) toast('Rain', 'Wet track · less grip');
+    else if (quali.on) toast('Qualifying', Q_LAPS + ' laps alone. Your best lap sets your grid slot.');
     else if (fm.on) toast('Formula race · ' + LAPS + ' laps', 'Starting on ' + CMP[tyreSt.c].name + (fRuleOn() ? ' · two compounds needed' : ''));
     warmUp();
   }
@@ -4316,6 +4425,7 @@ window.__apexBoot = function () {
     $('hud').hidden = true; $('intro').hidden = false;
     pit.active = false;
     clearRivals(); raceOn = false; finished = null;
+    quali.on = false; quali.over = false; quali.done = false; quali.grid = null; $('again').disabled = false;
     if (fm.on) { fm.on = false; if (fm.keepSel >= 0 && fm.keepSel !== sel) { sel = fm.keepSel; if (rebuildCar) rebuildCar(); } fm.keepSel = -1; }
     ghostClear();
     partyClear();
@@ -4343,6 +4453,7 @@ window.__apexBoot = function () {
     if (!net.racing) quietAudio();
     $('pauseNote').textContent = net.racing ? 'The online race keeps running' : 'Game paused';
     $('pRestart').hidden = net.racing;
+    $('pEndQ').hidden = !quali.on || state !== 'racing';
     $('pReset').hidden = state !== 'racing' || pit.active;
     $('pReset').textContent = car.fuel <= 0.5 ? 'Tow to pits' : 'Back to track';
     $('pQuit').textContent = net.racing ? 'Leave room' : 'Quit to menu';
@@ -4356,6 +4467,7 @@ window.__apexBoot = function () {
   $('pResume').addEventListener('click', function () { setPause(false); });
   $('pRestart').addEventListener('click', function () { if (!net.racing) startRun(); });
   $('pReset').addEventListener('click', function () { setPause(false); resetAction(); });
+  $('pEndQ').addEventListener('click', function () { setPause(false); qualiEnd(); });
   // on a phone the way back to the track is in the pause menu
   if (isTouch) {
     $('offhint').textContent = 'Lost? Pause and tap Back to track';
@@ -4390,7 +4502,7 @@ window.__apexBoot = function () {
   ];
   var net = { stage: '', on: false, host: false, busy: false, racing: false, peer: null, hostConn: null, conns: [], players: [],
               id: 0, code: '', track: 0, tok: 0, timer: 0, sendT: 0,
-              rules: { f: 0, laps: frules.laps, wear: frules.wear, two: frules.two ? 1 : 0, ch: 0, rd: 0, st: [] } };
+              rules: { f: 0, laps: frules.laps, wear: frules.wear, two: frules.two ? 1 : 0, ch: 0, rd: 0, st: [], q: 0, ph: 'r', grid: [] } };
   // host: add this race's points to the room's standings, which travel to everyone with the rules
   function netChampScore() {
     if (!net.on || !net.host || !net.rules.ch || !finished || net.scoredRace === net.start + ':' + raceTime.toFixed(2)) return;
@@ -4407,7 +4519,8 @@ window.__apexBoot = function () {
     var st = [];
     if (Array.isArray(r.st)) r.st.slice(0, 8).forEach(function (e) { if (Array.isArray(e) && num(e[1], 1000)) st.push([cleanName(e[0]), e[1] | 0, num(e[2], 30) ? e[2] | 0 : 0]); });
     return { f: r.f ? 1 : 0, laps: F_LAPS.indexOf(r.laps) >= 0 ? r.laps : 5, wear: F_LIFE[r.wear] ? r.wear : 'normal', two: r.two ? 1 : 0,
-             ch: r.ch ? 1 : 0, rd: num(r.rd, 99) ? r.rd | 0 : 0, st: st };
+             ch: r.ch ? 1 : 0, rd: num(r.rd, 99) ? r.rd | 0 : 0, st: st, q: r.q ? 1 : 0, ph: r.ph === 'q' ? 'q' : 'r',
+             grid: Array.isArray(r.grid) ? r.grid.slice(0, MAX_PLAYERS).filter(function (v) { return typeof v === 'number' && v >= 0 && v < MAX_PLAYERS; }) : [] };
   }
   var myName = recall('apex-dusk.name') || '';
 
@@ -4502,7 +4615,7 @@ window.__apexBoot = function () {
   }
   function stateOf(s, id) {
     if (!s || typeof s !== 'object') return null;
-    return { id: id, x: s.x, z: s.z, h: s.h, vx: s.vx, vz: s.vz, st: s.st, p: s.p, f: s.f };
+    return { id: id, x: s.x, z: s.z, h: s.h, vx: s.vx, vz: s.vz, st: s.st, p: s.p, f: s.f, q: s.q };
   }
   // host: hand out seats by each guest's peer label, and keep the lobby in the host's own presence
   function pushHost() {
@@ -4908,7 +5021,7 @@ window.__apexBoot = function () {
   // ----- shared: lobby, start, and the other players' cars -----
   function netSend(msg) {
     if (net.R) {
-      if (msg.t === 's') net.R.presence({ s: { x: msg.x, z: msg.z, h: msg.h, vx: msg.vx, vz: msg.vz, st: msg.st, p: msg.p, f: msg.f } });
+      if (msg.t === 's') net.R.presence({ s: { x: msg.x, z: msg.z, h: msg.h, vx: msg.vx, vz: msg.vz, st: msg.st, p: msg.p, f: msg.f, q: msg.q } });
       else if (msg.t === 'car') net.R.presence({ car: msg.car });
       return;
     }
@@ -4950,6 +5063,8 @@ window.__apexBoot = function () {
     $('lobTwo').textContent = R.two ? 'On' : 'Off';
     $('lobTyre').textContent = CMP[frules.start].name;
     $('lobCh').textContent = R.ch ? 'On' : 'Off';
+    $('lobQ').textContent = R.q ? 'On' : 'Off';
+    $('lobQPrev').disabled = $('lobQNext').disabled = !net.host;
     $('lobChPrev').disabled = $('lobChNext').disabled = !net.host;
     $('lobChWrap').hidden = !R.ch;
     if (R.ch) {
@@ -5003,7 +5118,7 @@ window.__apexBoot = function () {
       var base = fm.on ? CARS[FORMULA_I] : CARS[carIdx(p.car)], look = SLOT_LOOK[p.id % SLOT_LOOK.length];
       var def = {}; for (var key in base) def[key] = base[key];
       def.color = look.color;
-      var slot = gridSlot(p.id);
+      var slot = gridSlot(netSlot(p.id));
       var r = { remote: true, id: p.id, name: p.name, css: look.css, def: def, obj: makeCar(def, RIVAL_NUMS[p.id % RIVAL_NUMS.length]),
                 x: sideX(slot.i, slot.off), z: sideZ(slot.i, slot.off), h: headingAt(slot.i),
                 tx: 0, tz: 0, th: 0, tvx: 0, tvz: 0, age: 0, v: 0, steer: 0, wheel: 0,
@@ -5014,13 +5129,22 @@ window.__apexBoot = function () {
       scene.add(r.obj.group);
       rivals.push(r);
     });
-    var ps = gridSlot(net.id);
+    var ps = gridSlot(netSlot(net.id));
     place(sideX(ps.i, ps.off), sideZ(ps.i, ps.off), headingAt(ps.i), ps.i);
     pProg = ps.i - N; raceLast = ps.i; raceLapShown = 1; racePos = rivals.length + 1; finished = null;
+  }
+  function netSlot(id) {
+    var g = net.rules.ph === 'r' && Array.isArray(net.rules.grid) ? net.rules.grid : [];
+    var k = g.indexOf(id);
+    return k >= 0 ? k : id;
   }
   function onState(m) {
     if (!net.racing) return;
     var id = m.id | 0, r = null;
+    if (quali.on && num(m.q, 3600) && m.q > 5) {
+      if (!net.qt) net.qt = {};
+      if (net.qt[id] !== m.q) { net.qt[id] = m.q; if (quali.over) renderQuali(); }
+    }
     rivals.forEach(function (o) { if (o.remote && o.id === id) r = o; });
     if (!r || !num(m.x, 5000) || !num(m.z, 5000) || !num(m.h, 1e5) || !num(m.vx, 150) || !num(m.vz, 150) || !num(m.p, 1e6)) return;
     r.tx = m.x; r.tz = m.z; r.th = m.h; r.tvx = m.vx; r.tvz = m.vz; r.age = 0;
@@ -5065,7 +5189,8 @@ window.__apexBoot = function () {
     net.sendT = 1 / SEND_HZ;
     var r2 = function (v) { return Math.round(v * 100) / 100; };
     netSend({ t: 's', id: net.id, x: r2(car.x), z: r2(car.z), h: Math.round(car.h * 1000) / 1000, vx: r2(car.vx), vz: r2(car.vz),
-              st: r2(car.steer), p: r2(pProg), f: finished ? Math.round(finished.time * 1000) / 1000 : null });
+              st: r2(car.steer), p: r2(pProg), f: finished ? Math.round(finished.time * 1000) / 1000 : null,
+              q: quali.on && quali.best != null ? Math.round(quali.best * 1000) / 1000 : null });
   }
 
   $('netCreate').addEventListener('click', function () { netOpen(true); });
@@ -5078,6 +5203,9 @@ window.__apexBoot = function () {
   function stepIn(list, v, d) { return list[(list.indexOf(v) + d + list.length) % list.length]; }
   function chToggle() { stepRule(function (R) { R.ch = R.ch ? 0 : 1; R.rd = 0; R.st = []; }); }
   $('lobChPrev').addEventListener('click', chToggle);
+  function qToggle() { stepRule(function (R) { R.q = R.q ? 0 : 1; }); }
+  $('lobQPrev').addEventListener('click', qToggle);
+  $('lobQNext').addEventListener('click', qToggle);
   $('lobChNext').addEventListener('click', chToggle);
   $('lobModePrev').addEventListener('click', function () { stepRule(function (R) { R.f = R.f ? 0 : 1; }); });
   $('lobModeNext').addEventListener('click', function () { stepRule(function (R) { R.f = R.f ? 0 : 1; }); });
@@ -5092,6 +5220,7 @@ window.__apexBoot = function () {
   $('lobCarNext').addEventListener('click', function () { stepCar(1); });
   $('lobbyStart').addEventListener('click', function () {
     if (!net.on || !net.host) return;
+    net.rules.ph = net.rules.q ? 'q' : 'r'; net.rules.grid = [];
     if (net.R) { net.start = (net.start | 0) + 1; pushHost(); }
     else broadcast({ t: 'start', track: net.track, players: net.players, rules: net.rules });
     beginOnline();
@@ -5345,6 +5474,8 @@ window.__apexBoot = function () {
     var t = raceTime - lapStart; lapStart = raceTime; laps++;
     cps = [false, false, false, false];
     var cut = lapCut; lapCut = false;
+    if (quali.on && !cut && (quali.best == null || t < quali.best)) quali.best = t;
+    if (quali.on) $('lapLabel').textContent = 'Qualifying · Lap ' + Math.min(laps + 1, Q_LAPS) + ' / ' + Q_LAPS;
     var isBest = !cut && (best == null || t < best);
     if (cut) { if (ghost.obj) { ghost.rec = []; ghost.recT = 0; } toast('Lap ' + laps + '  ' + fmt(t), 'Not counted: track limits'); $('lapLabel').textContent = 'Lap ' + (laps + 1); return; }
     ghostLap(isBest, t);
@@ -5639,9 +5770,9 @@ window.__apexBoot = function () {
 
     if (state === 'racing') {
       var spf = clamp(Math.abs(vf) / d.maxV, 0, 1);
-      var econ = party.on ? 0 : raceOn ? 0.5 : 1; // a race is three laps, so fuel and tires last twice as long
+      var econ = party.on || quali.on ? 0 : raceOn ? 0.5 : 1; // a race is three laps, so fuel and tires last twice as long
       if (!fm.on) car.fuel = Math.max(0, car.fuel - d.burn * econ * dt * (up ? 0.55 + 0.6 * spf : 0.04));
-      else econ = fWearEcon(tyreSt.c); // Formula: no fuel, and the tyres wear by compound
+      else econ = quali.on ? 0 : fWearEcon(tyreSt.c); // Formula: no fuel, and the tyres wear by compound
       var slip = clamp(Math.abs(vr) / 8, 0, 1);
       var moving = Math.abs(vf) > 5;
       car.tires = Math.max(0, car.tires - d.wear * econ * dt * (0.35 * spf + 1.5 * slip + (inp.hand && moving ? 0.8 : 0) + (off && moving ? 0.5 : 0)));
@@ -5731,6 +5862,7 @@ window.__apexBoot = function () {
       for (var k = 1; k <= 3; k++) if (i >= N * k / 4 && i < N * k / 4 + N * 0.1) cps[k] = true;
       if (lastIdx > N * 0.85 && i < N * 0.15 && cps[1] && cps[2] && cps[3]) completeLap();
       lastIdx = i;
+      if (quali.on && laps >= Q_LAPS) qualiEnd();
     }
 
     // car visuals
