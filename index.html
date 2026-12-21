@@ -596,12 +596,295 @@
     .is-touch .gauges { padding: 3px 6px; }
     .is-touch #garage { padding: 6px 12px; }
   }
+/* ===== COIN-OP 2 START ===== */
+  /* Coin-Op, second pass: matched to the chosen mock-up. Menus float over the 3D scene with no panel,
+     everything else sits in slanted navy bars, and the race screen is laid out like an arcade cabinet. */
+  :root { --navy: rgba(10, 30, 110, 0.88); --navy2: rgba(16, 48, 150, 0.92); --red: #e8231c; --orange: #ff8a1a; }
+
+  /* ----- main menu ----- */
+  .intro { background: linear-gradient(90deg, rgba(8, 24, 90, 0.55) 0%, rgba(8, 24, 90, 0.25) 34%, rgba(8, 24, 90, 0) 55%); }
+  .intro:has(#scr-main:not([hidden])) { background: linear-gradient(90deg, rgba(8, 24, 90, 0.35) 0%, rgba(8, 24, 90, 0) 42%); }
+  #scr-main h1 {
+    position: relative; display: inline-block; align-self: flex-start; color: transparent; text-shadow: none;
+    font-size: clamp(44px, min(7.4vw, 11vh), 92px); line-height: 1; padding: 0 0.12em 0 0.02em; white-space: nowrap; letter-spacing: -0.005em;
+  }
+  #scr-main h1::before, #scr-main h1::after {
+    content: attr(data-text); position: absolute; left: 0; top: 0; padding: inherit; white-space: nowrap; display: block;
+    width: auto; height: auto; margin: 0; border: 0; transform: none;
+  }
+  #scr-main h1::before { color: #111; -webkit-text-stroke: 0.14em #111; text-shadow: 0.05em 0.07em 0 #111; }
+  #scr-main h1::after {
+    background: linear-gradient(180deg, #fff27a 0%, #ffd21f 40%, #ffa51f 70%, #ff7417 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .logo-bar { align-self: flex-start; width: clamp(230px, 36vw, 470px); height: clamp(8px, 1.3vh, 12px); margin: 4px 0 0 6px; background: var(--red); border: 2px solid #111; transform: skewX(-20deg); box-shadow: 3px 4px 0 #111; }
+  #scr-main .lede { display: none; }
+  #scr-main .menu { gap: 0; margin-top: 30px; max-width: none; grid-template-columns: max-content; }
+  #scr-main .menu-btn {
+    position: relative; isolation: isolate; clip-path: none; background: transparent !important; overflow: visible;
+    font-size: clamp(22px, 3.6vh, 30px); line-height: 1.05; padding: 5px 22px 6px 26px; text-transform: uppercase; color: #fff;
+    display: inline-flex; flex-direction: row; flex-wrap: nowrap; white-space: nowrap; align-items: center; gap: 0; text-align: left; width: max-content;
+  }
+  #scr-main .menu-btn::before { content: none !important; }
+  #scr-main .menu-btn small {
+    display: none; position: absolute; left: calc(100% + 10px); top: 50%; transform: translateY(-50%); width: max-content; max-width: 30ch;
+    margin: 0; font-family: var(--display); font-style: italic; font-weight: 800; font-size: 13px; text-transform: none; color: #fff; text-shadow: var(--ol1); white-space: normal; line-height: 1.2;
+  }
+  #scr-main .menu-btn .arw { display: none; font-size: 0.72em; margin-right: 0.3em; color: var(--gold); }
+  #scr-main .menu-btn.sel { color: var(--gold); }
+  #scr-main .menu-btn.sel::after {
+    content: ""; position: absolute; inset: 0 -4px; z-index: -1; background: var(--red); border: 3px solid #111;
+    transform: skewX(-14deg); box-shadow: 4px 5px 0 rgba(0, 0, 0, 0.35);
+  }
+  #scr-main .menu-btn.sel .arw { display: inline; }
+  #scr-main .menu-btn.sel small { display: block; }
+  #scr-main .menu-btn:disabled { opacity: 0.55; }
+  .opt-btn {
+    position: fixed; z-index: 5; top: calc(env(safe-area-inset-top, 0px) + 18px); right: max(22px, env(safe-area-inset-right, 0px));
+    pointer-events: auto; cursor: pointer; background: transparent; border: 0; color: #fff; padding: 4px 6px;
+    font-family: var(--display); font-style: italic; font-weight: 900; font-size: 20px; text-transform: uppercase; text-shadow: var(--ol);
+  }
+  .opt-btn:hover, .opt-btn:focus-visible { color: var(--gold); outline: none; }
+  .menu-track {
+    position: fixed; right: max(26px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 26px);
+    text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; pointer-events: none;
+    font-family: var(--display); font-style: italic; font-weight: 900; text-transform: uppercase;
+  }
+  .menu-track b { font-size: clamp(18px, 3vh, 28px); color: var(--gold); text-shadow: var(--ol); }
+  .menu-track span { font-size: 14px; color: #fff; text-shadow: var(--ol1); }
+  .menu-track i { font-style: inherit; }
+  #scr-main .credit {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); margin: 0;
+    font-family: var(--display); font-style: italic; font-weight: 800; font-size: 12px; color: #fff; text-shadow: var(--ol1); text-transform: uppercase; white-space: nowrap;
+  }
+  #scr-main #gpuWarn { order: 9; max-width: 44ch; font-size: 11px; margin: 12px 0 0; text-shadow: var(--ol1); color: #fff; }
+  @media (max-height: 460px) {
+    #scr-main .menu { margin-top: 16px; grid-template-columns: max-content; max-width: none; }
+    #scr-main .menu-btn { font-size: 19px; padding: 3px 18px 4px 22px; }
+    #scr-main .menu-btn.minor { font-size: 19px; }
+    #scr-main .menu-btn small { display: none !important; }
+    .opt-btn { font-size: 16px; top: calc(env(safe-area-inset-top, 0px) + 10px); }
+    .menu-track b { font-size: 16px; } .menu-track span { font-size: 11px; }
+    .menu-track { bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); }
+  }
+
+  /* ----- race screen ----- */
+  .hud .lap-panel { width: auto; gap: 4px; }
+  .lap-panel > #lapLabel, .lap-panel > #pos { display: none !important; }
+  .hpos { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; align-items: end; column-gap: 4px; line-height: 0.85; font-family: var(--display); font-style: italic; font-weight: 900; }
+  .hpos b { grid-row: 1 / 3; font-size: 76px; color: var(--gold); text-shadow: var(--ol); font-variant-numeric: tabular-nums; }
+  .hpos i { align-self: center; font-style: italic; font-size: 26px; color: var(--red); text-shadow: var(--ol1); }
+  .hpos span { grid-column: 2; align-self: start; font-size: 20px; color: #fff; text-shadow: var(--ol1); white-space: nowrap; margin-top: 2px; }
+  .hpos b[hidden] + i[hidden] + span { grid-column: 1; font-size: 26px; }
+  .hud .lap-time {
+    position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 10px); transform: translateX(-46%);
+    font-size: 58px; color: var(--gold); text-shadow: var(--ol); letter-spacing: 0;
+  }
+  .hud .lap-time::before {
+    content: "TIME"; position: absolute; right: 100%; bottom: 4px; margin-right: 8px; font-size: 16px; color: var(--red); text-shadow: var(--ol1);
+  }
+  .hud #bestRow { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 70px); transform: translateX(-40%); font-family: var(--display); font-style: italic; font-weight: 900; font-size: 15px; text-transform: uppercase; color: #fff; text-shadow: var(--ol1); }
+  .hud #bestRow b { font-weight: 900; }
+  .hud #corner { top: calc(env(safe-area-inset-top, 0px) + 96px); font-size: 15px; padding: 3px 34px; text-transform: uppercase; }
+  .hud .gauges {
+    position: fixed; right: calc(max(16px, env(safe-area-inset-right, 0px)) + 250px); bottom: calc(env(safe-area-inset-bottom, 0px) + 22px);
+    flex-direction: row; gap: 14px; background: transparent; border: 0; padding: 0;
+  }
+  .hud .gauge { display: flex; align-items: center; gap: 6px; font-family: var(--display); font-style: italic; font-weight: 900; text-transform: uppercase; }
+  .hud .gauge .gbar { display: none; }
+  .hud .gauge .label { font-family: inherit; font-style: inherit; font-weight: 900; font-size: 17px; letter-spacing: 0.02em; color: #fff; text-shadow: var(--ol1); display: flex; align-items: center; gap: 6px; }
+  .hud .gauge .label::before { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 3px solid currentColor; background: #111; box-shadow: 0 0 0 2px #111; }
+  .hud #tireLbl { color: #fff; }
+  .hud .gauge b { font-size: 17px; color: #fff; text-shadow: var(--ol1); }
+  .hud #fuelG .label::before { border-color: var(--gold); }
+  .hud .chip, .hud .strat { margin-top: 6px; }
+  /* the speedometer: an arc of rev blocks, the gear in a box at its end, the speed big inside */
+  .hud .speed { left: auto; right: max(14px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 6px); width: 230px; height: 150px; transform: none; text-align: right; }
+  .hud .speed .bar { display: none; }
+  .tach { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .tach polygon { fill: rgba(10, 20, 60, 0.55); stroke: #111; stroke-width: 3; stroke-linejoin: round; }
+  .tach polygon.on.seg-w { fill: #fff; } .tach polygon.on.seg-y { fill: var(--gold); } .tach polygon.on.seg-r { fill: #ff3b2f; }
+  .gearbox { position: absolute; right: 2px; top: 6px; min-width: 34px; padding: 1px 6px; text-align: center; background: var(--gold); color: #111; border: 3px solid #111; font-family: var(--display); font-style: italic; font-weight: 900; font-size: 26px; line-height: 1.05; box-shadow: 3px 3px 0 #111; }
+  .hud .speed-num { position: absolute; right: 18px; bottom: 30px; font-size: 64px; line-height: 0.9; color: #fff; text-shadow: var(--ol); }
+  .hud .speed-unit { position: absolute; right: 70px; bottom: 10px; margin: 0; font-size: 15px; color: var(--gold); text-shadow: var(--ol1); }
+  /* pause: a round red button; sound and graphics live in the pause menu */
+  .hud .side { flex-direction: column; align-items: flex-end; }
+  .hud #garage { width: 46px; height: 46px; padding: 0; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px #111, 3px 4px 0 #111; background: var(--red); font-size: 0; display: grid; place-items: center; }
+  .hud #garage::before { content: ""; width: 14px; height: 18px; background: linear-gradient(90deg, #fff 0 5px, transparent 5px 9px, #fff 9px); }
+  .hud .side-btns { order: -1; align-items: center; flex-direction: row; }
+  .hud .fps { position: absolute; right: 58px; top: 16px; white-space: nowrap; font-size: 10px; font-family: var(--display); font-style: italic; font-weight: 800; }
+  .hud #map { width: 120px; height: 120px; background: rgba(10, 30, 110, 0.35); border: 2px solid rgba(17, 17, 17, 0.6); }
+  .hud .keys-hint { right: auto; left: max(16px, env(safe-area-inset-left, 0px)); text-align: left; }
+  .pause-btns .back-like { min-height: 40px; }
+  .hud .drs { bottom: calc(env(safe-area-inset-bottom, 0px) + 168px); }
+  .hud .drs.sc { bottom: calc(env(safe-area-inset-bottom, 0px) + 200px); }
+  /* phones */
+  .is-touch .hud .speed { right: calc(max(16px, env(safe-area-inset-right, 0px)) + 214px); width: 180px; height: 118px; left: auto; transform: none; bottom: calc(env(safe-area-inset-bottom, 0px) + 4px); }
+  .is-touch .hud .speed-num { font-size: 46px; right: 14px; bottom: 26px; }
+  .is-touch .hud .speed-unit { font-size: 12px; right: 52px; bottom: 9px; }
+  .is-touch .gearbox { font-size: 20px; min-width: 28px; }
+  .is-touch .hud .gauges { right: calc(max(16px, env(safe-area-inset-right, 0px)) + 404px); bottom: calc(env(safe-area-inset-bottom, 0px) + 12px); gap: 10px; }
+  .is-touch .hud .gauge .label, .is-touch .hud .gauge b { font-size: 13px; }
+  @media (max-height: 500px), (max-width: 500px) {
+    .is-touch .hud .lap-panel { width: auto; padding: 0; background: transparent; border: 0; top: calc(env(safe-area-inset-top, 0px) + 6px); }
+    .is-touch .hpos b { font-size: 50px; } .is-touch .hpos i { font-size: 18px; } .is-touch .hpos span { font-size: 14px; }
+    .is-touch .hud .lap-time { font-size: 36px; top: calc(env(safe-area-inset-top, 0px) + 6px); }
+    .is-touch .hud .lap-time::before { font-size: 11px; bottom: 2px; }
+    .is-touch .hud #bestRow { font-size: 11px; top: calc(env(safe-area-inset-top, 0px) + 44px); }
+    .is-touch .hud #corner { top: calc(env(safe-area-inset-top, 0px) + 62px); font-size: 11px; padding: 2px 20px; }
+    .is-touch .hud .side { top: calc(env(safe-area-inset-top, 0px) + 8px); flex-direction: column; align-items: flex-end; gap: 6px; }
+    .is-touch .hud #garage { width: 38px; height: 38px; }
+    .is-touch .hud #map { width: 78px; height: 78px; }
+    .is-touch .hud .fps { position: absolute; left: auto; right: 48px; top: 12px; transform: none; font-size: 9px; }
+  }
+
+  .ctl-tilt.is-touch .hud .speed, .is-touch.ctl-tilt .hud .speed { right: calc(max(16px, env(safe-area-inset-right, 0px)) + 112px); }
+  .ctl-tilt.is-touch .hud .gauges, .is-touch.ctl-tilt .hud .gauges { right: calc(max(16px, env(safe-area-inset-right, 0px)) + 302px); }
+  .tbtn { font-style: italic; font-weight: 900; text-transform: uppercase; color: #fff; text-shadow: var(--ol1); border: 3px solid rgba(255, 255, 255, 0.85); border-radius: 14px; box-shadow: 0 0 0 2px rgba(17, 17, 17, 0.5); }
+  .t-brake { background: rgba(150, 30, 40, 0.42); place-items: end start; padding: 0 0 8px 12px; }
+  .t-gas { background: rgba(20, 120, 60, 0.38); place-items: end start; padding: 0 0 8px 12px; }
+  .t-drift { background: rgba(10, 30, 110, 0.42); }
+  .tbtn.on { background: rgba(232, 35, 28, 0.6); border-color: var(--gold); }
+
+  /* ----- option rows (Options, race setup, lobby) ----- */
+  .seg-rowed, .row-lab { display: none !important; }
+  .orow {
+    position: relative; isolation: isolate; display: flex; align-items: center; justify-content: space-between; gap: 18px;
+    min-height: 40px; padding: 3px 14px 3px 22px; width: 100%; max-width: 640px; box-sizing: border-box;
+    font-family: var(--display); font-style: italic; font-weight: 900; text-transform: uppercase;
+  }
+  .orow::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--navy); border: 2px solid rgba(255, 255, 255, 0.28); box-shadow: 0 0 0 2px #111; transform: skewX(-14deg); }
+  .orow.sel::before, .orow:focus-within::before { background: var(--red); border-color: #111; }
+  .olab { font-size: 18px; color: #fff; text-shadow: var(--ol1); }
+  .oval { display: flex; align-items: center; gap: 6px; }
+  .oval b { min-width: 120px; text-align: center; font-size: 18px; color: var(--gold); text-shadow: var(--ol1); white-space: nowrap; }
+  .orow.blocks .oval b { letter-spacing: -1px; font-style: normal; font-size: 20px; }
+  .oarr { pointer-events: auto; cursor: pointer; background: transparent; border: 0; padding: 4px 8px; font-size: 16px; color: var(--gold); text-shadow: var(--ol1); touch-action: manipulation; }
+  .oarr:hover, .oarr:focus-visible { color: #fff; outline: none; }
+  .seg-wrap { gap: 6px; }
+  .seg-wrap > .seg-note, .seg-wrap > .label:not(.row-lab) { margin-left: 18px; }
+  .seg-note { font-family: var(--display); font-style: italic; font-weight: 700; color: #fff; text-shadow: var(--ol1); }
+  .assist-grid { display: flex; flex-direction: column; gap: 8px; }
+  .assist-grid > div { display: contents; }
+  .tilt-sens { display: flex; flex-direction: column; gap: 6px; }
+  .tilt-sens[hidden] { display: none; }
+
+  /* Options: tabs on top, rows on the left, what the picked row does on the right */
+  .otabs { display: flex; gap: 22px; margin: -4px 0 16px 4px; flex-wrap: wrap; }
+  .otabs button { pointer-events: auto; cursor: pointer; background: none; border: 0; padding: 2px 0; font-family: var(--display); font-style: italic; font-weight: 900; font-size: 20px; text-transform: uppercase; color: #fff; text-shadow: var(--ol1); }
+  .otabs button[aria-selected="true"] { color: var(--gold); }
+  .opt-body { display: grid; grid-template-columns: minmax(0, 600px) minmax(160px, 280px); gap: 44px; align-items: start; }
+  #scr-settings .settings-col { display: flex; flex-direction: column; gap: 8px; }
+  #scr-settings .tab-off { display: none !important; }
+  #scr-settings .seg-wrap .seg-note { display: none; }
+  #scr-settings .keys-card .seg-note { display: block; max-width: 56ch; line-height: 1.5; font-size: 14px; }
+  #scr-settings .keys-card .label { display: block !important; font-family: var(--display); font-style: italic; font-weight: 900; font-size: 18px; text-transform: uppercase; color: var(--gold); text-shadow: var(--ol1); }
+  .is-touch .desk-only { display: none !important; }
+  #scr-settings .tilt-sens .seg-note { display: none; }
+  .opt-info b { display: block; font-family: var(--display); font-style: italic; font-weight: 900; font-size: 34px; color: var(--gold); text-shadow: var(--ol); text-transform: uppercase; line-height: 1; }
+  .opt-info p { margin: 10px 0 0; font-family: var(--display); font-style: italic; font-weight: 700; font-size: 14px; line-height: 1.45; color: #fff; text-shadow: var(--ol1); }
+  #scr-settings .seg-wrap > div:not(.seg):not(.assist-grid):not(.tilt-sens):not(.seg-note):not(.orow) { margin-left: 18px; }
+  #scr-settings .intro-inner, .intro-inner:has(#scr-settings:not([hidden])) { max-width: 980px; }
+  @media (max-height: 460px), (max-width: 760px) {
+    .opt-body { grid-template-columns: minmax(0, 1fr); }
+    .opt-info { display: none; }
+    .orow { min-height: 34px; } .olab, .oval b { font-size: 15px; } .oval b { min-width: 96px; }
+    .otabs button { font-size: 16px; } .otabs { gap: 14px; margin-bottom: 10px; }
+  }
+  .assist-grid { margin: 0 !important; padding: 0 !important; }
+
+  /* ----- every menu screen: big yellow title, a Back tab top right ----- */
+  .scr-head { position: relative; display: flex; align-items: flex-end; gap: 18px; }
+  .scr-head h2 { font-size: clamp(34px, 6.4vh, 56px); line-height: 1; text-transform: uppercase; }
+  .scr-head .back { order: 9; margin-left: auto; align-self: center; background: transparent; border: 0; font-size: 18px; text-transform: uppercase; text-shadow: var(--ol1); padding: 4px 6px; }
+  .scr-head .back:hover, .scr-head .back:focus-visible { color: var(--gold); outline: none; }
+  .scr-head .label { color: #fff; font-family: var(--display); font-style: italic; font-weight: 900; text-shadow: var(--ol1); }
+  .intro-inner:has(#scr-settings:not([hidden])), .intro-inner:has(#scr-lobby:not([hidden])), .intro-inner:has(#scr-track:not([hidden])) { max-width: min(1060px, 94vw); width: 100%; }
+  .intro-inner:has(#scr-settings:not([hidden])) .scr-head, .intro-inner:has(#scr-lobby:not([hidden])) .scr-head { max-width: 960px; }
+
+  /* ----- online lobby: modes across the top, settings in a panel, players on the right, START! ----- */
+  #scr-lobby:not([hidden]) {
+    display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 280px); column-gap: 26px; row-gap: 14px; align-items: start;
+    grid-template-areas: "head head" "modes list" "set list" "setf list" "ch list" "run run" "msg msg";
+  }
+  #scr-lobby > .scr-head { grid-area: head; }
+  #scr-lobby > .lob-modes { grid-area: modes; }
+  #scr-lobby > .lobby-list { grid-area: list; max-width: none; margin: 0; }
+  #scr-lobby > .settings:not(#lobF) { grid-area: set; }
+  #scr-lobby > #lobF { grid-area: setf; }
+  #scr-lobby > #lobChWrap { grid-area: ch; }
+  #scr-lobby > .run-row { grid-area: run; }
+  #scr-lobby > #lobbyMsg { grid-area: msg; }
+  .room-tag { font-size: 0.42em; color: #fff; margin-left: 14px; vertical-align: middle; text-shadow: var(--ol1); }
+  .room-tag .room-code { color: #fff; letter-spacing: 0.04em; }
+  #roomCopy { align-self: center; }
+  .lob-modes { display: flex; gap: 10px; flex-wrap: wrap; }
+  .lob-modes button {
+    position: relative; isolation: isolate; pointer-events: auto; cursor: pointer; border: 0; background: none; text-align: left;
+    min-width: 150px; padding: 10px 18px 10px 22px; font-family: var(--display); font-style: italic; font-weight: 900; font-size: 22px; text-transform: uppercase; color: #fff; text-shadow: var(--ol1);
+  }
+  .lob-modes button::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--navy); border: 3px solid #111; outline: 2px solid rgba(255, 255, 255, 0.25); outline-offset: -5px; transform: skewX(-12deg); box-shadow: 4px 5px 0 rgba(0, 0, 0, 0.35); }
+  .lob-modes button small { display: block; margin-top: 3px; font-size: 11px; font-weight: 800; text-transform: none; }
+  .lob-modes button[aria-pressed="true"] { color: var(--red); text-shadow: var(--ol1); }
+  .lob-modes button[aria-pressed="true"]::before { background: var(--gold); }
+  .lob-modes button[aria-pressed="true"] small { color: #111; text-shadow: none; }
+  .lob-modes button:disabled { cursor: default; }
+  .lob-modes button:disabled:not([aria-pressed="true"]) { opacity: 0.6; }
+  #scr-lobby .settings { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px 18px; padding: 14px 18px; background: rgba(10, 30, 110, 0.72); border: 3px solid #111; box-shadow: 4px 5px 0 rgba(0, 0, 0, 0.35); }
+  #scr-lobby .settings[hidden] { display: none; }
+  #scr-lobby .seg-wrap { gap: 2px; }
+  #scr-lobby .seg-wrap .label { font-family: var(--display); font-style: italic; font-weight: 900; font-size: 11px; letter-spacing: 0.06em; color: #fff; text-transform: uppercase; text-shadow: var(--ol1); margin: 0; }
+  #scr-lobby .stepper, #scr-livery .stepper { border: 0; background: transparent; border-radius: 0; }
+  #scr-lobby .stepper span, #scr-livery .stepper span { min-width: 0; border: 0; padding: 0 4px; font-size: 16px; color: var(--gold); text-shadow: var(--ol1); }
+  #scr-lobby .stepper button, #scr-livery .stepper button { width: 28px; min-height: 30px; color: var(--gold); }
+  #scr-lobby .stepper button:disabled { visibility: hidden; }
+  #scr-lobby #lobLivery { font-size: 12px; }
+  .lobby-list li { display: grid; grid-template-columns: 10px 34px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 40px; padding: 4px 16px 4px 18px; font-family: var(--display); font-style: italic; font-weight: 900; text-transform: uppercase; font-size: 17px; color: #fff; text-shadow: var(--ol1); background: var(--navy); border: 2px solid rgba(255, 255, 255, 0.3); }
+  .lobby-list li i { width: 8px; height: 22px; border-radius: 0; }
+  .lobby-list li .pn { color: var(--gold); }
+  .lobby-list li span:last-child { font-size: 11px; color: #9ff0b4; }
+  .lobby-list li span.host { color: var(--gold); }
+  .lobby-list li.empty { opacity: 0.6; border-style: dashed; }
+  #lobbyStart { font-size: 40px; padding: 10px 70px; letter-spacing: 0.02em; }
+  #lobbyStart::after { content: "!"; }
+  @media (max-height: 460px), (max-width: 760px) {
+    #scr-lobby:not([hidden]) { grid-template-columns: minmax(0, 1fr) 200px; row-gap: 8px; }
+    .lob-modes button { min-width: 0; font-size: 16px; padding: 6px 12px 6px 16px; }
+    .lob-modes button small { display: none; }
+    #scr-lobby .settings { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); padding: 8px 12px; gap: 6px 12px; }
+    .lobby-list li { font-size: 13px; min-height: 30px; }
+    #lobbyStart { font-size: 26px; padding: 6px 40px; }
+  }
+
+  /* ----- online entry, cards, results ----- */
+  .text-in { background: var(--navy); color: #fff; border: 3px solid #111; border-radius: 0; font-family: var(--display); font-style: italic; font-weight: 900; text-transform: uppercase; }
+  .card { background: var(--navy); border: 3px solid #111; outline: 2px solid rgba(255, 255, 255, 0.25); outline-offset: -5px; border-radius: 0; }
+  .card[aria-pressed="true"] { background: var(--red); outline-color: var(--gold); box-shadow: 4px 5px 0 rgba(0, 0, 0, 0.35); }
+  .card-name { font-size: 20px; color: #fff; text-transform: uppercase; }
+  .card[aria-pressed="true"] .card-name { color: var(--gold); }
+  .card-blurb, .card-meta, .car-stat { color: #fff; font-family: var(--display); font-style: italic; font-weight: 700; text-shadow: var(--ol1); }
+  .result, .pit-panel { background: var(--navy); }
+  .result h2 { text-transform: uppercase; }
+  #scr-lobby .seg-wrap:has(#lobModeName), #scr-lobby .seg-wrap:has(#lobCh) { display: none; }
+  .scr-head .back { position: fixed; z-index: 5; top: calc(env(safe-area-inset-top, 0px) + 16px); right: max(22px, env(safe-area-inset-right, 0px)); font-size: 20px; }
+  .swatches { gap: 6px; } .swatches button { width: 34px; height: 34px; }
+  .howto, .howto b, .standings li, .champ-cal li, .board li, .controls dt, .controls dd, .field .label, .or { font-family: var(--display); font-style: italic; font-weight: 700; color: #fff; text-shadow: var(--ol1); }
+  .howto { line-height: 1.5; }
+  .hud .side-btns { gap: 10px; }
+  .hud .cam-btn { height: 34px; padding: 0 10px; border: 3px solid #fff; box-shadow: 0 0 0 2px #111; background: var(--navy); color: #fff; font-family: var(--display); font-style: italic; font-weight: 900; font-size: 13px; letter-spacing: 0.04em; border-radius: 4px; }
+  .hud .cam-btn[aria-pressed="true"] { background: var(--gold); color: #111; text-shadow: none; }
+  .hud .fps { right: 112px; }
+  .is-touch .hud .cam-btn { height: 30px; font-size: 11px; padding: 0 7px; }
+  @media (max-height: 500px), (max-width: 500px) { .is-touch .hud .fps { right: 96px; } }
+
+/* ===== COIN-OP 2 END ===== */
 </style>
 
 <canvas id="scene" aria-label="3D driving view of the circuit"></canvas>
 
 <div class="hud" id="hud" hidden>
   <div class="lap-panel">
+    <div class="hpos" id="hPos"><b id="hPosN">4</b><i id="hPosS">TH</i><span id="hLap">LAP 1</span></div>
     <div class="label" id="lapLabel">Lap 1</div>
     <div class="lap-time" id="lapTime">0:00.000</div>
     <div class="best" id="bestRow">Best <b id="bestTime">--:--.---</b></div>
@@ -619,6 +902,7 @@
   <div class="side">
     <canvas id="map" width="150" height="150" aria-label="Track map"></canvas>
     <div class="side-btns">
+      <button class="small-btn cam-btn" id="camBtn" type="button" aria-label="Switch camera">CAM</button>
       <button class="small-btn" id="garage" type="button">Pause</button>
       <button class="small-btn" id="mute" type="button">Sound on</button>
       <button class="small-btn" id="gfx" type="button">Graphics: High</button>
@@ -626,6 +910,8 @@
     <div class="fps" id="fps" aria-label="Frames per second">-- FPS</div>
   </div>
   <div class="speed">
+    <svg class="tach" id="tach" viewBox="0 0 230 150" aria-hidden="true"></svg>
+    <div class="gearbox" id="gearBox">1</div>
     <div class="speed-num" id="speed">0</div>
     <div class="speed-unit">KM/H<span id="gearTag"></span></div>
     <div class="bar"><i id="speedBar"></i></div>
@@ -691,30 +977,31 @@
   <div class="intro-inner">
 
     <section class="screen" id="scr-main">
-      <h1>Apex <span>Dusk</span></h1>
+      <h1 data-text="Apex Dusk">Apex Dusk</h1><div class="logo-bar" aria-hidden="true"></div>
       <p class="lede">Twelve circuits, four cars. Fuel burns and tires wear, so plan when to pit.</p>
       <div id="loading">Loading the 3D engine…</div>
       <p id="errmsg" hidden></p>
       <p class="net-msg bad" id="gpuWarn" hidden>Your browser is drawing 3D without your graphics chip, so the game will run slowly. In Edge or Chrome open Settings, then System, turn on “Use graphics acceleration when available”, and restart the browser.</p>
       <nav class="menu" aria-label="Main menu">
-        <button class="menu-btn" id="m-time" type="button" disabled>Time attack<small>You against the clock on all twelve tracks. Best laps are saved.</small></button>
         <button class="menu-btn" id="m-race" type="button" disabled>Race<small>Three laps against three AI rivals.</small></button>
         <button class="menu-btn" id="m-formula" type="button" disabled>Formula race<small>Formula cars, no fuel. Tyres wear, so pit for Soft, Medium or Hard.</small></button>
+        <button class="menu-btn" id="m-time" type="button" disabled>Time attack<small>You against the clock on all twelve tracks. Best laps are saved.</small></button>
+        <button class="menu-btn" id="m-online" type="button" disabled>Online race<small>Up to 4 players with a room code.</small></button>
         <button class="menu-btn" id="m-champ" type="button" disabled>Championship<small>A run of races against the AI. Points for every finish, 25 for a win.</small></button>
         <button class="menu-btn" id="m-party" type="button" disabled>Dusk Party<small>Four wild events, ten cars, four party tracks with hills and jumps.</small></button>
-        <button class="menu-btn" id="m-online" type="button" disabled>Online race<small>Up to 4 players with a room code.</small></button>
-        <button class="menu-btn minor" id="m-livery" type="button" disabled>Livery</button>
-        <button class="menu-btn minor" id="m-board" type="button">Leaderboard</button>
-        <button class="menu-btn minor" id="m-settings" type="button">Settings</button>
-        <button class="menu-btn minor" id="m-help" type="button">How to play</button>
+        <button class="menu-btn" id="m-livery" type="button" disabled>Garage<small>Your colours and race number.</small></button>
+        <button class="menu-btn" id="m-board" type="button">Leaderboard<small>Best laps on every track.</small></button>
+        <button class="menu-btn" id="m-help" type="button">How to play<small>Controls and race rules.</small></button>
       </nav>
+      <button class="opt-btn" id="m-settings" type="button">Options <span aria-hidden="true">&#9881;</span></button>
+      <div class="menu-track" id="menuTrack"><b id="mtName">Dusk Ring</b><span>Best <i id="mtBest">--:--.---</i></span></div>
       <p class="rotate-hint">Turn your phone sideways for a wider view.</p>
       <p class="credit">&copy; 2026 Nevin Athalla. All rights reserved.</p>
     </section>
 
     <section class="screen" id="scr-track" hidden>
       <div class="scr-head">
-        <button class="small-btn back" type="button">&larr; Back</button>
+        <button class="small-btn back" type="button">&#9664; Back</button>
         <div><span class="label" id="trackStep">Time attack · Step 1 of 2</span><h2>Choose track</h2></div>
       </div>
       <div class="picks" id="tracks" role="group" aria-label="Choose a track"></div>
@@ -778,7 +1065,7 @@
 
     <section class="screen" id="scr-car" hidden>
       <div class="scr-head">
-        <button class="small-btn back" type="button">&larr; Back</button>
+        <button class="small-btn back" type="button">&#9664; Back</button>
         <div><span class="label" id="carStep">Time attack · Step 2 of 2</span><h2>Choose car</h2></div>
       </div>
       <div class="picks" id="cars" role="group" aria-label="Choose a car"></div>
@@ -790,8 +1077,8 @@
 
     <section class="screen" id="scr-livery" hidden>
       <div class="scr-head">
-        <button class="small-btn back" type="button">&larr; Back</button>
-        <div><span class="label">Your colours and race number</span><h2>Livery</h2></div>
+        <button class="small-btn back" type="button">&#9664; Back</button>
+        <div><span class="label">Livery · colours and race number</span><h2>Garage</h2></div>
       </div>
       <div class="settings settings-col">
         <div class="seg-wrap">
@@ -824,11 +1111,21 @@
 
     <section class="screen" id="scr-settings" hidden>
       <div class="scr-head">
-        <button class="small-btn back" type="button">&larr; Back</button>
-        <div><h2>Settings</h2></div>
+        <button class="small-btn back" type="button">&#9664; Back</button>
+        <div><h2>Options</h2></div>
       </div>
-      <div class="settings settings-col">
-        <div class="seg-wrap">
+      <nav class="otabs" id="oTabs" role="tablist"><button type="button" data-t="controls">Controls</button><button type="button" data-t="difficulty">Difficulty</button><button type="button" data-t="graphics">Graphics</button><button type="button" data-t="audio">Audio</button></nav>
+      <div class="opt-body"><div class="settings settings-col">
+        <div data-tab="controls" class="seg-wrap">
+          <div class="label">Camera</div>
+          <div class="seg" id="camSeg" role="group" aria-label="Camera">
+            <button type="button" data-v="chase">Chase</button>
+            <button type="button" data-v="tcam">Over the head</button>
+          </div>
+          <div class="seg-note">Chase follows behind the car. Over the head sits on top of the driver, like a TV onboard camera. Press C, View on a controller, or the camera button while driving to switch.</div>
+        </div>
+        <div class="seg-wrap keys-card desk-only" data-tab="controls"><div class="label">Keyboard and controller</div><div class="seg-note">W A S D or the arrows drive. Space is the handbrake, R puts you back on the track, Esc pauses. A controller works too: RT gas, LT brake, the stick steers, Start pauses.</div></div>
+        <div data-tab="graphics" class="seg-wrap">
           <div class="label">Graphics</div>
           <div class="seg" id="gfxSeg" role="group" aria-label="Graphics detail">
             <button type="button" id="gfx-low" data-v="low">Low</button>
@@ -838,7 +1135,7 @@
           <div class="seg-note" id="gfxNote"></div>
           <div class="seg-note" id="gpuInfo"></div>
         </div>
-        <div class="seg-wrap">
+        <div data-tab="difficulty" class="seg-wrap">
           <div class="label">Difficulty</div>
           <div class="seg" id="dPreset" role="group" aria-label="Difficulty preset">
             <button type="button" data-v="beginner">Beginner</button>
@@ -856,7 +1153,7 @@
             <div><div class="label">Gears</div><div class="seg" id="dGears" role="group" aria-label="Gears"><button type="button" data-v="auto">Auto</button><button type="button" data-v="manual">Manual</button></div></div>
           </div>
         </div>
-        <div class="seg-wrap">
+        <div data-tab="difficulty" class="seg-wrap">
           <div class="label">Weather</div>
           <div class="seg" id="weatherSeg" role="group" aria-label="Weather">
             <button type="button" data-v="dry">Dry</button>
@@ -865,7 +1162,7 @@
           </div>
           <div class="seg-note" id="weatherNote"></div>
         </div>
-        <div class="seg-wrap">
+        <div data-tab="graphics" class="seg-wrap">
           <div class="label">Look</div>
           <div class="seg" id="lookSeg" role="group" aria-label="Look of the world">
             <button type="button" data-v="classic">Classic</button>
@@ -875,7 +1172,7 @@
           </div>
           <div class="seg-note" id="lookNote"></div>
         </div>
-        <div class="seg-wrap">
+        <div data-tab="graphics" class="seg-wrap">
           <div class="label">Frame rate limit</div>
           <div class="seg" id="fpsSeg" role="group" aria-label="Frame rate limit">
             <button type="button" id="fps-30" data-v="30">30</button>
@@ -884,7 +1181,7 @@
           </div>
           <div class="seg-note" id="fpsNote"></div>
         </div>
-        <div class="seg-wrap">
+        <div data-tab="graphics" class="seg-wrap">
           <div class="label">FPS counter</div>
           <div class="seg" id="fpsShowSeg" role="group" aria-label="Show FPS counter">
             <button type="button" id="fpsshow-off" data-v="off">Off</button>
@@ -892,7 +1189,7 @@
           </div>
           <div class="seg-note">Shown under the map while you drive.</div>
         </div>
-        <div class="seg-wrap">
+        <div data-tab="audio" class="seg-wrap">
           <div class="label">Sound</div>
           <div class="seg" id="soundSeg" role="group" aria-label="Sound">
             <button type="button" id="sound-off" data-v="off">Off</button>
@@ -900,7 +1197,7 @@
           </div>
           <div class="seg-note">Engine and wind.</div>
         </div>
-        <div class="seg-wrap">
+        <div data-tab="graphics" class="seg-wrap">
           <div class="label">Problem report</div>
           <div class="join-row">
             <button class="small-btn tall" id="logSave" type="button">Save report file</button>
@@ -909,7 +1206,7 @@
           </div>
           <div class="seg-note" id="logNote">Records frame rate, graphics chip and errors while you drive. Nothing personal. The speed test drives a lap by itself for about 100 seconds, then you save the report.</div>
         </div>
-        <div class="seg-wrap touch-only">
+        <div data-tab="controls" class="seg-wrap touch-only">
           <div class="label">Phone controls</div>
           <div class="seg" id="ctrlSeg" role="group" aria-label="Phone controller type">
             <button type="button" id="ctrl-pad" data-v="pad">Pad</button>
@@ -924,11 +1221,12 @@
           </div>
         </div>
       </div>
+    <aside class="opt-info" id="optInfo"><b id="optInfoT"></b><p id="optInfoP"></p></aside></div>
     </section>
 
     <section class="screen" id="scr-champ" hidden>
       <div class="scr-head">
-        <button class="small-btn back" type="button">&larr; Back</button>
+        <button class="small-btn back" type="button">&#9664; Back</button>
         <div><span class="label" id="champSub">Points: 25, 18, 15, 12</span><h2>Championship</h2></div>
       </div>
       <div class="label">Calendar</div>
@@ -964,7 +1262,7 @@
 
     <section class="screen" id="scr-board" hidden>
       <div class="scr-head">
-        <button class="small-btn back" type="button">&larr; Back</button>
+        <button class="small-btn back" type="button">&#9664; Back</button>
         <div><span class="label" id="boardSub">The ten fastest laps on this device</span><h2>Leaderboard</h2></div>
       </div>
       <div class="seg" id="boardView" role="group" aria-label="Whose laps">
@@ -981,7 +1279,7 @@
 
     <section class="screen" id="scr-help" hidden>
       <div class="scr-head">
-        <button class="small-btn back" type="button">&larr; Back</button>
+        <button class="small-btn back" type="button">&#9664; Back</button>
         <div><h2>How to play</h2></div>
       </div>
       <p class="howto">Low on fuel or tires? Drive into the <b>yellow pit box</b> beside the start straight and stop. The crew refuels you and fits new tires while the clock keeps running.</p>
@@ -1008,7 +1306,7 @@
 
     <section class="screen" id="scr-online" hidden>
       <div class="scr-head">
-        <button class="small-btn back" type="button">&larr; Back</button>
+        <button class="small-btn back" type="button">&#9664; Back</button>
         <div><span class="label">Up to 4 players</span><h2>Online race</h2></div>
       </div>
       <p class="howto first">One player creates a room and shares its 4-letter code. The others join with that code. With Contact on (the host picks), cars bump and push each other, with no damage. Here in Claude, everyone plays signed in to Claude, and friends need an invite to this game from its owner.</p>
@@ -1028,9 +1326,14 @@
 
     <section class="screen" id="scr-lobby" hidden>
       <div class="scr-head">
-        <button class="small-btn back" type="button">&larr; Leave</button>
-        <div><span class="label">Room code</span><h2><span class="room-code" id="roomCode">----</span></h2></div>
+        <button class="small-btn back" type="button">&#9664; Leave</button>
+        <div><h2>Online <span class="room-tag">Room <span class="room-code" id="roomCode">----</span></span></h2></div>
         <button class="small-btn" id="roomCopy" type="button">Copy code</button>
+      </div>
+      <div class="lob-modes" id="lobModes" role="group" aria-label="Race mode">
+        <button type="button" data-m="race">Race<small>Three laps, any car</small></button>
+        <button type="button" data-m="formula">Formula<small>Tyres and pit stops, no fuel</small></button>
+        <button type="button" data-m="ch">Championship<small>A run of races, with points</small></button>
       </div>
       <ol class="lobby-list" id="lobbyList" aria-label="Players in this room"></ol>
       <div id="lobChWrap" hidden><div class="label" id="lobChLabel">Standings</div><ol class="standings" id="lobChTable"></ol></div>
@@ -1123,7 +1426,7 @@
         </div>
       </div>
       <div class="run-row">
-        <button class="go" id="lobbyStart" type="button">Start race</button>
+        <button class="go" id="lobbyStart" type="button">Start</button>
       </div>
       <p class="net-msg" id="lobbyMsg" role="status"></p>
     </section>
@@ -1539,6 +1842,9 @@ window.__apexBoot = function () {
       ground: [0.36, 0.5, 0.3], leaf: [0.24, 0.46, 0.27] }
   };
   var LOOK = (function () { var v = window.APEX_LOOK || recall('apex-dusk.look'); return LOOKS.hasOwnProperty(v) ? v : 'broadcast'; })();
+  paintSeg('lookSeg', LOOK);
+  $('lookNote').textContent = { classic: 'The original flat dusk look.', broadcast: 'Bright race day: textured track, glossy cars, clouds.',
+    golden: 'Low evening sun and long shadows.', clean: 'Soft, matte and colourful.' }[LOOK];
   function lookCfg() { return LOOKS[LOOK]; }
 
   // ---------- cars ----------
@@ -1583,11 +1889,12 @@ window.__apexBoot = function () {
   }
   var best = null;
   function bestKey() { return 'apex-dusk.best.' + TRACKS[tsel].id + '.' + CARS[sel].id; }
+  function mtPaint() { var e = document.getElementById('mtName'); if (e) { e.textContent = TRACKS[tsel].name; document.getElementById('mtBest').textContent = fmt(best); } }
   function loadBest() {
     var raw = recall(bestKey());
     if (!raw && TRACKS[tsel].id === 'dusk') raw = recall('apex-dusk.best.' + CARS[sel].id); // laps saved by the one-track version
     best = raw ? parseFloat(raw) : null;
-    $('bestTime').textContent = fmt(best); $('statBest').textContent = fmt(best);
+    $('bestTime').textContent = fmt(best); $('statBest').textContent = fmt(best); mtPaint();
   }
 
   // Smooth closed curve through the points, for outlines and lengths before the 3D engine is up
@@ -3455,6 +3762,7 @@ window.__apexBoot = function () {
     if (carObj) { scene.remove(carObj.group); disposeGroup(carObj.group); }
     carObj = makeCar(CARS[sel], 0, myLiv);
     scene.add(carObj.group);
+    try { var bb = new THREE.Box3().setFromObject(carObj.body); carObj.roofY = bb.max.y - carObj.group.position.y; } catch (e) {}
   }
 
   // tire smoke
@@ -3605,6 +3913,7 @@ window.__apexBoot = function () {
     if (pit.active && fm.on && !e.repeat) { if (e.code === 'Digit1') pickCmp('S'); if (e.code === 'Digit2') pickCmp('M'); if (e.code === 'Digit3') pickCmp('H'); }
     if (assist.gears === 'manual' && state === 'racing' && !e.repeat && !paused) { if (e.code === 'KeyX') shiftGear(1); if (e.code === 'KeyZ') shiftGear(-1); }
     if (e.code === 'KeyM' && !e.repeat) toggleMute();
+    if (e.code === 'KeyC' && !e.repeat && state !== 'menu' && !paused) toggleCam();
     if (e.code === 'Escape' && !e.repeat) {
       if (state === 'menu') { if (screenNow !== 'main') back(); }
       else setPause(!paused);
@@ -3749,6 +4058,7 @@ window.__apexBoot = function () {
       if (hit(9) && paused) setPause(false);
     } else {
       if (hit(9)) setPause(true);
+      if (hit(8)) toggleCam();
       if (hit(3)) resetAction();
       if (party.on) { if (hit(4) || hit(5)) useItem(); }
       else if (pit.active && fm.on) { if (hit(4)) cycleCmp(-1); if (hit(5)) cycleCmp(1); }
@@ -3833,6 +4143,15 @@ window.__apexBoot = function () {
   var lapCut = false; // went past a sausage kerb onto the grass this lap
   var raceTime = 0, lapStart = 0, laps = 0, cps = [false, false, false, false], lastIdx = 0;
   var countT = 0, countShown = 4, camH = 0, camSnap = true, menuAngle = 0, toastT = 0;
+  // camera: chase behind the car, or over the driver's head like a TV onboard
+  var camMode = recall('apex-dusk.cam') === 'tcam' ? 'tcam' : 'chase', camV = new THREE.Vector3(), camT = new THREE.Vector3();
+  function setCam(v) {
+    camMode = v === 'tcam' ? 'tcam' : 'chase'; store('apex-dusk.cam', camMode); paintSeg('camSeg', camMode); camSnap = true;
+    var b = document.getElementById('camBtn'); if (b) b.setAttribute('aria-pressed', camMode === 'tcam' ? 'true' : 'false');
+  }
+  function toggleCam() { setCam(camMode === 'tcam' ? 'chase' : 'tcam'); if (state === 'racing') toast(camMode === 'tcam' ? 'Over the head' : 'Chase camera', ''); }
+  wireSeg('camSeg', setCam); setCam(camMode);
+  $('camBtn').addEventListener('click', toggleCam);
   var wheelAng = 0, near = { i: 0, d: 0 };
 
   function nearest(x, z, hint) {
@@ -3919,6 +4238,25 @@ window.__apexBoot = function () {
     tsel = i; setPressed('tracks', i); loadBest();
     if (onTrackChange) onTrackChange();
   }
+  // the arcade rev meter: lit blocks round an arc, white, then yellow, then red
+  var TACH_N = 12, tachLit = -1;
+  (function () {
+    var svg = document.getElementById('tach'); if (!svg) return;
+    var cx = 150, cy = 132, r0 = 92, r1 = 122, a0 = Math.PI * 1.02, a1 = Math.PI * 1.62, out = '';
+    for (var k = 0; k < TACH_N; k++) {
+      var t0 = a0 + (a1 - a0) * k / TACH_N + 0.03, t1 = a0 + (a1 - a0) * (k + 1) / TACH_N - 0.03, rr = r1 + k * 1.6;
+      var pts = [[cx + Math.cos(t0) * r0, cy + Math.sin(t0) * r0], [cx + Math.cos(t0) * rr, cy + Math.sin(t0) * rr], [cx + Math.cos(t1) * rr, cy + Math.sin(t1) * rr], [cx + Math.cos(t1) * r0, cy + Math.sin(t1) * r0]];
+      var col = k < 7 ? "w" : k < 10 ? "y" : "r";
+      out += '<polygon class="seg-' + col + '" points="' + pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') + '"/>';
+    }
+    svg.innerHTML = out;
+  })();
+  function tachPaint(f) {
+    var n = Math.round(f * TACH_N); if (n === tachLit) return; tachLit = n;
+    var segs = document.getElementById('tach').children;
+    for (var k = 0; k < segs.length; k++) segs[k].classList.toggle('on', k < n);
+  }
+  function ordSuffix(n) { var t = n % 100; if (t >= 11 && t <= 13) return 'TH'; return ['TH', 'ST', 'ND', 'RD'][n % 10] || 'TH'; }
   function setText(id, t) { var el = $(id); if (el.textContent !== t) el.textContent = t; }
   // HUD writes that skip the page's style and layout work when nothing changed
   function setWidth(id, pct) { var el = $(id), w = pct.toFixed(1) + '%'; if (el.style.width !== w) el.style.width = w; }
@@ -4932,6 +5270,7 @@ window.__apexBoot = function () {
   $('m-party').addEventListener('click', function () { chooseMode('party'); });
   $('m-online').addEventListener('click', function () { netMsg(''); show('online'); });
   $('m-settings').addEventListener('click', function () { show('settings'); });
+  (function () { var pb = document.querySelector('#pause .pause-btns'), q = $('pQuit'); ['mute', 'gfx'].forEach(function (id) { var b = $(id); b.classList.add('back-like'); pb.insertBefore(b, q); }); })();
   var livFrom = 'main';
   function liveryChanged() {
     store('apex-dusk.livery', JSON.stringify(myLiv));
@@ -4972,6 +5311,87 @@ window.__apexBoot = function () {
   $('m-livery').addEventListener('click', function () { openLivery('main'); });
   $('lobLivery').addEventListener('click', function () { openLivery('lobby'); });
   $('m-help').addEventListener('click', function () { show('help'); });
+  // main menu: the highlighted item gets the red bar and its line of help
+  (function () {
+    var btns = Array.prototype.slice.call(document.querySelectorAll('#scr-main .menu-btn'));
+    function pick(b) { btns.forEach(function (o) { o.classList.toggle('sel', o === b); }); }
+    btns.forEach(function (b) {
+      var a = document.createElement('i'); a.className = 'arw'; a.textContent = '\u25B6'; a.setAttribute('aria-hidden', 'true');
+      b.insertBefore(a, b.firstChild);
+      b.addEventListener('mouseenter', function () { pick(b); });
+      b.addEventListener('focus', function () { pick(b); });
+    });
+    pick(btns[0]);
+  })();
+  // option rows: every button group in the menus becomes one slanted bar, "LABEL  ◀ VALUE ▶", like an arcade options page
+  var optInfoFor = null;
+  function optInfo(row) {
+    var box = $('optInfo'); if (!box || !row || !box.closest('.screen') || box.closest('.screen').hidden) return;
+    optInfoFor = row;
+    Array.prototype.forEach.call(document.querySelectorAll('#scr-settings .orow'), function (r) { r.classList.toggle('sel', r === row); });
+    $('optInfoT').textContent = row.querySelector('.oval b').textContent;
+    var wrap = row.closest('.assist-grid') ? $('dPreset').closest('.seg-wrap') : row.closest('.seg-wrap'), notes = [];
+    if (wrap) Array.prototype.forEach.call(wrap.querySelectorAll('.seg-note'), function (n) { var t = n.textContent.trim(); if (t && n.id !== 'gpuInfo' && !n.closest('.assist-grid') && !n.closest('[hidden]')) notes.push(t); });
+    $('optInfoP').textContent = notes.join(' ');
+  }
+  function makeRow(label, onStep, getVal) {
+    var row = document.createElement('div'); row.className = 'orow';
+    var l = document.createElement('span'); l.className = 'olab'; l.textContent = label;
+    var v = document.createElement('span'); v.className = 'oval';
+    var prev = document.createElement('button'), next = document.createElement('button'), b = document.createElement('b');
+    prev.type = next.type = 'button'; prev.className = next.className = 'oarr'; prev.textContent = '\u25C0'; next.textContent = '\u25B6';
+    prev.setAttribute('aria-label', label + ': previous'); next.setAttribute('aria-label', label + ': next');
+    prev.addEventListener('click', function () { onStep(-1); b.textContent = getVal(); optInfo(row); });
+    next.addEventListener('click', function () { onStep(1); b.textContent = getVal(); optInfo(row); });
+    v.appendChild(prev); v.appendChild(b); v.appendChild(next); row.appendChild(l); row.appendChild(v);
+    row.addEventListener('mouseenter', function () { optInfo(row); });
+    row.addEventListener('focusin', function () { optInfo(row); });
+    b.textContent = getVal();
+    row.refresh = function () { b.textContent = getVal(); if (optInfoFor === row) optInfo(row); };
+    return row;
+  }
+  function segRow(seg) {
+    if (seg.dataset.rowed || seg.closest('#hud') || seg.closest('.pit-cmp')) return;
+    seg.dataset.rowed = '1';
+    var holder = seg.parentNode, lab = null;
+    for (var n = seg.previousElementSibling; n; n = n.previousElementSibling) if (n.classList.contains('label')) { lab = n; break; }
+    var name = lab ? lab.textContent.replace(/\s+/g, ' ').trim() : (seg.getAttribute('aria-label') || '');
+    function btns() { return Array.prototype.filter.call(seg.querySelectorAll('button'), function (b) { return !b.disabled && !b.hidden; }); }
+    function cur() { var all = btns(); for (var k = 0; k < all.length; k++) if (all[k].getAttribute('aria-pressed') === 'true') return k; return -1; }
+    var row = makeRow(name, function (d) {
+      var all = btns(); if (!all.length) return;
+      var k = cur(); k = k < 0 ? 0 : (k + d + all.length) % all.length; all[k].click();
+    }, function () { var all = btns(), k = cur(); return k < 0 ? '—' : all[k].textContent.trim(); });
+    if (lab) lab.classList.add('row-lab');
+    seg.classList.add('seg-rowed');
+    holder.insertBefore(row, seg);
+    new MutationObserver(function () { row.refresh(); }).observe(seg, { attributes: true, subtree: true, attributeFilter: ['aria-pressed', 'disabled', 'hidden'] });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('#intro .seg'), segRow);
+  // tilt sensitivity as a row of ten blocks
+  (function () {
+    var r = $('tiltSens'); if (!r) return;
+    var row = makeRow('Tilt sensitivity', function (d) {
+      var v = clamp(+r.value + d, 1, 10); r.value = String(v); r.dispatchEvent(new Event('input'));
+    }, function () { var v = +r.value, t = ''; for (var k = 1; k <= 10; k++) t += k <= v ? '\u25AE' : '\u25AF'; return t; });
+    row.classList.add('blocks');
+    r.parentNode.insertBefore(row, r); r.classList.add('seg-rowed');
+    var lab = r.parentNode.querySelector('label'); if (lab) lab.classList.add('row-lab');
+  })();
+  // Options tabs
+  (function () {
+    var tabs = $('oTabs'); if (!tabs) return;
+    function go(t) {
+      Array.prototype.forEach.call(tabs.children, function (b) { b.setAttribute('aria-selected', b.dataset.t === t ? 'true' : 'false'); });
+      Array.prototype.forEach.call(document.querySelectorAll('#scr-settings [data-tab]'), function (w) { w.classList.toggle('tab-off', w.dataset.tab !== t); });
+      var first = document.querySelector('#scr-settings [data-tab="' + t + '"]:not(.tab-off) .orow');
+      var vis = Array.prototype.filter.call(document.querySelectorAll('#scr-settings [data-tab="' + t + '"] .orow'), function (r) { return r.offsetParent !== null; });
+      if (vis[0]) optInfo(vis[0]); else { $('optInfoT').textContent = ''; $('optInfoP').textContent = ''; }
+    }
+    Array.prototype.forEach.call(tabs.children, function (b) { b.addEventListener('click', function () { go(b.dataset.t); }); });
+    $('m-settings').addEventListener('click', function () { go(document.documentElement.classList.contains('is-touch') ? 'controls' : 'difficulty'); });
+    go('difficulty');
+  })();
   $('m-board').addEventListener('click', function () { boardTrack = null; renderBoard(); show('board'); });
   $('trackNext').addEventListener('click', function () { if (mode === 'formula') startRun(); else show('car'); });
   Array.prototype.forEach.call(document.querySelectorAll('.back'), function (b) { b.addEventListener('click', back); });
@@ -5067,7 +5487,7 @@ window.__apexBoot = function () {
     leaveRun();
     netLeave();
     show('main');
-    try { $('m-time').focus(); } catch (e) {}
+    try { $('m-race').focus(); } catch (e) {}
   }
   function toLobby() {
     leaveRun();
@@ -5667,17 +6087,19 @@ window.__apexBoot = function () {
     $('roomCode').textContent = net.code;
     var ol = $('lobbyList'); ol.textContent = '';
     net.players.forEach(function (p) {
-      var li = document.createElement('li'), sw = document.createElement('i'), a = document.createElement('span'), b = document.createElement('span');
+      var li = document.createElement('li'), sw = document.createElement('i'), a = document.createElement('span'), b = document.createElement('span'), pn = document.createElement('b');
       sw.style.background = p.lv && p.lv.c ? '#' + p.lv.c : SLOT_LOOK[p.id % SLOT_LOOK.length].css;
-      a.textContent = p.name + (p.id === net.id ? ' (you)' : '') + (p.id === 0 ? ' · host' : '');
-      b.textContent = net.rules.f ? 'Formula' : CARS[carIdx(p.car)].name;
-      li.appendChild(sw); li.appendChild(a); li.appendChild(b); ol.appendChild(li);
+      pn.textContent = 'P' + (ol.children.length + 1); pn.className = 'pn';
+      a.textContent = p.name + (p.id === net.id ? ' (you)' : '');
+      b.textContent = p.id === 0 ? '\u2605 Host' : net.rules.f ? 'Formula' : CARS[carIdx(p.car)].name;
+      if (p.id === 0) b.className = 'host';
+      li.appendChild(sw); li.appendChild(pn); li.appendChild(a); li.appendChild(b); ol.appendChild(li);
     });
     for (var k = net.players.length; k < MAX_PLAYERS; k++) {
       var e = document.createElement('li'); e.className = 'empty';
-      var gap = document.createElement('i'), txt = document.createElement('span');
-      txt.textContent = 'Open slot';
-      e.appendChild(gap); e.appendChild(txt); e.appendChild(document.createElement('span')); ol.appendChild(e);
+      var gap = document.createElement('i'), txt = document.createElement('span'), pe = document.createElement('b');
+      txt.textContent = 'Open slot'; pe.textContent = 'P' + (k + 1); pe.className = 'pn';
+      e.appendChild(gap); e.appendChild(pe); e.appendChild(txt); e.appendChild(document.createElement('span')); ol.appendChild(e);
     }
     $('lobTrackName').textContent = TRACKS[trackIdx(net.track)].name;
     $('lobTrackPrev').disabled = $('lobTrackNext').disabled = !net.host;
@@ -5699,6 +6121,10 @@ window.__apexBoot = function () {
     $('lobQPrev').disabled = $('lobQNext').disabled = !net.host;
     $('lobChPrev').disabled = $('lobChNext').disabled = !net.host;
     $('lobChWrap').hidden = !R.ch;
+    Array.prototype.forEach.call($('lobModes').children, function (b) {
+      var m = b.dataset.m; b.disabled = !net.host;
+      b.setAttribute('aria-pressed', (m === 'ch' ? !!R.ch : m === (f ? 'formula' : 'race')) ? 'true' : 'false');
+    });
     if (R.ch) {
       $('lobChLabel').textContent = R.rd ? 'Standings after ' + R.rd + (R.rd === 1 ? ' race' : ' races') : 'Standings: no races yet';
       var last = {}; R.st.forEach(function (e) { last[e[0]] = e[2]; });
@@ -5860,6 +6286,14 @@ window.__apexBoot = function () {
   $('lobTrackPrev').addEventListener('click', function () { stepTrack(-1); });
   $('lobTrackNext').addEventListener('click', function () { stepTrack(1); });
   $('lobCarPrev').addEventListener('click', function () { stepCar(-1); });
+  Array.prototype.forEach.call($('lobModes').children, function (b) {
+    b.addEventListener('click', function () {
+      if (!net.host) return;
+      var m = b.dataset.m;
+      if (m === 'ch') { $('lobChNext').click(); return; }
+      if ((m === 'formula') !== !!net.rules.f) $('lobModeNext').click();
+    });
+  });
   function stepRule(fn) { if (!net.on || !net.host) return; fn(net.rules); sendLobby(); }
   function stepIn(list, v, d) { return list[(list.indexOf(v) + d + list.length) % list.length]; }
   function chToggle() { stepRule(function (R) { R.ch = R.ch ? 0 : 1; R.rd = 0; R.st = []; }); }
@@ -6145,7 +6579,7 @@ window.__apexBoot = function () {
     ghostLap(isBest, t);
     if (isBest) {
       best = t; store(bestKey(), String(t));
-      $('bestTime').textContent = fmt(best); $('statBest').textContent = fmt(best);
+      $('bestTime').textContent = fmt(best); $('statBest').textContent = fmt(best); mtPaint();
     }
     var pos = party.on ? -1 : boardAdd(TRACKS[tsel].id, { t: Math.round(t * 1000) / 1000, car: CARS[sel].id, m: mode, d: Date.now(), wet: !!(weather && weather.wet) });
     if (pos === 0) sharePush();
@@ -6594,7 +7028,18 @@ window.__apexBoot = function () {
       camera.position.set(car.x + Math.sin(oa) * 9.5, 2.8 + Math.sin(menuAngle * 0.7) * 0.4, car.z + Math.cos(oa) * 9.5);
       camera.lookAt(car.x, 1, car.z);
       camera.fov += (58 - camera.fov) * 0.1;
+    } else if (camMode === 'tcam') {
+      // fixed to the car, just above and behind the driver's helmet, looking down the road
+      var g = carObj.group; g.updateMatrixWorld();
+      var oc = cur.open, cy = oc ? 1.36 : (carObj.roofY || 1.35) + 0.42, cz = oc ? 0.05 : (cur.cabinZ || 0) - 0.45;
+      camV.set(0, cy, cz).applyMatrix4(g.matrixWorld); camT.set(0, cy - 0.55, cz + 14).applyMatrix4(g.matrixWorld);
+      camera.position.copy(camV); camera.up.set(0, 1, 0); camera.lookAt(camT);
+      camH = car.h; camSnap = true;
+      if (car.rumble && state === 'racing') { var rb2 = car.rumble * Math.min(1, spf * 2) * 0.02; camera.position.y += (Math.random() - 0.5) * rb2; }
+      var fovT = 72 + spf * 10; camera.fov += (fovT - camera.fov) * (1 - Math.exp(-4 * dt));
+      camera.near = 0.15;
     } else {
+      camera.near = 0.5;
       camH += angDiff(camH, car.h) * (1 - Math.exp(-5 * dt));
       var dist = 7.6 + spf * 2.2, ht = 3.1 + spf * 0.6 + car.y;
       var tx = car.x - Math.sin(camH) * dist, tz = car.z - Math.cos(camH) * dist;
@@ -6624,7 +7069,13 @@ window.__apexBoot = function () {
       setText('speed', String(Math.round(spd * 3.6)));
       var simHud = simOn();
       setWidth('speedBar', simHud ? clamp(gear.rpm, 0, 1) * 100 : spf * 100);
-      setText('gearTag', simHud ? '  ·  GEAR ' + gear.n : '');
+      setText('gearTag', '');
+      setText('gearBox', simHud ? String(gear.n) : 'A');
+      tachPaint(simHud ? clamp(gear.rpm, 0, 1) : spf);
+      var hp = finished ? finished.pos : racePos;
+      setHidden('hPosN', !raceOn); setHidden('hPosS', !raceOn);
+      if (raceOn) { setText('hPosN', String(hp)); setText('hPosS', ordSuffix(hp)); }
+      setText('hLap', $('lapLabel').textContent.toUpperCase());
       $('speedBar').classList.toggle('redline', simHud && gear.rpm > 0.93);
       if (raceOn) {
         setText('lapTime', fmt(finished ? finished.time : state === 'racing' ? raceTime : 0));
