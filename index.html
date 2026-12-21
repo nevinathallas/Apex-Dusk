@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="description" content="Apex Dusk: a 3D driving game with time attack and AI races, three tracks, three cars, fuel, tire wear and pit stops.">
+<meta name="description" content="Apex Dusk: a 3D driving game with time attack, AI races, party events and online races: nine circuits, four cars, fuel, tire wear and pit stops.">
 <style>[hidden]{display:none!important} body{margin:0} :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
 <title>Apex Dusk</title>
+<meta name="claude:search" content="Apex Dusk is a low-poly 3D racing game played in the browser at dusk. Pick one of four cars, including an open-wheel single-seater, and race nine circuits such as a forest track laid out like Spa and an island track laid out like Montreal. Modes include time attack, races against AI rivals with fuel, tire wear and pit stops, party events and online races with friends. It resembles an arcade circuit racer.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,7 +20,7 @@
     --bg: #1f1d45;
     --ink: #f6efe6;
     --ink-dim: rgba(246, 239, 230, 0.7);
-    --panel: rgba(24, 22, 50, 0.62);
+    --panel: rgba(24, 22, 50, 0.82);
     --line: rgba(246, 239, 230, 0.2);
     --accent: #ff5a36;
     --accent-ink: #1c0f12;
@@ -57,8 +58,6 @@
     left: max(16px, env(safe-area-inset-left, 0px));
     width: 196px;
     background: var(--panel);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
     border: 1px solid var(--line);
     border-radius: 6px;
     padding: 10px 14px 12px;
@@ -88,8 +87,6 @@
   #map {
     width: 150px; height: 150px;
     background: var(--panel);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
     border: 1px solid var(--line);
     border-radius: 6px;
   }
@@ -139,7 +136,7 @@
   .pit-panel {
     position: absolute; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 18%);
     transform: translateX(-50%); width: min(300px, calc(100vw - 32px));
-    background: var(--panel); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    background: var(--panel);
     border: 1px solid var(--warn); border-radius: 6px; padding: 12px 16px 14px;
     display: flex; flex-direction: column; gap: 8px;
   }
@@ -164,7 +161,6 @@
     bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
     width: 150px; height: 120px; border-radius: 60px;
     background: var(--panel); border: 1px solid var(--line);
-    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
     display: grid; place-items: center;
   }
   .stick::after { content: "STEER"; position: absolute; bottom: 8px; font-size: 10px; letter-spacing: 0.2em; color: var(--ink-dim); }
@@ -174,7 +170,6 @@
     pointer-events: auto; touch-action: none; position: absolute; display: grid; place-items: center;
     font-family: var(--display); font-weight: 800; font-size: 22px; letter-spacing: 0.06em; color: var(--ink);
     background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
-    -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
   }
   .tbtn.on { background: rgba(255, 90, 54, 0.6); border-color: var(--accent); }
   .t-gas { right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 16px); width: 104px; height: 126px; font-size: 26px; }
@@ -269,7 +264,7 @@
   .result {
     position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
     width: min(340px, calc(100vw - 32px)); pointer-events: auto;
-    background: var(--panel); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    background: var(--panel);
     border: 1px solid var(--line); border-radius: 6px; padding: 18px 20px;
     display: flex; flex-direction: column; gap: 10px;
   }
@@ -301,6 +296,11 @@
   .seg-note { font-size: 11px; color: var(--ink-dim); min-height: 1.4em; }
 
   [hidden] { display: none !important; }
+  .chip.evt { background: var(--accent); }
+  .item { display: flex; gap: 8px; align-items: baseline; font-size: 12px; padding-top: 6px; border-top: 1px solid var(--line); }
+  .item b { font-weight: 500; color: var(--good); }
+  .is-touch .key-only { display: none; }
+  .t-item { right: max(16px, env(safe-area-inset-right, 0px)); bottom: calc(env(safe-area-inset-bottom, 0px) + 152px); width: 104px; height: 44px; font-size: 16px; }
 
   /* ---------- menu screens ---------- */
   .screen { display: flex; flex-direction: column; min-width: 0; }
@@ -354,6 +354,7 @@
     min-width: 150px; display: grid; place-items: center; padding: 0 10px; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase;
     border-left: 1px solid var(--line); border-right: 1px solid var(--line);
   }
+  .tall { min-height: 40px; padding: 0 14px; color: var(--ink); }
   .pause-btns { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
   @media (max-height: 460px) {
     .menu { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 600px; }
@@ -383,8 +384,6 @@
     #toast { transition: none; }
   }
 </style>
-</head>
-<body>
 
 <canvas id="scene" aria-label="3D driving view of the circuit"></canvas>
 
@@ -399,6 +398,9 @@
       <div class="gauge"><span class="label">Tires</span><div class="gbar"><i id="tireBar"></i></div><b id="tirePct">100%</b></div>
     </div>
     <div class="chip" id="boxChip" hidden>Box this lap</div>
+    <div class="chip evt" id="evtChip" hidden></div>
+    <div class="best" id="partyRow" hidden></div>
+    <div class="item" id="itemBox" hidden><span class="label">Item</span><b id="itemName">None</b><span class="label key-only">press E</span></div>
   </div>
   <div class="side">
     <canvas id="map" width="150" height="150" aria-label="Track map"></canvas>
@@ -452,6 +454,7 @@
     <div class="tbtn t-right" data-k="right" role="button" aria-label="Steer right">&#9654;</div>
     <div class="tilt-tip">Tilt to steer</div>
     <div class="tbtn t-reset" data-k="reset" role="button" aria-label="Return to track or tow to pits">&#8634;</div>
+    <div class="tbtn t-item" id="tItem" data-k="item" role="button" aria-label="Use item" hidden>ITEM</div>
     <div class="tbtn t-drift" data-k="hand" role="button" aria-label="Handbrake">DRIFT</div>
     <div class="tbtn t-brake" data-k="brake" role="button" aria-label="Brake">BRAKE</div>
     <div class="tbtn t-gas" data-k="gas" role="button" aria-label="Accelerate">GAS</div>
@@ -463,12 +466,14 @@
 
     <section class="screen" id="scr-main">
       <h1>Apex <span>Dusk</span></h1>
-      <p class="lede">Three circuits, three cars. Fuel burns and tires wear, so plan when to pit.</p>
+      <p class="lede">Nine circuits, four cars. Fuel burns and tires wear, so plan when to pit.</p>
       <div id="loading">Loading the 3D engine…</div>
       <p id="errmsg" hidden></p>
+      <p class="net-msg bad" id="gpuWarn" hidden>Your browser is drawing 3D without your graphics chip, so the game will run slowly. In Edge or Chrome open Settings, then System, turn on “Use graphics acceleration when available”, and restart the browser.</p>
       <nav class="menu" aria-label="Main menu">
-        <button class="menu-btn" id="m-time" type="button" disabled>Time attack<small>You against the clock. Best laps are saved.</small></button>
+        <button class="menu-btn" id="m-time" type="button" disabled>Time attack<small>You against the clock on all nine tracks. Best laps are saved.</small></button>
         <button class="menu-btn" id="m-race" type="button" disabled>Race<small>Three laps against three AI rivals.</small></button>
+        <button class="menu-btn" id="m-party" type="button" disabled>Dusk Party<small>Four wild events, ten cars, four party tracks with hills and jumps.</small></button>
         <button class="menu-btn" id="m-online" type="button" disabled>Online race<small>Up to 4 players with a room code.</small></button>
         <button class="menu-btn minor" id="m-settings" type="button">Settings</button>
         <button class="menu-btn minor" id="m-help" type="button">How to play</button>
@@ -525,6 +530,7 @@
             <button type="button" id="gfx-high" data-v="high">High</button>
           </div>
           <div class="seg-note" id="gfxNote"></div>
+          <div class="seg-note" id="gpuInfo"></div>
         </div>
         <div class="seg-wrap">
           <div class="label">Frame rate limit</div>
@@ -551,6 +557,15 @@
           </div>
           <div class="seg-note">Engine and wind.</div>
         </div>
+        <div class="seg-wrap">
+          <div class="label">Problem report</div>
+          <div class="join-row">
+            <button class="small-btn tall" id="logSave" type="button">Save report file</button>
+            <button class="small-btn tall" id="logCopy" type="button">Copy report</button>
+            <button class="small-btn tall" id="logTest" type="button">Run speed test</button>
+          </div>
+          <div class="seg-note" id="logNote">Records frame rate, graphics chip and errors while you drive. Nothing personal. The speed test drives a lap by itself for about 100 seconds, then you save the report.</div>
+        </div>
         <div class="seg-wrap touch-only">
           <div class="label">Phone controls</div>
           <div class="seg" id="ctrlSeg" role="group" aria-label="Phone controller type">
@@ -570,12 +585,15 @@
       </div>
       <p class="howto">Low on fuel or tires? Drive into the <b>yellow pit box</b> beside the start straight and stop. The crew refuels you and fits new tires while the clock keeps running.</p>
       <p class="howto">In <b>Race</b> and <b>Online race</b> you run three laps, and fuel and tires last twice as long.</p>
+      <p class="howto"><b>Dusk Party</b> is four short events for points: Knockout Sprint, Elimination, Drift Challenge and Checkpoint Rush, each on its own party track. Drive through a yellow box to get one item, then use it. Each new lap brings a surprise such as fog or low grip.</p>
+      <p class="howto"><b>Drifting:</b> tap the handbrake as you turn in, keep the throttle down, and steer against the slide to hold the angle. Let go of the wheel to straighten up. Long held drifts are for the Drift Challenge; in other modes the car grips again when you release the handbrake.</p>
       <dl class="controls">
         <dt>W / &uarr;</dt><dd>Throttle</dd>
         <dt>S / &darr;</dt><dd>Brake, then reverse</dd>
         <dt>A D / &larr; &rarr;</dt><dd>Steer</dd>
         <dt>Space</dt><dd>Handbrake, for drifting</dd>
         <dt>R</dt><dd>Back to the track, or a tow to the pits when out of fuel</dd>
+        <dt>E</dt><dd>Use your item, in Dusk Party</dd>
         <dt>M</dt><dd>Sound on or off</dd>
         <dt>Esc</dt><dd>Pause</dd>
       </dl>
@@ -587,7 +605,7 @@
         <button class="small-btn back" type="button">&larr; Back</button>
         <div><span class="label">Up to 4 players</span><h2>Online race</h2></div>
       </div>
-      <p class="howto first">One player creates a room and shares its 4-letter code. The others join with that code. Cars pass through each other online.</p>
+      <p class="howto first">One player creates a room and shares its 4-letter code. The others join with that code. Cars pass through each other online. Here in Claude, everyone plays signed in to Claude, and friends need an invite to this game from its owner.</p>
       <label class="field"><span class="label">Your name</span>
         <input class="text-in" id="netName" type="text" maxlength="12" autocomplete="off" autocapitalize="words" spellcheck="false">
       </label>
@@ -653,13 +671,84 @@ window.__apexBoot = function () {
     document.documentElement.classList.add('is-touch');
     Array.prototype.forEach.call(document.querySelectorAll('.kb'), function (el) { el.textContent = '↺'; });
   }
-  var PLAY_BTNS = ['m-time', 'm-race', 'm-online'];
+  var PLAY_BTNS = ['m-time', 'm-race', 'm-party', 'm-online'];
   function showError(text) {
     var el = $('errmsg'); el.textContent = text; el.hidden = false;
+    logEv('START FAILED: ' + text);
     PLAY_BTNS.forEach(function (id) { $(id).disabled = true; });
   }
   function store(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
   function recall(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+
+  // ---------- problem report: a log of how the game ran, saved as a text file on request ----------
+  var LOG = { t0: performance.now(), head: {}, ev: [], rows: [] };
+  function logEv(text) {
+    LOG.ev.push(((performance.now() - LOG.t0) / 1000).toFixed(1) + '  ' + text);
+    if (LOG.ev.length > 400) LOG.ev.shift();
+  }
+  LOG.head.browser = navigator.userAgent;
+  LOG.head.processors = navigator.hardwareConcurrency || 'unknown';
+  LOG.head.memoryGB = navigator.deviceMemory || 'unknown';
+  LOG.head.screen = (window.screen ? screen.width + 'x' + screen.height : 'unknown') + ' at pixel ratio ' + (window.devicePixelRatio || 1);
+  LOG.head.power = 'unknown';
+  try {
+    navigator.getBattery().then(function (b) {
+      function note() { LOG.head.power = (b.charging ? 'plugged in' : 'ON BATTERY') + ', ' + Math.round(b.level * 100) + '%'; }
+      note();
+      b.addEventListener('chargingchange', function () { note(); logEv('power: ' + LOG.head.power); });
+    }, function () {});
+  } catch (e) {}
+  window.addEventListener('error', function (e) { logEv('ERROR ' + (e.message || 'unknown') + ' at line ' + (e.lineno || '?')); });
+  window.addEventListener('unhandledrejection', function (e) { logEv('ERROR promise: ' + String(e.reason).slice(0, 160)); });
+  document.addEventListener('visibilitychange', function () { logEv(document.hidden ? 'tab hidden' : 'tab shown'); });
+  function buildReport() {
+    var h = LOG.head, out = ['Apex Dusk problem report', 'made: ' + new Date().toISOString()];
+    h.window = window.innerWidth + 'x' + window.innerHeight;
+    h.settings = 'graphics ' + quality + ', frame limit ' + fpsMode + ', sound ' + (muted ? 'off' : 'on');
+    Object.keys(h).forEach(function (k) { out.push(k + ': ' + h[k]); });
+    out.push('', 'EVENTS (seconds since the page opened)');
+    out = out.concat(LOG.ev.length ? LOG.ev : ['none']);
+    out.push('', 'SAMPLES (every half second while driving)',
+      'sec,state,mode,track,lapPercent,fps,screenHz,logicMs,drawMs,draws,triangles,kmh,height,inAir,graphics,hitches');
+    out = out.concat(LOG.rows.length ? LOG.rows : ['none: drive a lap first, then save the report']);
+    if (LOG.bench) {
+      out.push('', 'SPEED TEST (the game drives itself; 9 seconds per test, first second ignored; slow = a frame longer than 25 ms)',
+        'test,avgFps,slowFrames,slowPercentOfTime,worstFrameMs,logicMs,drawMs');
+      out = out.concat(LOG.bench);
+    }
+    return out.join('\n');
+  }
+  $('logSave').addEventListener('click', function () {
+    // Inside Claude a plain download link does nothing, so the file goes through Claude's save prompt there.
+    var cl = window.claude;
+    if (cl && typeof cl.use === 'function') {
+      var text = buildReport();
+      $('logNote').textContent = 'Preparing the file…';
+      cl.use('downloads').then(function (dl) {
+        if (!dl) { $('logNote').textContent = 'Saving a file is not possible here. Use Copy report instead.'; return; }
+        return dl.save({ filename: 'apex-dusk-report.txt', data: text }).then(function () {
+          $('logNote').textContent = 'Saved apex-dusk-report.txt.';
+        });
+      }).catch(function (e) {
+        $('logNote').textContent = e && e.code === 'declined' ? 'Not saved. Press Save report file to try again.' : 'Could not save a file here. Use Copy report instead.';
+      });
+      return;
+    }
+    try {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([buildReport()], { type: 'text/plain' }));
+      a.download = 'apex-dusk-report.txt';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      $('logNote').textContent = 'Saved apex-dusk-report.txt to your Downloads folder.';
+    } catch (e) { $('logNote').textContent = 'Could not save a file here. Use Copy report instead.'; }
+  });
+  $('logCopy').addEventListener('click', function () {
+    try {
+      navigator.clipboard.writeText(buildReport()).then(
+        function () { $('logNote').textContent = 'Report copied. Paste it into the chat.'; },
+        function () { $('logNote').textContent = 'Could not copy here. Use Save report file instead.'; });
+    } catch (e) { $('logNote').textContent = 'Could not copy here. Use Save report file instead.'; }
+  });
 
   // ---------- settings: graphics detail and phone controller ----------
   var Q = {
@@ -689,6 +778,7 @@ window.__apexBoot = function () {
   }
   function setQuality(v) {
     quality = v; store('apex-dusk.gfx', v);
+    logEv('graphics ' + v);
     paintSeg('gfxSeg', v);
     $('gfxNote').textContent = Q[v].note;
     $('gfx').textContent = 'Graphics: ' + Q[v].label;
@@ -730,20 +820,18 @@ window.__apexBoot = function () {
     cl.add('ctl-' + v);
     if (v === 'tilt' && !quiet && !tilt.ok) enableTilt();
   }
+  var autoLow = true; // lower detail by itself when the frame rate stays low, until you pick a level yourself
+  wireSeg('gfxSeg', function (v) { autoLow = false; setQuality(v); });
+  // on a phone, a race turns the screen sideways where the browser allows it (it may need full screen first)
   function requestLandscape() {
-    if (!isTouch || !screen.orientation || typeof screen.orientation.lock !== 'function') return;
-    function lock() {
-      screen.orientation.lock('landscape').catch(function () {});
-    }
-    if (document.fullscreenElement) {
-      lock();
-    } else if (document.documentElement.requestFullscreen) {
-      document.documentElement.requestFullscreen().then(lock).catch(function () {});
-    } else {
-      lock();
-    }
+    try {
+      if (!isTouch || !screen.orientation || typeof screen.orientation.lock !== 'function') return;
+      var lock = function () { screen.orientation.lock('landscape').catch(function () {}); };
+      if (document.fullscreenElement) lock();
+      else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().then(lock).catch(function () {});
+      else lock();
+    } catch (e) {}
   }
-  wireSeg('gfxSeg', setQuality);
   wireSeg('ctrlSeg', function (v) { setCtrl(v, false); });
   setQuality(quality);
   setCtrl(ctrl, true);
@@ -789,26 +877,71 @@ window.__apexBoot = function () {
   document.addEventListener('dblclick', function (e) { e.preventDefault(); });
 
   // ---------- tracks ----------
-  // Each circuit starts with a straight heading +x at z = 0 and lies at z < 0,
-  // so the pit lane always fits on the outside of the first 120 m.
+  // Each circuit starts with a straight heading +x at z = 0. Most lie at z < 0,
+  // so the pit lane fits on the outside of the first 120 m.
   var TRACKS = [
     { id: 'dusk', name: 'Dusk Ring', tag: 'Flowing', theme: 'dusk', color: '#ff5a36',
       blurb: 'Sweeping bends at sundown. Learn the line here.',
-      pts: [[0,0],[60,-5],[120,-30],[170,-80],[180,-150],[140,-200],[80,-215],[30,-190],[-20,-150],[-70,-140],[-120,-170],[-170,-150],[-190,-90],[-160,-30],[-100,0],[-50,10]] },
+      pts: [[0,0],[60,-5],[120,-30],[170,-80],[180,-150],[140,-200],[80,-215],[30,-190],[-20,-150],[-70,-140],[-120,-170],[-170,-150],[-190,-90],[-160,-30],[-100,0],[-50,10]],
+      hills: [[0.2,0],[0.35,9],[0.55,3],[0.72,12],[0.9,0]] },
     { id: 'harbor', name: 'Harbor Hairpins', tag: 'Technical', theme: 'blue', color: '#7fb0e0',
       blurb: 'Blue-hour hairpins and a chicane. Brakes matter.',
-      pts: [[0,0],[80,0],[150,0],[195,-20],[205,-60],[180,-90],[130,-95],[100,-120],[110,-160],[160,-175],[200,-200],[190,-250],[130,-265],[60,-240],[20,-200],[-30,-210],[-80,-250],[-130,-240],[-150,-190],[-110,-150],[-60,-140],[-40,-100],[-80,-70],[-110,-30],[-80,0],[-40,5]] },
+      pts: [[0,0],[80,0],[150,0],[195,-20],[205,-60],[180,-90],[130,-95],[100,-120],[110,-160],[160,-175],[200,-200],[190,-250],[130,-265],[60,-240],[20,-200],[-30,-210],[-80,-250],[-130,-240],[-150,-190],[-110,-150],[-60,-140],[-40,-100],[-80,-70],[-110,-30],[-80,0],[-40,5]],
+      hills: [[0.2,0],[0.33,8],[0.5,2],[0.68,11],[0.88,0]] },
     { id: 'pine', name: 'Pine Speedway', tag: 'Fast', theme: 'gold', color: '#f2b233',
       blurb: 'Morning sun, long straights, flat-out curves.',
-      pts: [[0,0],[120,0],[220,-10],[290,-50],[310,-120],[280,-190],[200,-225],[100,-215],[20,-240],[-80,-250],[-170,-220],[-220,-150],[-215,-80],[-170,-25],[-90,0]] }
+      pts: [[0,0],[120,0],[220,-10],[290,-50],[310,-120],[280,-190],[200,-225],[100,-215],[20,-240],[-80,-250],[-170,-220],[-220,-150],[-215,-80],[-170,-25],[-90,0]],
+      hills: [[0.2,0],[0.38,12],[0.6,4],[0.78,10],[0.92,0]] },
+    // Two classics traced from the real circuits' centre lines at 45% of their size, clockwise as in real life.
+    // So these two lie mostly at z > 0 and the pit lane sits inside, as at the real tracks; nothing else runs close to it.
+    // Corners tighter than a 14 m road can take are opened up, and Montreal's hairpin legs are spread apart.
+    { id: 'ardennes', w: 7, name: 'Ardennes Ridge', tag: 'Classic', theme: 'forest', color: '#3fc7c0',
+      // forest hills all around; grandstands at La Source, Eau Rouge, Pouhon, Blanchimont, the Bus Stop and opposite the pits
+      env: { kind: 'forest', base: 7, outW: 26, inW: 10, asphalt: 0.55, gravel: true, barrier: 'armco', treeMul: 3, treeScale: 1.35, noise: 14,
+             stands: [[0.008, 90, 1], [0.05, 50], [0.15, 70], [0.57, 50], [0.86, 50], [0.955, 60]] },
+      blurb: 'Laid out like Spa: plunge into Eau Rouge, climb the Raidillon, flat out at Blanchimont.',
+      level: [120, 35], // the start straight and La Source stay level
+      pts: [[0,0],[40,0],[80,0],[121,1],[129,5],[133,13],[132,22],[126,29],[96,49],[77,60],[53,71],[31,79],[8,85],[-51,95],[-110,106],[-119,109],[-145,122],[-158,126],[-167,126],[-178,125],[-208,114],[-218,112],[-259,113],[-301,115],[-343,116],[-371,114],[-423,101],[-477,88],[-530,75],[-583,63],[-636,50],[-690,37],[-710,36],[-717,32],[-721,25],[-721,17],[-717,1],[-719,-6],[-722,-11],[-729,-15],[-742,-17],[-775,-27],[-784,-33],[-790,-42],[-792,-53],[-795,-93],[-799,-134],[-802,-175],[-802,-187],[-800,-192],[-796,-197],[-791,-201],[-786,-203],[-780,-203],[-773,-201],[-768,-198],[-764,-194],[-760,-188],[-759,-181],[-756,-123],[-751,-113],[-747,-109],[-741,-107],[-712,-101],[-682,-95],[-658,-89],[-620,-75],[-581,-62],[-541,-48],[-531,-47],[-519,-50],[-510,-54],[-502,-61],[-482,-88],[-477,-99],[-473,-119],[-474,-133],[-477,-145],[-488,-164],[-516,-199],[-544,-234],[-572,-269],[-579,-282],[-581,-289],[-581,-297],[-579,-305],[-576,-311],[-568,-320],[-552,-330],[-545,-335],[-538,-346],[-536,-358],[-537,-366],[-540,-374],[-559,-412],[-579,-450],[-582,-460],[-580,-467],[-578,-473],[-574,-476],[-569,-480],[-518,-503],[-504,-505],[-495,-504],[-482,-499],[-471,-490],[-448,-462],[-438,-446],[-429,-428],[-421,-403],[-412,-369],[-408,-346],[-408,-327],[-410,-287],[-411,-246],[-410,-231],[-406,-210],[-397,-187],[-386,-169],[-368,-144],[-343,-113],[-335,-107],[-327,-102],[-314,-97],[-262,-91],[-210,-85],[-179,-76],[-134,-57],[-111,-57],[-90,-55],[-85,-54],[-82,-52],[-79,-48],[-78,-44],[-79,-39],[-82,-34],[-95,-20],[-97,-12],[-95,-5],[-92,-2],[-88,0],[-44,0]],
+      // heights from the start line: level to La Source, downhill to Eau Rouge, up the Raidillon and Kemmel to Malmedy, down to Paul Frere,
+      // then uphill past Blanchimont to the Bus Stop (real climbs are about a third as tall here)
+      hills: [[0.05,0],[0.148,-10],[0.18,1],[0.373,21.5],[0.738,-11.2],[0.97,0]] },
+    { id: 'island', w: 7, name: 'Island Circuit', tag: 'Classic', theme: 'river', color: '#ff4fa3',
+      // an island in a river: concrete walls close by, paved run-off at the corners, the city across the water
+      env: { kind: 'island', base: 3.5, outW: 13, inW: 4, asphalt: 1, asphaltIn: 0.4, barrier: 'concrete', shore: 40, treeMul: 1.3, noise: 0,
+             stands: [[0.008, 90, 1], [0.11, 60], [0.655, 60], [0.94, 50]],
+             city: { dir: [-0.7, 0.7], dist: 680, depth: 260, width: 1200, count: 80, tall: 210, dome: [-700, -170, 42] } },
+      blurb: 'Laid out like Montreal: flat and fast, a hairpin, the long back straight and a last chicane.',
+      pts: [[0,0],[43,0],[87,0],[115,1],[137,5],[192,23],[197,23],[201,21],[205,18],[210,12],[216,9],[223,8],[231,11],[235,15],[237,21],[237,26],[235,32],[217,65],[199,86],[193,107],[176,139],[169,149],[164,153],[158,156],[151,155],[146,153],[143,150],[123,125],[116,121],[109,121],[102,124],[60,146],[34,166],[12,176],[3,178],[-8,177],[-31,167],[-65,159],[-73,159],[-80,162],[-84,166],[-86,172],[-88,186],[-91,191],[-95,195],[-101,199],[-108,202],[-128,204],[-146,204],[-177,200],[-207,195],[-253,185],[-303,169],[-337,151],[-373,133],[-376,129],[-378,124],[-379,112],[-380,105],[-385,97],[-393,91],[-401,86],[-431,71],[-463,56],[-499,41],[-527,33],[-577,32],[-627,32],[-632,30],[-637,26],[-640,21],[-640,16],[-639,10],[-636,5],[-632,2],[-625,0],[-580,0],[-534,-1],[-477,-11],[-419,-22],[-372,-23],[-325,-25],[-277,-26],[-230,-26],[-182,-26],[-134,-25],[-129,-24],[-125,-21],[-109,-1],[-101,3],[-95,3],[-84,0],[-42,0]] },
+    // Dusk Party circuits: one per event. Time attack can use them too; Race and Online cannot
+    { id: 'bowl', party: true, w: 14, name: 'Neon Bowl', tag: 'Party', theme: 'neon', color: '#ff4fa3', blurb: 'A huge oval with a raised back straight, a jump and a chicane.',
+      pts: [[0,0],[120,0],[230,-10],[300,-70],[310,-150],[250,-215],[150,-230],[70,-230],[20,-262],[-40,-262],[-90,-230],[-170,-230],[-250,-215],[-310,-150],[-300,-70],[-230,-10],[-120,0]],
+      hills: [[0.18,0],[0.32,12],[0.68,12],[0.85,0]], ramps: [0.36] },
+    { id: 'knife', party: true, w: 12, name: 'Delta', tag: 'Party', theme: 'blue', color: '#7fb0e0', blurb: 'A triangle with a steep climb, a chicane and a jump.',
+      pts: [[0,0],[150,0],[300,0],[380,-30],[400,-90],[360,-150],[300,-195],[262,-262],[196,-262],[150,-305],[40,-390],[-20,-410],[-80,-390],[-130,-320],[-200,-200],[-260,-90],[-270,-30],[-220,0],[-110,0]],
+      hills: [[0.12,0],[0.22,26],[0.3,20],[0.5,4],[0.68,18],[0.86,0]], ramps: [0.62] },
+    { id: 'switch', party: true, w: 11, name: 'Switchback', tag: 'Party', theme: 'neon', color: '#ff4fa3', blurb: 'A mountain pass: hairpins climbing terrace by terrace.',
+      pts: [[0,0],[120,0],[220,0],[275,-15],[290,-40],[275,-65],[220,-80],[100,-80],[-40,-80],[-150,-80],[-195,-95],[-210,-120],[-195,-145],[-150,-160],[-40,-160],[100,-160],[220,-160],[275,-175],[290,-200],[275,-225],[220,-240],[100,-240],[-60,-240],[-200,-240],[-280,-225],[-315,-180],[-320,-120],[-315,-60],[-285,-15],[-220,0],[-110,0]],
+      hills: [[0.1,0],[0.16,7],[0.32,7],[0.39,14],[0.56,14],[0.62,21],[0.8,21],[0.95,0]] },
+    { id: 'haul', party: true, w: 12, name: 'Long Haul', tag: 'Party', theme: 'gold', color: '#f2b233', blurb: 'Rolling hills, fast S-bends and two jumps.',
+      pts: [[0,0],[130,0],[260,-10],[350,-60],[380,-150],[340,-230],[360,-320],[330,-410],[240,-450],[150,-420],[120,-340],[60,-280],[-30,-260],[-120,-290],[-200,-270],[-250,-200],[-240,-120],[-280,-50],[-240,0],[-120,5]],
+      hills: [[0.12,0],[0.2,16],[0.3,5],[0.42,22],[0.55,8],[0.66,18],[0.8,6],[0.92,0]], ramps: [0.36, 0.72] }
   ];
+  var NTRACK = TRACKS.filter(function (t) { return !t.party; }).length; // tracks you can pick yourself
+  function trackById(id) { for (var i = 0; i < TRACKS.length; i++) if (TRACKS[i].id === id) return i; return 0; }
   var THEMES = {
+    neon: { hor: 0x7a3a8c, zen: 0x0e0b26, fog: 0x4a2a6a, sun: 0xff9ad5, sunDir: [-0.5, 0.12, -0.85], hill: 0x1d1740,
+            hemiSky: 0x9a86e0, hemiGround: 0x2a2448, hemi: 0.85, light: 0xe0b8ff, lightI: 0.85, ground: [0.11, 0.14, 0.3], leaf: [0.14, 0.12, 0.34] },
     dusk: { hor: 0xe9a283, zen: 0x28265a, fog: 0xd9937f, sun: 0xffe1b0, sunDir: [0.88, 0.1, -0.46], hill: 0x3a3468,
             hemiSky: 0xa79bd6, hemiGround: 0x2c4a44, hemi: 0.8, light: 0xffc89a, lightI: 0.95, ground: [0.13, 0.31, 0.28], leaf: [0.1, 0.28, 0.24] },
     blue: { hor: 0x9fb8cc, zen: 0x1a2446, fog: 0x8ea6ba, sun: 0xf3f0e6, sunDir: [-0.6, 0.06, -0.8], hill: 0x2a3558,
             hemiSky: 0x9fb3d9, hemiGround: 0x24384a, hemi: 0.85, light: 0xcfdcff, lightI: 0.8, ground: [0.12, 0.25, 0.3], leaf: [0.08, 0.22, 0.26] },
     gold: { hor: 0xf5d49c, zen: 0x5a86b8, fog: 0xe0c79c, sun: 0xfff1c9, sunDir: [0.3, 0.16, 0.95], hill: 0x6d6a8f,
-            hemiSky: 0xcfd8f0, hemiGround: 0x3d5a33, hemi: 0.85, light: 0xffe2b0, lightI: 1.05, ground: [0.2, 0.36, 0.22], leaf: [0.12, 0.32, 0.16] }
+            hemiSky: 0xcfd8f0, hemiGround: 0x3d5a33, hemi: 0.85, light: 0xffe2b0, lightI: 1.05, ground: [0.2, 0.36, 0.22], leaf: [0.12, 0.32, 0.16] },
+    // a grey-green morning in the hills, and a summer evening on a river island
+    forest: { hor: 0xd3dad6, zen: 0x5d7594, fog: 0xbfc8c6, sun: 0xfff6e0, sunDir: [0.35, 0.3, -0.88], hill: 0x55665e,
+            hemiSky: 0xd6e0ea, hemiGround: 0x2e4a30, hemi: 0.9, light: 0xfff0d8, lightI: 0.95, ground: [0.17, 0.34, 0.17], leaf: [0.06, 0.2, 0.09] },
+    river: { hor: 0xf4b383, zen: 0x3a4d8c, fog: 0xd2a98f, sun: 0xffdcae, sunDir: [-0.62, 0.09, 0.78], hill: 0x4f4a72,
+            hemiSky: 0xbcc4e8, hemiGround: 0x3a5848, hemi: 0.85, light: 0xffcf9c, lightI: 1.0, ground: [0.2, 0.37, 0.22], leaf: [0.12, 0.3, 0.15], water: 0x2f5f8f }
   };
 
   // ---------- cars ----------
@@ -818,7 +951,10 @@ window.__apexBoot = function () {
     { id: 'brute', name: 'Brute', blurb: 'Fastest on the straights. Thirsty and hard on tires.', color: 0xf2b233, css: '#f2b233',
       maxV: 65, accel: 28, grip: 5.7, steer: 1.85, burn: 1.4, wear: 1.3, len: 4.6, wid: 2.0, cabinZ: -0.6, spoiler: true },
     { id: 'dart', name: 'Dart', blurb: 'Light and grippy. Goes longest between stops.', color: 0x3fc7c0, css: '#3fc7c0',
-      maxV: 52, accel: 22, grip: 7.8, steer: 2.25, burn: 0.75, wear: 0.8, len: 3.8, wid: 1.8, cabinZ: 0, spoiler: false }
+      maxV: 52, accel: 22, grip: 7.8, steer: 2.25, burn: 0.75, wear: 0.8, len: 3.8, wid: 1.8, cabinZ: 0, spoiler: false },
+    // an open-wheel single-seater; its races are against other single-seaters
+    { id: 'formula', name: 'Formula', blurb: 'Open-wheel single-seater. Fastest and grippiest, hard on fuel and tires.', color: 0x7b5cff, css: '#7b5cff',
+      maxV: 74, accel: 31, grip: 8.6, steer: 2.15, burn: 1.3, wear: 1.45, len: 5.0, wid: 1.95, cabinZ: 0, spoiler: false, open: true }
   ];
 
   var sel = 0, tsel = 0;
@@ -949,6 +1085,16 @@ window.__apexBoot = function () {
     return;
   }
   PLAY_BTNS.forEach(function (id) { $(id).disabled = false; });
+  // which graphics chip the browser really uses; a software one means acceleration is off
+  var gpuName = '';
+  try {
+    var glc = renderer.getContext(), dbg = glc.getExtension('WEBGL_debug_renderer_info');
+    gpuName = String(dbg ? glc.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : glc.getParameter(glc.RENDERER));
+  } catch (e) {}
+  var softGpu = /swiftshader|llvmpipe|software|basic render/i.test(gpuName);
+  $('gpuInfo').textContent = gpuName ? 'Drawn by: ' + gpuName.replace(/^ANGLE \(/, '').replace(/\)$/, '').slice(0, 90) + (softGpu ? ' (software, slow)' : '') : '';
+  $('gpuWarn').hidden = !softGpu;
+  LOG.head.graphicsChip = (gpuName || 'unknown') + (softGpu ? '  << SOFTWARE DRAWING, acceleration is off' : '');
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -975,17 +1121,40 @@ window.__apexBoot = function () {
   sun.renderOrder = -1; skyGroup.add(sun);
   scene.add(skyGroup);
 
+  // Join several geometries into one, so they cost one draw call. `cols` gives each part a colour, or null.
+  function mergeGeos(list, cols) {
+    var pos = [], nor = [], col = [], idx = [], base = 0;
+    list.forEach(function (g, k) {
+      var p = g.attributes.position, n = g.attributes.normal;
+      for (var v = 0; v < p.count; v++) {
+        pos.push(p.getX(v), p.getY(v), p.getZ(v));
+        nor.push(n.getX(v), n.getY(v), n.getZ(v));
+        if (cols) col.push(cols[k].r, cols[k].g, cols[k].b);
+      }
+      if (g.index) for (var t = 0; t < g.index.count; t++) idx.push(base + g.index.getX(t));
+      else for (var u = 0; u < p.count; u++) idx.push(base + u);
+      base += p.count;
+      g.dispose();
+    });
+    var out = new THREE.BufferGeometry();
+    out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    if (cols) out.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    out.setIndex(idx);
+    return out;
+  }
   var hillMat = new THREE.MeshBasicMaterial({ color: 0x3a3468, fog: false });
-  var hills = new THREE.Group();
+  var hills = new THREE.Group(), hillGeos = [];
   for (var hi = 0; hi < 46; hi++) {
     var ha = (hi / 46) * Math.PI * 2 + Math.sin(hi * 12.9898) * 0.05;
     var hr = 430 + (Math.sin(hi * 78.233) * 0.5 + 0.5) * 70;
     var hh = 40 + (Math.sin(hi * 43.17) * 0.5 + 0.5) * 80;
     var hw = 70 + (Math.sin(hi * 9.31) * 0.5 + 0.5) * 70;
-    var hill = new THREE.Mesh(new THREE.ConeGeometry(hw, hh, 7), hillMat);
-    hill.position.set(Math.cos(ha) * hr, hh / 2 - 0.15, Math.sin(ha) * hr);
-    hills.add(hill);
+    var hillG = new THREE.ConeGeometry(hw, hh, 7);
+    hillG.translate(Math.cos(ha) * hr, hh / 2 - 0.15, Math.sin(ha) * hr);
+    hillGeos.push(hillG);
   }
+  hills.add(new THREE.Mesh(mergeGeos(hillGeos, null), hillMat)); // 46 mountains, one draw call
   scene.add(hills);
 
   var hemiLight = new THREE.HemisphereLight(0xa79bd6, 0x2c4a44, 0.8);
@@ -1046,9 +1215,428 @@ window.__apexBoot = function () {
   function headingAt(i) { return Math.atan2(TX[i], TZ[i]); }
   function lateral(i, x, z) { return (x - PX[i]) * TZ[i] - (z - PZ[i]) * TX[i]; }
 
+  // ---------- height: the road climbs and falls, with grass banks down to the flat ground ----------
+  var PY = [], BW = [], BWP = [], BWN = [], WALL = [], BANK = 2.2, GRAV = 22;
+  // road height beside track point i, for a spot at (x, z)
+  function roadY(i, x, z) {
+    var t = ((x - PX[i]) * TX[i] + (z - PZ[i]) * TZ[i]) / (LEN / N);
+    var k = Math.max(-3, Math.min(3, Math.floor(t))); // step along the track when the spot is past this point
+    i = ((i + k) % N + N) % N; t = Math.max(0, Math.min(1, t - k));
+    return PY[i] + (PY[(i + 1) % N] - PY[i]) * t;
+  }
+  // ground height at (x, z), d metres from track point i: on the road, or part-way down its bank
+  function groundY(i, d, x, z) {
+    var y = roadY(i, x, z), out = d - W - K;
+    if (out <= 0) return ENV && KERB[i] && d > W ? y + KERB_H * Math.min(1, (d - W) / 0.45) : y;
+    if (ENV) {
+      var la = lateral(i, x, z), sd = la > 0 ? 1 : 2, ad = Math.abs(la);
+      if (d > envEdge(i, la) + 1.5) return terrainAt(x, z);
+      if (KERB[i] && ad < W + K) return y + KERB_H * Math.min(1, (ad - W) / 0.45);
+      if ((SAUS[i] & sd) && ad > W + K + SAUS_IN && ad < W + K + SAUS_OUT) return y + SAUS_H;
+      return y;
+    }
+    var bw = lateral(i, x, z) > 0 ? BWP[i] : BWN[i];
+    return y * Math.max(0, 1 - out / Math.max(bw, 0.5));
+  }
+  function slopeAt(i) { return (PY[(i + 1) % N] - PY[(i - 1 + N) % N]) / (2 * LEN / N); }
+  function yAt(x, z) {
+    var bi = 0, bd = 1e12;
+    for (var i = 0; i < N; i++) { var dx = x - PX[i], dz = z - PZ[i], d = dx * dx + dz * dz; if (d < bd) { bd = d; bi = i; } }
+    return groundY(bi, Math.sqrt(bd), x, z);
+  }
+  function buildHeights(def, step) {
+    var ctl = [[0, 0]].concat(def.hills || []).concat([[1, 0]]), c = 0, i;
+    PY = new Array(N); BW = new Array(N); BWP = new Array(N); BWN = new Array(N); WALL = new Array(N);
+    for (i = 0; i < N; i++) {
+      var f = i / N;
+      while (c < ctl.length - 2 && f > ctl[c + 1][0]) c++;
+      var a = ctl[c], b = ctl[c + 1], t = Math.max(0, Math.min(1, (f - a[0]) / Math.max(1e-6, b[0] - a[0])));
+      t = t * t * (3 - 2 * t);
+      // the start straight, the pit lane and the grid stay level
+      var s = i * step, lv = def.level || [135, 70];
+      var m = Math.max(0, Math.min(1, Math.min((s - lv[0]) / lv[1], (LEN - 150 - s) / 70)));
+      PY[i] = (a[1] + (b[1] - a[1]) * t) * m * m * (3 - 2 * m);
+    }
+    // a ramp: the road kicks up, then drops away, so a fast car flies
+    (def.ramps || []).forEach(function (fr) {
+      var top = Math.round(fr * N) % N;
+      for (var j = 1; j <= 9; j++) PY[(top - 9 + j + N) % N] += 2.6 * (j / 9) * (j / 9);
+    });
+    for (i = 0; i < N; i++) WALL[i] = PY[i] > 1.2; // raised road gets a barrier on both sides
+    // bank width: gentle where there is room, steeper where another part of the track is close
+    for (i = 0; i < N; i++) {
+      var want = BANK * PY[i];
+      if (want < 0.1) { BW[i] = BWP[i] = BWN[i] = 0; continue; }
+      // Runs for every raised point against the whole lap, so it compares squared distances:
+      // Math.hypot here made hilly circuits freeze the game for a moment each time one was built.
+      var room2 = 1e18, xi = PX[i], zi = PZ[i];
+      for (var q = 0; q < N; q += 2) {
+        var gap = q > i ? q - i : i - q; if (gap < 40 || N - gap < 40) continue;
+        var ddx = PX[q] - xi, ddz = PZ[q] - zi, dd2 = ddx * ddx + ddz * ddz; if (dd2 < room2) room2 = dd2;
+      }
+      var room = Math.sqrt(room2);
+      BW[i] = Math.max(1.5, Math.min(want, (room - 2 * (W + K) - 3) / 2));
+      // On the inside of a corner the bank must stop short of the corner's centre.
+      // A wider bank folds over itself there, and the pile of overlapping grass is very slow to draw.
+      var nx2 = (i + 1) % N, turn = TX[i] * TZ[nx2] - TZ[i] * TX[nx2];
+      var inner = Math.max(1.5, Math.min(BW[i], (RAD[i] - W - K) * 0.6));
+      BWP[i] = turn < -1e-4 ? inner : BW[i];
+      BWN[i] = turn > 1e-4 ? inner : BW[i];
+    }
+  }
+
+  // ---------- real-world circuits: kerbs at corners, run-off, barriers set back, full terrain ----------
+  // Only tracks with an `env` use this. The barrier sits ROP (left) or RON (right) metres beyond the kerb.
+  var ENV = null, ROP = [], RON = [], ASP = [], ASN = [], KERB = [], GRVL = [], OUTS = [], SAUS = [], TERR = null;
+  var KERB_H = 0.09, SAUS_IN = 0.35, SAUS_OUT = 1.6, SAUS_H = 0.22; // raised kerb height; sausage kerb just behind it
+  function buildEdges(env) {
+    var i, k, q, c = new Float32Array(N), turn = new Float32Array(N), cm = new Float32Array(N), ts = new Float32Array(N);
+    var cr = env.cornerR || 170;
+    for (i = 0; i < N; i++) {
+      c[i] = Math.max(0, Math.min(1, (cr - RAD[i]) / (cr - 35)));
+      var j = (i + 3) % N; turn[i] = TX[i] * TZ[j] - TZ[i] * TX[j];
+    }
+    KERB = new Uint8Array(N); GRVL = new Uint8Array(N); OUTS = new Int8Array(N);
+    for (i = 0; i < N; i++) {
+      var m = 0, t = 0, kk = 0;
+      for (k = -16; k <= 16; k++) { q = (i + k + N) % N; if (c[q] > m) m = c[q]; t += turn[q] * (0.2 + c[q]); if (k >= -4 && k <= 4 && c[q] > kk) kk = c[q]; }
+      cm[i] = m; ts[i] = t; KERB[i] = kk > 0.3 ? 1 : 0; GRVL[i] = m > 0.45 && env.gravel ? 1 : 0;
+      OUTS[i] = t > 0 ? 1 : -1; // turning right puts the outside of the corner on the left (+) side
+    }
+    // sausage kerbs on the inside of the tight corners and chicanes, so cutting across costs time
+    SAUS = new Uint8Array(N);
+    for (i = 0; i < N; i++) {
+      if (c[i] < 0.55 || (i >= P0 - 6 && i <= P1 + 6)) continue;
+      var flag = turn[i] > 0 ? 2 : 1; // inside of a right turn is the right (-) side
+      for (k = -5; k <= 5; k++) SAUS[(i + k + N) % N] |= flag;
+    }
+    var base = env.base, wantP = new Float32Array(N), wantN = new Float32Array(N);
+    for (i = 0; i < N; i++) {
+      var out = base + (env.outW - base) * cm[i], inn = base + (env.inW - base) * cm[i];
+      wantP[i] = OUTS[i] > 0 ? out : inn; wantN[i] = OUTS[i] > 0 ? inn : out;
+      // the inside of a tight bend: a wide verge there would fold over itself
+      var fold = Math.max(1.5, (RAD[i] - W - K) * 0.85);
+      if (turn[i] < -1e-4) wantP[i] = Math.min(wantP[i], fold); else if (turn[i] > 1e-4) wantN[i] = Math.min(wantN[i], fold);
+    }
+    // room: stop short of the halfway line to any other part of the circuit, and of the pit lane and garage
+    var roomN = new Float32Array(N).fill(1e9);
+    var po = -(W + K + PADW + 8), mnx = 1e9, mnz = 1e9, bins = {}, BC = 55;
+    for (q = 0; q < N; q++) { mnx = Math.min(mnx, PX[q]); mnz = Math.min(mnz, PZ[q]); }
+    for (q = 0; q < N; q += 2) { var key = Math.floor((PX[q] - mnx) / BC) * 4096 + Math.floor((PZ[q] - mnz) / BC); (bins[key] = bins[key] || []).push(q); }
+    for (i = 0; i < N; i += 2) { // every second point; the softening below spreads the result to its neighbour
+      var xi = PX[i], zi = PZ[i], bxi = Math.floor((xi - mnx) / BC), bzi = Math.floor((zi - mnz) / BC), near = [];
+      for (var ba = -3; ba <= 3; ba++) for (var bb = -3; bb <= 3; bb++) { var lst = bins[(bxi + ba) * 4096 + bzi + bb]; if (lst) near.push.apply(near, lst); }
+      for (var nq = 0; nq < near.length; nq++) {
+        q = near[nq];
+        var gap = q > i ? q - i : i - q; if (gap < 24 || N - gap < 24) continue;
+        var dx = PX[q] - xi, dz = PZ[q] - zi, d2 = dx * dx + dz * dz;
+        if (d2 > 160 * 160) continue;
+        // a car at the barrier must still be nearer to this stretch than to that one: barrier distance L from here
+        // satisfies |P - Q| >= L + 1.5, which gives L <= (|D|^2 - 1.5^2) / (2 (l + 1.5)) with l the sideways reach of Q
+        var lq = dx * TZ[i] - dz * TX[i], sd = lq > 0 ? 1 : -1, l = Math.abs(lq);
+        var cap = (d2 - 2.25) / (2 * (l + 1.5)) - (W + K);
+        if (sd > 0) { if (cap < wantP[i]) wantP[i] = cap; } else { if (cap < wantN[i]) wantN[i] = cap; if (cap < roomN[i]) roomN[i] = cap; }
+      }
+      if (i < P0 - 8 || i > P1 + 8) for (q = P0; q <= P1; q += 2) {
+        var px = sideX(q, po), pz = sideZ(q, po), ex = px - xi, ez = pz - zi, pd = Math.sqrt(ex * ex + ez * ez) - (W + K) - 10;
+        if (ex * TZ[i] - ez * TX[i] > 0) { if (pd < wantP[i]) wantP[i] = pd; } else if (pd < wantN[i]) wantN[i] = pd;
+      }
+    }
+    function soften(a) {
+      var b = new Float32Array(N), o = new Float32Array(N), s, kk;
+      for (s = 0; s < N; s++) { var sum = 0; for (kk = -5; kk <= 5; kk++) sum += a[(s + kk + N) % N]; b[s] = sum / 11; }
+      for (s = 0; s < N; s++) { var mn = 1e9; for (kk = -5; kk <= 5; kk++) mn = Math.min(mn, b[(s + kk + N) % N], a[(s + kk + N) % N]); o[s] = Math.max(1.5, mn); }
+      return o;
+    }
+    for (i = 1; i < N; i += 2) { var pv0 = i - 1, nv0 = (i + 1) % N; wantP[i] = Math.min(wantP[i], wantP[pv0], wantP[nv0]); wantN[i] = Math.min(wantN[i], wantN[pv0], wantN[nv0]); roomN[i] = Math.min(roomN[i], roomN[pv0], roomN[nv0]); }
+    var capN = roomN;
+    ROP = soften(wantP); RON = soften(wantN);
+    ASP = new Float32Array(N); ASN = new Float32Array(N);
+    for (i = 0; i < N; i++) {
+      var asOut = cm[i] > 0.25 ? env.asphalt : 0, asIn = env.asphaltIn || 0;
+      ASP[i] = ROP[i] * (OUTS[i] > 0 ? asOut : asIn); ASN[i] = RON[i] * (OUTS[i] > 0 ? asIn : asOut);
+      WALL[i] = false; BW[i] = BWP[i] = BWN[i] = 0;
+    }
+    // pit lane side: the barrier runs along the back of the pit apron, in front of the garage, and eases in and out
+    var pw = PADW + 0.5;
+    for (i = P0 - 16; i <= P1 + 16; i++) {
+      var ii = (i + N) % N, tt = i < P0 - 4 ? (P0 - 4 - i) / 12 : i > P1 + 4 ? (i - P1 - 4) / 12 : 0;
+      RON[ii] = Math.max(RON[ii], Math.min(capN[ii], pw * (1 - tt) + RON[ii] * tt)); ASN[ii] = 0; // never past halfway to another part
+    }
+    // the barrier may only turn in gently: a sudden step inwards would leave a car that slid along it on the wrong side
+    [ROP, RON].forEach(function (A) {
+      for (var pass = 0; pass < 2; pass++) {
+        for (var f = 0; f < N; f++) A[f] = Math.min(A[f], A[(f - 1 + N) % N] + 0.6);
+        for (var bk2 = N - 1; bk2 >= 0; bk2--) A[bk2] = Math.min(A[bk2], A[(bk2 + 1) % N] + 0.6);
+      }
+    });
+    for (i = 0; i < N; i++) { ASP[i] = Math.min(ASP[i], ROP[i]); ASN[i] = Math.min(ASN[i], RON[i]); }
+    // behind a sausage kerb there is grass, not paving, so a car that cuts the corner loses time
+    for (i = 0; i < N; i++) { if (SAUS[i] & 1) ASP[i] = 0; if (SAUS[i] & 2) ASN[i] = 0; }
+  }
+  // ground beside a real-world circuit: the run-off is level with the road; beyond the barrier, the terrain
+  function terrainAt(x, z) {
+    var T = TERR; if (!T) return 0;
+    var fx = (x - T.x0) / T.cell, fz = (z - T.z0) / T.cell;
+    if (fx < 0 || fz < 0 || fx >= T.nx - 1 || fz >= T.nz - 1) return T.out;
+    var ix = Math.floor(fx), iz = Math.floor(fz), tx = fx - ix, tz = fz - iz, k = iz * T.nx + ix, h = T.h;
+    return (h[k] * (1 - tx) + h[k + 1] * tx) * (1 - tz) + (h[k + T.nx] * (1 - tx) + h[k + T.nx + 1] * tx) * tz;
+  }
+  function envEdge(i, lat) { return W + K + (lat > 0 ? ROP[i] : RON[i]); }
+  function buildTerrain(G, minX, maxX, minZ, maxZ) {
+    var env = ENV, isl = env.kind === 'island', cell = 12, M = isl ? 420 : 320, SHELF = 18;
+    var x0 = minX - M, z0 = minZ - M, nx = Math.ceil((maxX - minX + 2 * M) / cell) + 1, nz = Math.ceil((maxZ - minZ + 2 * M) / cell) + 1;
+    var hc = 40, gnx = Math.ceil(nx * cell / hc) + 1, gnz = Math.ceil(nz * cell / hc) + 1, bins = new Array(gnx * gnz), q;
+    for (q = 0; q < N; q += 2) {
+      var bx = Math.floor((PX[q] - x0) / hc), bz = Math.floor((PZ[q] - z0) / hc), b = bz * gnx + bx;
+      (bins[b] = bins[b] || []).push(q);
+    }
+    var meanY = 0, tsum = 0, i;
+    for (i = 0; i < N; i++) { meanY += PY[i]; var j = (i + 3) % N; tsum += TX[i] * TZ[j] - TZ[i] * TX[j]; }
+    meanY /= N;
+    var inner = tsum > 0 ? -1 : 1; // a clockwise circuit has its infield on the right (-) side
+    var minY = 0; for (i = 0; i < N; i++) minY = Math.min(minY, PY[i]);
+    var G0 = Math.min(-0.15, minY - 6); // where the land around flattens out; the flat ground and far hills sit there too
+    if (!isl) { ground.position.y = G0; hills.position.y = G0; }
+    var h = new Float32Array(nx * nz), col = new Float32Array(nx * nz * 3), S2 = 2 * 85 * 85;
+    var g = theme.ground;
+    // the far-off lie of the land and the distance to the circuit change slowly: work them out on a coarse grid
+    var cs = 4, cnx = Math.ceil(nx / cs) + 2, cnz = Math.ceil(nz / cs) + 2, cH = new Float32Array(cnx * cnz), cD = new Float32Array(cnx * cnz);
+    for (var cz0 = 0; cz0 < cnz; cz0++) for (var cx0 = 0; cx0 < cnx; cx0++) {
+      var px0 = x0 + cx0 * cs * cell, pz0 = z0 + cz0 * cs * cell, ws = 0, wh = 0, bd0 = 1e12;
+      for (q = 0; q < N; q += 6) {
+        var qx = px0 - PX[q], qz = pz0 - PZ[q], q2 = qx * qx + qz * qz;
+        if (q2 < bd0) bd0 = q2;
+        if (q2 < 260 * 260) { var w = Math.exp(-q2 / S2); ws += w; wh += w * PY[q]; }
+      }
+      cH[cz0 * cnx + cx0] = (wh + 0.03 * meanY) / (ws + 0.03); cD[cz0 * cnx + cx0] = Math.sqrt(bd0);
+    }
+    function coarse(arr, ix, iz) {
+      var fx = ix / cs, fz = iz / cs, ax = Math.floor(fx), az = Math.floor(fz), tx = fx - ax, tz = fz - az, k = az * cnx + ax;
+      return (arr[k] * (1 - tx) + arr[k + 1] * tx) * (1 - tz) + (arr[k + cnx] * (1 - tx) + arr[k + cnx + 1] * tx) * tz;
+    }
+    for (var iz = 0; iz < nz; iz++) for (var ix = 0; ix < nx; ix++) {
+      var x = x0 + ix * cell, z = z0 + iz * cell, cx = Math.floor((x - x0) / hc), cz = Math.floor((z - z0) / hc);
+      var bd = 1e12, bi = -1, R = 3;
+      for (var a = -R; a <= R; a++) {
+        var rz = cz + a; if (rz < 0 || rz >= gnz) continue;
+        for (var e = -R; e <= R; e++) {
+          var rx = cx + e; if (rx < 0 || rx >= gnx) continue;
+          var list = bins[rz * gnx + rx]; if (!list) continue;
+          for (var l = 0; l < list.length; l++) {
+            var p = list[l], dx = x - PX[p], dz = z - PZ[p], d2 = dx * dx + dz * dz;
+            if (d2 < bd) { bd = d2; bi = p; }
+          }
+        }
+      }
+      if (bd > 118 * 118) { bi = -1; bd = Math.pow(Math.max(118, coarse(cD, ix, iz)), 2); } // too far to matter which point is nearest
+      var v = iz * nx + ix, y, d = Math.sqrt(bd), n1 = Math.sin(x * 0.013 + 1.7) * Math.cos(z * 0.011) * 0.6 + Math.sin(x * 0.031 - z * 0.027) * 0.3 + Math.sin(x * 0.071 + z * 0.063) * 0.1;
+      if (bi >= 0) { for (var r = -1; r <= 1; r++) { var pi = (bi + r + N) % N, ddx = x - PX[pi], ddz = z - PZ[pi], dd = ddx * ddx + ddz * ddz; if (dd < bd) { bd = dd; d = Math.sqrt(dd); bi = pi; } } }
+      var lat = bi >= 0 ? lateral(bi, x, z) : 0, edge = bi >= 0 ? envEdge(bi, lat) : 0;
+      if (isl) {
+        var inside = bi >= 0 && (lat > 0 ? 1 : -1) === inner;
+        // how far inland this spot is, in metres: the shore runs where it is zero, so the coast comes out smooth
+        var inland = bi < 0 ? -50 : inside ? 58 - d : edge + env.shore - d;
+        y = inland >= 6 ? (d < edge + SHELF ? -0.35 : -0.2) : -0.2 - 3 * Math.min(1, (6 - inland) / 12);
+      } else {
+        var near = bi >= 0 ? PY[bi] - 0.35 : 0;
+        if (bi >= 0 && d < edge + SHELF) y = near;
+        else {
+          var far = coarse(cH, ix, iz), past = bi >= 0 ? d - edge - SHELF : d - 34 - SHELF;
+          var t = Math.min(1, past / 55); t = t * t * (3 - 2 * t);
+          var hill = Math.max(G0 + 0.15, far + env.noise * n1 * Math.min(1, Math.max(0, d - 50) / 170) + env.noise * 0.4);
+          y = near + (hill - near) * t;
+          var rim = Math.min(ix, iz, nx - 1 - ix, nz - 1 - iz) * cell, f = Math.min(1, rim / 150); f = f * f * (3 - 2 * f);
+          y = G0 + 0.15 + (y - G0 - 0.15) * f;
+        }
+      }
+      h[v] = y;
+      var shade = isl && y < -1 ? 0.6 : 1;
+      col[v * 3] = (g[0] + n1 * 0.04) * shade; col[v * 3 + 1] = (g[1] + n1 * 0.07) * shade; col[v * 3 + 2] = (g[2] + n1 * 0.04) * shade;
+    }
+    TERR = { x0: x0, z0: z0, cell: cell, nx: nx, nz: nz, h: h, out: isl ? -3.2 : G0 };
+    var pos = new Float32Array(nx * nz * 3), idx = new (nx * nz < 65536 ? Uint16Array : Uint32Array)((nx - 1) * (nz - 1) * 6), ii = 0; // 16-bit where it fits: older phones lack 32-bit indices
+    for (var k2 = 0; k2 < nx * nz; k2++) { pos[k2 * 3] = x0 + (k2 % nx) * cell; pos[k2 * 3 + 1] = h[k2]; pos[k2 * 3 + 2] = z0 + Math.floor(k2 / nx) * cell; }
+    for (var tz2 = 0; tz2 < nz - 1; tz2++) for (var tx2 = 0; tx2 < nx - 1; tx2++) {
+      var o = tz2 * nx + tx2; idx[ii++] = o; idx[ii++] = o + nx; idx[ii++] = o + 1; idx[ii++] = o + 1; idx[ii++] = o + nx; idx[ii++] = o + nx + 1;
+    }
+    var tg = new THREE.BufferGeometry();
+    tg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    tg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    tg.setIndex(nx * nz < 65536 ? new THREE.Uint16BufferAttribute(idx, 1) : new THREE.Uint32BufferAttribute(idx, 1)); tg.computeVertexNormals();
+    var tm = new THREE.Mesh(tg, new THREE.MeshLambertMaterial({ vertexColors: true }));
+    tm.receiveShadow = true; G.add(tm);
+    if (isl) {
+      var wg = new THREE.PlaneGeometry(5000, 5000); wg.rotateX(-Math.PI / 2);
+      var water = new THREE.Mesh(wg, new THREE.MeshPhongMaterial({ color: theme.water || 0x2c5a86, shininess: 70, specular: 0x8899aa }));
+      water.position.set((minX + maxX) / 2, -0.9, (minZ + maxZ) / 2); water.receiveShadow = true; G.add(water);
+    }
+  }
+  // road, kerbs only at corners, run-off and the barrier, into the circuit's one mesh
+  function envRoad(B) {
+    var cAsph = new THREE.Color(0x30313b), cLine = new THREE.Color(0xe9e4da), cRed = new THREE.Color(0xd8402c), cWhite = new THREE.Color(0xe9e4da);
+    var cRun = new THREE.Color(0x45465a), cGravel = new THREE.Color(0xb39a72);
+    var cKside = new THREE.Color(0x8a2a20), cSaus = new THREE.Color(0xf2c230), cSaus2 = new THREE.Color(0x2a2a30);
+    var cGrass = new THREE.Color(theme.ground[0] * 1.1, theme.ground[1] * 1.12, theme.ground[2] * 1.05);
+    var concrete = ENV.barrier === 'concrete';
+    var cBar = new THREE.Color(concrete ? 0xd6d3cb : 0xa3acb5), cTop = new THREE.Color(concrete ? 0xb7b3aa : 0xdde3e8), cTire = new THREE.Color(0x1d1d24);
+    var e = W + K, hB = concrete ? 1.25 : 0.95;
+    for (var r = 0; r < N; r++) {
+      var j = (r + 1) % N;
+      if (KERB[r]) {
+        // raised kerb: a slope up from the road, a flat top, and a face down at its outer edge
+        var kc = ((r >> 1) & 1) ? cRed : cWhite, kh = KERB_H;
+        B.quad(r, j, -W, W, 0, cAsph);
+        B.ramp(r, j, W, W + 0.45, 0, kh, kc); B.quad(r, j, W + 0.45, e, kh, kc); B.post(r, j, e, e, -0.02, kh, cKside);
+        B.ramp(r, j, -W - 0.45, -W, kh, 0, kc); B.quad(r, j, -e, -W - 0.45, kh, kc); B.post(r, j, -e, -e, -0.02, kh, cKside);
+      }
+      else B.quad(r, j, -e, e, 0, cAsph);
+      for (var ss = -1; ss <= 1; ss += 2) {
+        if (!(SAUS[r] & (ss > 0 ? 1 : 2))) continue;
+        // sausage kerb: a rounded hump just behind the kerb
+        var a0 = e + SAUS_IN, a3 = e + SAUS_OUT, a1 = a0 + 0.3, a2 = a3 - 0.3, sc = ((r >> 1) & 1) ? cSaus : cSaus2;
+        if (ss > 0) { B.ramp(r, j, a0, a1, 0, SAUS_H, sc); B.quad(r, j, a1, a2, SAUS_H, sc); B.ramp(r, j, a2, a3, SAUS_H, 0, sc); }
+        else { B.ramp(r, j, -a1, -a0, SAUS_H, 0, sc); B.quad(r, j, -a2, -a1, SAUS_H, sc); B.ramp(r, j, -a3, -a2, 0, SAUS_H, sc); }
+      }
+      B.quad(r, j, -W + 0.12, -W + 0.42, 0.012, cLine); B.quad(r, j, W - 0.42, W - 0.12, 0.012, cLine);
+      if (r & 1) continue; // run-off and barrier in 4 m pieces
+      j = (r + 2) % N;
+      for (var s = -1; s <= 1; s += 2) {
+        var ro = s > 0 ? ROP[r] : RON[r], roj = s > 0 ? ROP[j] : RON[j];
+        var as = s > 0 ? ASP[r] : ASN[r], asj = s > 0 ? ASP[j] : ASN[j], outer = OUTS[r] === s;
+        if (s < 0 && r >= P0 - 2 && r <= P1 + 2) { B.post(r, j, s * (e + ro), s * (e + roj), -0.45, hB, cBar); continue; } // pit wall behind the apron
+        if (as > 0.2 || asj > 0.2) B.band(r, j, s * e, s * (e + as), s * e, s * (e + asj), -0.004, cRun);
+        B.band(r, j, s * (e + as), s * (e + ro), s * (e + asj), s * (e + roj), -0.01, outer && GRVL[r] ? cGravel : cGrass);
+        var bc = concrete ? (outer && KERB[r] && ((r >> 2) & 1) ? cRed : cBar) : (outer && GRVL[r] ? cTire : cBar);
+        B.post(r, j, s * (e + ro), s * (e + roj), -0.45, hB, bc);
+      }
+    }
+  }
+  // grandstands: stepped seating with a roof, facing the track, all in one mesh
+  function buildStands(G) {
+    var geos = [], cols = [], seatCols = [0x3a6fd8, 0xd8402c, 0xf2b233, 0x3fc7c0, 0xe9e4da], conc = new THREE.Color(0x8f8c96), roofC = new THREE.Color(0x4a4860);
+    var m4 = new THREE.Matrix4(), X = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3();
+    (ENV.stands || []).forEach(function (st, n) {
+      var i = Math.round(st[0] * N) % N, len = st[1], tiers = st[3] || 7, depth0 = tiers * 1.4 + 2;
+      // the stand needs clear ground behind the barrier: try the outside of the corner, then the other side
+      function standOff(s) { var ro = s > 0 ? ROP[i] : RON[i]; return W + K + (i >= P0 - 4 && i <= P1 + 4 && s < 0 ? ro + 14 : ro) + 5; }
+      function clear(s) {
+        var off = standOff(s), cx = sideX(i, s * (off + depth0 / 2)), cz = sideZ(i, s * (off + depth0 / 2)), rr = Math.hypot(len / 2, depth0 / 2) + W + K + 4;
+        for (var q = 0; q < N; q += 2) {
+          var g2 = Math.abs(q - i); if (Math.min(g2, N - g2) < 20) continue;
+          if (Math.hypot(PX[q] - cx, PZ[q] - cz) < rr + Math.max(ROP[q], RON[q])) return false; // clear of that part's run-off too
+        }
+        return true;
+      }
+      var s = st[2] || OUTS[i];
+      if (!clear(s)) { if (st[2] || !clear(-s)) return; s = -s; }
+      var off = standOff(s), seat = new THREE.Color(seatCols[n % seatCols.length]);
+      X.set(TX[i], 0, TZ[i]); Z.set(TZ[i] * s, 0, -TX[i] * s);
+      m4.makeBasis(X, Y, Z).setPosition(sideX(i, s * off), PY[i] - 0.35, sideZ(i, s * off));
+      for (var t = 0; t < tiers; t++) {
+        var bg = new THREE.BoxGeometry(len, 0.8 * (t + 1) + 0.6, 1.4); bg.translate(0, (0.8 * (t + 1) + 0.6) / 2, 0.7 + t * 1.4);
+        bg.applyMatrix4(m4); geos.push(bg); cols.push(t % 2 ? seat : seat.clone().multiplyScalar(0.8));
+      }
+      var depth = tiers * 1.4, top = 0.8 * tiers + 0.6;
+      var back = new THREE.BoxGeometry(len, top + 3.4, 0.5); back.translate(0, (top + 3.4) / 2, depth + 0.25); back.applyMatrix4(m4); geos.push(back); cols.push(conc);
+      var roof = new THREE.BoxGeometry(len + 2, 0.35, depth + 2.5); roof.translate(0, top + 3.5, depth / 2 - 0.5); roof.applyMatrix4(m4); geos.push(roof); cols.push(roofC);
+      [-1, 1].forEach(function (u) { var pg = new THREE.BoxGeometry(0.5, top + 3.4, 0.5); pg.translate(u * len / 2, (top + 3.4) / 2, -0.2); pg.applyMatrix4(m4); geos.push(pg); cols.push(conc); });
+    });
+    if (!geos.length) return;
+    var mesh = new THREE.Mesh(mergeGeos(geos, cols), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+    mesh.castShadow = mesh.receiveShadow = true; G.add(mesh);
+  }
+  // across the river: a skyline with lit windows, a mountain behind it and a lattice dome on the next island
+  function buildCity(G, cxm, czm) {
+    var c = ENV.city; if (!c) return;
+    var tex = canvasTex(64, 128, function (cx) {
+      cx.fillStyle = '#1d2238'; cx.fillRect(0, 0, 64, 128);
+      for (var y = 4; y < 128; y += 10) for (var x = 4; x < 64; x += 10) {
+        var lit = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; lit -= Math.floor(lit);
+        cx.fillStyle = lit > 0.55 ? '#ffd58a' : lit > 0.3 ? '#3b4466' : '#2a3150'; cx.fillRect(x, y, 6, 6);
+      }
+    });
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    var pos = [], uv = [], idx = [], base = 0, seed = 11;
+    function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+    var dir = Math.atan2(c.dir[1], c.dir[0]), ux = Math.cos(dir), uz = Math.sin(dir), vx = -uz, vz = ux;
+    for (var b = 0; b < c.count; b++) {
+      var along = (rnd() - 0.5) * c.width, depth = c.dist + rnd() * c.depth * (0.4 + 0.6 * Math.cos(along / c.width * 3));
+      var bw = 14 + rnd() * 22, bd = 14 + rnd() * 20, bh = 18 + Math.pow(rnd(), 2.2) * c.tall * Math.max(0.3, 1 - Math.abs(along) / c.width * 1.4);
+      var g = new THREE.BoxGeometry(bw, bh, bd); g.translate(cxm + ux * depth + vx * along, bh / 2 - 1, czm + uz * depth + vz * along);
+      var p = g.attributes.position, t = g.attributes.uv, nrm = g.attributes.normal;
+      for (var k = 0; k < p.count; k++) {
+        pos.push(p.getX(k), p.getY(k), p.getZ(k));
+        var side = Math.abs(nrm.getX(k)) > 0.5 ? bd : bw;
+        uv.push(t.getX(k) * side / 13, Math.abs(nrm.getY(k)) > 0.5 ? 0 : t.getY(k) * bh / 26);
+      }
+      for (var q = 0; q < g.index.count; q++) idx.push(base + g.index.getX(q));
+      base += p.count; g.dispose();
+    }
+    var cg = new THREE.BufferGeometry();
+    cg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); cg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); cg.setIndex(idx);
+    G.add(new THREE.Mesh(cg, new THREE.MeshBasicMaterial({ map: tex, fog: false })));
+    var shore = new THREE.Mesh(new THREE.PlaneGeometry(c.width * 1.6, c.depth + 900), new THREE.MeshBasicMaterial({ color: 0x2b3440, fog: false }));
+    shore.rotation.x = -Math.PI / 2; shore.rotation.z = -dir + Math.PI / 2;
+    shore.position.set(cxm + ux * (c.dist + c.depth / 2 + 380), -0.5, czm + uz * (c.dist + c.depth / 2 + 380)); G.add(shore);
+    var mt = new THREE.Mesh(new THREE.ConeGeometry(c.dist * 0.55, 150, 9), new THREE.MeshBasicMaterial({ color: theme.hill, fog: false }));
+    mt.position.set(cxm + ux * (c.dist + c.depth + 260), 74, czm + uz * (c.dist + c.depth + 260)); G.add(mt);
+    if (c.dome) {
+      var dm = new THREE.Mesh(new THREE.IcosahedronGeometry(c.dome[2], 2), new THREE.MeshBasicMaterial({ color: 0xcfd6e6, wireframe: true, fog: false }));
+      dm.position.set(cxm + c.dome[0], c.dome[2] * 0.6, czm + c.dome[1]); G.add(dm);
+    }
+  }
+
   function Builder() { this.pos = []; this.col = []; this.nor = []; this.idx = []; this.vi = 0; }
   Builder.prototype.quad = function (i, j, o0, o1, y, c) {
-    this.pos.push(sideX(i, o0), y, sideZ(i, o0), sideX(i, o1), y, sideZ(i, o1), sideX(j, o1), y, sideZ(j, o1), sideX(j, o0), y, sideZ(j, o0));
+    var yi = y + PY[i], yj = y + PY[j];
+    this.pos.push(sideX(i, o0), yi, sideZ(i, o0), sideX(i, o1), yi, sideZ(i, o1), sideX(j, o1), yj, sideZ(j, o1), sideX(j, o0), yj, sideZ(j, o0));
+    for (var q = 0; q < 4; q++) { this.col.push(c.r, c.g, c.b); this.nor.push(0, 1, 0); }
+    var v = this.vi;
+    this.idx.push(v, v + 2, v + 1, v, v + 3, v + 2);
+    this.vi += 4;
+  };
+  // grass bank from the road edge down to the ground, on side s (+1 or -1)
+  Builder.prototype.bank = function (i, j, s, c) {
+    if (PY[i] < 0.05 && PY[j] < 0.05) return;
+    var a = s * (W + K), bi = s * (W + K + (s > 0 ? BWP[i] : BWN[i])), bj = s * (W + K + (s > 0 ? BWP[j] : BWN[j]));
+    this.pos.push(sideX(i, a), PY[i] + 0.02, sideZ(i, a), sideX(i, bi), -0.05, sideZ(i, bi), sideX(j, bj), -0.05, sideZ(j, bj), sideX(j, a), PY[j] + 0.02, sideZ(j, a));
+    for (var q = 0; q < 4; q++) { this.col.push(c.r, c.g, c.b); this.nor.push(0, 1, 0); }
+    var v = this.vi;
+    this.idx.push(v, v + 2, v + 1, v, v + 3, v + 2);
+    this.vi += 4;
+  };
+  // barrier standing on the road edge, on side s (+1 or -1)
+  Builder.prototype.wall = function (i, j, s, c) {
+    if (!WALL[i] || !WALL[j]) return;
+    var a = s * (W + K + 0.15);
+    this.pos.push(sideX(i, a), PY[i], sideZ(i, a), sideX(i, a), PY[i] + 1.1, sideZ(i, a), sideX(j, a), PY[j] + 1.1, sideZ(j, a), sideX(j, a), PY[j], sideZ(j, a));
+    for (var q = 0; q < 4; q++) { this.col.push(c.r, c.g, c.b); this.nor.push(0, 1, 0); }
+    var v = this.vi;
+    this.idx.push(v, v + 2, v + 1, v, v + 3, v + 2);
+    this.vi += 4;
+  };
+  // flat strip whose edges sit at different offsets at each end (signed offsets)
+  Builder.prototype.band = function (i, j, ai, bi, aj, bj, y, c) {
+    if (bi < ai) { var t0 = ai; ai = bi; bi = t0; t0 = aj; aj = bj; bj = t0; } // same winding on both sides, so both are lit from above
+    this.pos.push(sideX(i, ai), PY[i] + y, sideZ(i, ai), sideX(i, bi), PY[i] + y, sideZ(i, bi), sideX(j, bj), PY[j] + y, sideZ(j, bj), sideX(j, aj), PY[j] + y, sideZ(j, aj));
+    for (var q = 0; q < 4; q++) { this.col.push(c.r, c.g, c.b); this.nor.push(0, 1, 0); }
+    var v = this.vi;
+    this.idx.push(v, v + 2, v + 1, v, v + 3, v + 2);
+    this.vi += 4;
+  };
+  // strip across the road whose two edges sit at different heights (oa < ob)
+  Builder.prototype.ramp = function (i, j, oa, ob, ya, yb, c) {
+    this.pos.push(sideX(i, oa), PY[i] + ya, sideZ(i, oa), sideX(i, ob), PY[i] + yb, sideZ(i, ob), sideX(j, ob), PY[j] + yb, sideZ(j, ob), sideX(j, oa), PY[j] + ya, sideZ(j, oa));
+    for (var q = 0; q < 4; q++) { this.col.push(c.r, c.g, c.b); this.nor.push(0, 1, 0); }
+    var v = this.vi;
+    this.idx.push(v, v + 2, v + 1, v, v + 3, v + 2);
+    this.vi += 4;
+  };
+  // upright panel from height y0 to y1 at offset oi (point i) to oj (point j)
+  Builder.prototype.post = function (i, j, oi, oj, y0, y1, c) {
+    if (oi < 0) { var t0 = y0; y0 = y1; y1 = t0; } // face the track on both sides
+    this.pos.push(sideX(i, oi), PY[i] + y0, sideZ(i, oi), sideX(i, oi), PY[i] + y1, sideZ(i, oi), sideX(j, oj), PY[j] + y1, sideZ(j, oj), sideX(j, oj), PY[j] + y0, sideZ(j, oj));
     for (var q = 0; q < 4; q++) { this.col.push(c.r, c.g, c.b); this.nor.push(0, 1, 0); }
     var v = this.vi;
     this.idx.push(v, v + 2, v + 1, v, v + 3, v + 2);
@@ -1078,11 +1666,24 @@ window.__apexBoot = function () {
     });
   }
 
+  // show the first `lim` trees in placement order, as the graphics setting asks
+  function setTreeCount(lim) {
+    lim = Math.round(lim * (ENV && ENV.treeMul || 1));
+    treeMeshes.forEach(function (m) {
+      var ids = m.userData.ids, n = 0;
+      while (n < ids.length && ids[n] < lim) n++;
+      m.count = n;
+    });
+  }
   function buildTrack(def) {
     if (trackGroup) { scene.remove(trackGroup); disposeGroup(trackGroup); }
     var G = trackGroup = new THREE.Group();
 
+    W = def.w || 8; PAD_IN = -(W + K); PAD_OUT = -(W + K + PADW); BOXO = -(W + K + 9);
     var curve = new THREE.CatmullRomCurve3(def.pts.map(function (p) { return new THREE.Vector3(p[0], 0, p[1]); }), true, 'centripetal');
+    // three.js measures a curve in 200 steps; traced circuits have over a hundred points, so measure finer
+    // or the points come out unevenly spaced and the road height jumps under the car on steep slopes
+    if (def.pts.length > 40) curve.arcLengthDivisions = def.pts.length * 20;
     LEN = curve.getLength();
     N = Math.max(300, Math.round(LEN / 1.9));
     var pts = curve.getSpacedPoints(N); pts.pop();
@@ -1103,17 +1704,26 @@ window.__apexBoot = function () {
     var step = LEN / N;
     P0 = Math.round(15 / step); P1 = Math.round(115 / step); PB = Math.round(66 / step);
     BOX = { x: sideX(PB, BOXO), z: sideZ(PB, BOXO), h: headingAt(PB) };
+    buildHeights(def, step);
+    ENV = def.env || null; TERR = null; ground.position.y = -0.15; hills.position.y = 0;
+    if (ENV) buildEdges(ENV);
+    hills.visible = ground.visible = !(ENV && ENV.kind === 'island');
 
     var minX = 1e9, maxX = -1e9, minZ = 1e9, maxZ = -1e9;
     for (var q = 0; q < N; q++) { minX = Math.min(minX, PX[q]); maxX = Math.max(maxX, PX[q]); minZ = Math.min(minZ, PZ[q]); maxZ = Math.max(maxZ, PZ[q]); }
     hills.position.set((minX + maxX) / 2, 0, (minZ + maxZ) / 2);
+    // the mountain ring grows with the circuit, so no road ever runs into it
+    var reach = 0;
+    for (var hq = 0; hq < N; hq++) reach = Math.max(reach, Math.hypot(PX[hq] - hills.position.x, PZ[hq] - hills.position.z));
+    hills.scale.setScalar(Math.max(1, (reach + 170) / 290));
 
     // road, kerbs, centre line and pit apron in one mesh
     var cWhite = new THREE.Color(0xe9e4da), cRed = new THREE.Color(0xd8402c), cAsph = new THREE.Color(0x2c2e3a);
     var cPad = new THREE.Color(0x383a4b), cYel = new THREE.Color(0xf2b233);
     var offs = [-(W + K), -W, -0.18, 0.18, W, W + K];
     var B = new Builder();
-    for (var r = 0; r < N; r++) {
+    if (ENV) envRoad(B);
+    else for (var r = 0; r < N; r++) {
       var j = (r + 1) % N;
       for (var k = 0; k < 5; k++) {
         var c;
@@ -1123,12 +1733,19 @@ window.__apexBoot = function () {
         B.quad(r, j, offs[k], offs[k + 1], (k === 0 || k === 4) ? 0.03 : 0, c);
       }
     }
+    var cBank = new THREE.Color(theme.ground[0] * 0.85, theme.ground[1] * 0.85, theme.ground[2] * 0.85);
+    if (!ENV) for (var bk = 0; bk < N; bk++) {
+      var bn = (bk + 1) % N, cw = ((bk >> 2) & 1) ? cRed : cWhite;
+      B.bank(bk, bn, 1, cBank); B.bank(bk, bn, -1, cBank);
+      B.wall(bk, bn, 1, cw); B.wall(bk, bn, -1, cw);
+    }
     for (var p = P0; p < P1; p++) {
       B.quad(p, p + 1, PAD_OUT, PAD_IN, 0.0, cPad);
       B.quad(p, p + 1, -(W + K + 4.1), -(W + K + 3.9), 0.012, (p % 6 < 3) ? cWhite : cPad);
       B.quad(p, p + 1, PAD_OUT, PAD_OUT + 0.25, 0.012, cYel);
     }
     G.add(B.mesh());
+    if (ENV) { buildTerrain(G, minX, maxX, minZ, maxZ); buildStands(G); buildCity(G, (minX + maxX) / 2, (minZ + maxZ) / 2); }
 
     // start line and gantry
     var h0 = headingAt(0);
@@ -1202,37 +1819,66 @@ window.__apexBoot = function () {
     }
 
     // trees, kept off the road and the pit lane
-    var COUNT = 320;
+    var COUNT = Math.round(320 * (ENV && ENV.treeMul || 1)), TS = ENV && ENV.treeScale || 1;
     var trunkG = new THREE.CylinderGeometry(0.28, 0.4, 2, 5); trunkG.translate(0, 1, 0);
     var leafG = new THREE.ConeGeometry(2.3, 6.5, 6); leafG.translate(0, 5, 0);
-    var trunks = new THREE.InstancedMesh(trunkG, new THREE.MeshLambertMaterial({ color: 0x4a3328 }), COUNT);
-    var leaves = new THREE.InstancedMesh(leafG, new THREE.MeshLambertMaterial({ color: 0xffffff }), COUNT);
-    trunks.castShadow = leaves.castShadow = true;
+    var trunkM = new THREE.MeshLambertMaterial({ color: 0x4a3328 }), leafM = new THREE.MeshLambertMaterial({ color: 0xffffff });
+    var treeAt = []; // every placed tree: its matrix, leaf colour and position, in placement order
     var m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3(), cl = new THREE.Color();
     var up = new THREE.Vector3(0, 1, 0);
     var seed = 7 + def.id.length * 131;
     function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
     var placed = 0, tries = 0, lf = theme.leaf;
-    var x0 = minX - 140, xs = maxX - minX + 280, z0 = minZ - 140, zs = maxZ - minZ + 280;
-    while (placed < COUNT && tries < 8000) {
+    var spread = ENV ? 260 : 140;
+    var x0 = minX - spread, xs = maxX - minX + 2 * spread, z0 = minZ - spread, zs = maxZ - minZ + 2 * spread;
+    while (placed < COUNT && tries < (ENV ? 30000 : 8000)) {
       tries++;
       var x = x0 + rnd() * xs, z = z0 + rnd() * zs;
       var md = 1e9, mi = 0;
-      for (var e = 0; e < N; e += 2) { var d = Math.hypot(x - PX[e], z - PZ[e]); if (d < md) { md = d; mi = e; } }
+      for (var e = 0; e < N; e += 2) { var ex = x - PX[e], ez = z - PZ[e], d2 = ex * ex + ez * ez; if (d2 < md) { md = d2; mi = e; } }
+      md = Math.sqrt(md);
       if (md < W + K + 7) continue;
       if (mi >= P0 - 8 && mi <= P1 + 8) { var lat = lateral(mi, x, z); if (lat < 0 && lat > PAD_OUT - 16) continue; }
-      var s2 = 0.7 + rnd() * 0.9;
+      var gy0 = 0;
+      if (ENV) {
+        if (md < envEdge(mi, lateral(mi, x, z)) + 4) continue; // behind the barrier
+        gy0 = terrainAt(x, z); if (ENV.kind === 'island' && gy0 < -0.4) continue; // not in the water
+        if (ENV.kind === 'forest' && md > 220 && rnd() < 0.55) continue; // thickest near the circuit
+        if (ENV.stands && ENV.stands.some(function (st) { var si = Math.round(st[0] * N) % N; return Math.hypot(x - PX[si], z - PZ[si]) < st[1] / 2 + 45; })) continue;
+      }
+      var s2 = (0.7 + rnd() * 0.9) * TS;
       qt.setFromAxisAngle(up, rnd() * 6.28);
-      pv.set(x, -0.15, z); sv.set(s2, s2 * (0.9 + rnd() * 0.4), s2);
+      pv.set(x, ENV ? gy0 - 0.1 : -0.15 + groundY(mi, md, x, z), z); sv.set(s2, s2 * (0.9 + rnd() * 0.4), s2);
       m4.compose(pv, qt, sv);
-      trunks.setMatrixAt(placed, m4); leaves.setMatrixAt(placed, m4);
       cl.setRGB(lf[0] + rnd() * 0.08, lf[1] + rnd() * 0.14, lf[2] + rnd() * 0.08);
-      leaves.setColorAt(placed, cl);
+      treeAt.push({ m: m4.clone(), c: cl.clone(), x: x, y: pv.y, z: z });
       placed++;
     }
-    treeMeshes = [trunks, leaves]; treePlaced = placed;
-    trunks.count = leaves.count = Math.min(placed, Q[quality].trees);
-    G.add(trunks); G.add(leaves);
+    // Trees are drawn in a 3 x 3 grid of patches. One instanced mesh for the whole forest is culled by the
+    // size of a single tree at the map's centre (three.js r128), so most of the time no tree was drawn at all.
+    treeMeshes = []; treePlaced = placed;
+    var cells = {};
+    treeAt.forEach(function (t, k) {
+      var cx = Math.min(2, Math.floor((t.x - x0) / xs * 3)), cz = Math.min(2, Math.floor((t.z - z0) / zs * 3));
+      (cells[cx + ',' + cz] = cells[cx + ',' + cz] || []).push(k);
+    });
+    Object.keys(cells).forEach(function (key) {
+      var ids = cells[key], sx = 0, sz = 0, sy = 0;
+      ids.forEach(function (k) { sx += treeAt[k].x; sy += treeAt[k].y; sz += treeAt[k].z; });
+      var ctr = new THREE.Vector3(sx / ids.length, sy / ids.length, sz / ids.length), rad = 0;
+      ids.forEach(function (k) { rad = Math.max(rad, Math.hypot(treeAt[k].x - ctr.x, treeAt[k].y - ctr.y, treeAt[k].z - ctr.z)); });
+      [[trunkG, trunkM], [leafG, leafM]].forEach(function (gm, part) {
+        var g = gm[0].clone();
+        g.boundingSphere = new THREE.Sphere(ctr.clone(), rad + 20); // a tree is at most about 20 m tall
+        var im = new THREE.InstancedMesh(g, gm[1], ids.length);
+        ids.forEach(function (k, n) { im.setMatrixAt(n, treeAt[k].m); if (part) im.setColorAt(n, treeAt[k].c); });
+        im.castShadow = true;
+        im.userData.ids = ids; // placement order, so the graphics setting keeps the same trees as before
+        treeMeshes.push(im); G.add(im);
+      });
+    });
+    trunkG.dispose(); leafG.dispose();
+    setTreeCount(Q[quality].trees);
 
     scene.add(G);
     mapBase = null;
@@ -1241,17 +1887,63 @@ window.__apexBoot = function () {
   }
 
   // ---------- car models ----------
-  function makeCar(def) {
+  // open-wheel single-seater: narrow nose, wings front and back, a halo over the cockpit and wheels out in the air
+  function makeOpenCar(def) {
     var group = new THREE.Group(), body = new THREE.Group();
+    group.rotation.order = 'YXZ'; group.add(body);
+    var paint = new THREE.Color(def.color), dark = new THREE.Color(0x15151c), white = new THREE.Color(0xf1ece3), carbon = new THREE.Color(0x26262f);
+    var L = def.len, Wd = def.wid, parts = [], cols = [];
+    function box(w, h, d, c, x, y, z) { var g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); parts.push(g); cols.push(c); }
+    box(1.25, 0.08, L * 0.62, carbon, 0, 0.17, -0.3);                 // floor
+    box(0.4, 0.27, 1.55, paint, 0, 0.43, L / 2 - 0.95);               // nose
+    box(0.28, 0.18, 0.4, paint, 0, 0.36, L / 2 - 0.12);               // nose tip
+    box(0.13, 0.012, 1.5, white, 0, 0.572, L / 2 - 0.95);             // stripe along the nose
+    box(Wd - 0.08, 0.05, 0.5, paint, 0, 0.15, L / 2 - 0.2);           // front wing
+    box(Wd - 0.2, 0.04, 0.26, white, 0, 0.22, L / 2 - 0.38);          // its flap
+    [-1, 1].forEach(function (u) { box(0.04, 0.24, 0.62, carbon, u * (Wd / 2 - 0.06), 0.22, L / 2 - 0.25); });
+    box(0.72, 0.5, 1.45, paint, 0, 0.55, 0.15);                       // cockpit tub
+    box(0.46, 0.04, 0.72, dark, 0, 0.81, 0.18);                       // cockpit opening
+    box(0.3, 0.26, 0.3, new THREE.Color(0xf2b233), 0, 0.9, 0.0);      // helmet
+    box(0.06, 0.24, 0.06, carbon, 0, 0.92, 0.62);                     // halo
+    [-1, 1].forEach(function (u) { box(0.05, 0.05, 0.78, carbon, u * 0.26, 1.03, 0.24); });
+    box(1.3, 0.42, 1.6, paint, 0, 0.45, -0.5);                        // sidepods
+    box(1.32, 0.03, 0.9, white, 0, 0.67, -0.3);
+    box(0.56, 0.45, 1.75, paint, 0, 0.76, -1.15);                     // engine cover
+    box(0.32, 0.36, 0.5, paint, 0, 1.06, -0.38);                      // air intake over the driver
+    box(1.12, 0.07, 0.45, paint, 0, 1.0, -L / 2 + 0.28);              // rear wing
+    box(1.12, 0.05, 0.28, white, 0, 1.11, -L / 2 + 0.2);
+    [-1, 1].forEach(function (u) { box(0.04, 0.58, 0.62, carbon, u * 0.58, 0.85, -L / 2 + 0.28); });
+    box(0.07, 0.42, 0.1, carbon, 0, 0.77, -L / 2 + 0.42);             // wing pillar
+    var shell = new THREE.Mesh(mergeGeos(parts, cols), new THREE.MeshLambertMaterial({ vertexColors: true }));
+    shell.castShadow = true; body.add(shell);
+    var lamp = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.1, 0.05), new THREE.MeshBasicMaterial({ color: 0xff2a2a }));
+    lamp.position.set(0, 0.44, -L / 2 + 0.02); body.add(lamp);        // rain light
+    var spins = [], fronts = [], wheelM = new THREE.MeshLambertMaterial({ vertexColors: true }), rimC = new THREE.Color(0xcfc8d8);
+    [[-1, 1.45, 0.36], [1, 1.45, 0.36], [-1, -1.55, 0.46], [1, -1.55, 0.46]].forEach(function (w) {
+      var pivot = new THREE.Group(); pivot.position.set(w[0] * (Wd / 2 - w[2] / 2), 0.4, w[1]);
+      var tyreG = new THREE.CylinderGeometry(0.4, 0.4, w[2], 18); tyreG.rotateZ(Math.PI / 2);
+      var rimG = new THREE.BoxGeometry(w[2] + 0.02, 0.44, 0.12);
+      var spin = new THREE.Mesh(mergeGeos([tyreG, rimG], [dark, rimC]), wheelM);
+      spin.castShadow = true; pivot.add(spin); group.add(pivot);
+      spins.push(spin); if (w[1] > 0) fronts.push(pivot);
+    });
+    return { group: group, body: body, spins: spins, fronts: fronts };
+  }
+  function makeCar(def) {
+    if (def.open) return makeOpenCar(def);
+    var group = new THREE.Group(), body = new THREE.Group();
+    group.rotation.order = 'YXZ'; // turn first, then tip nose up or down
     group.add(body);
     var paint = new THREE.MeshLambertMaterial({ color: def.color });
     var dark = new THREE.MeshLambertMaterial({ color: 0x15151c });
     var glass = new THREE.MeshLambertMaterial({ color: 0x1b1f33 });
     var white = new THREE.MeshLambertMaterial({ color: 0xf1ece3 });
     var L = def.len, Wd = def.wid;
+    // every box of the body goes into one mesh, so a car costs a few draw calls instead of seventeen
+    var parts = [], partCols = [];
     function box(w, h, d, mat, x, y, z) {
-      var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-      m.position.set(x, y, z); m.castShadow = true; body.add(m); return m;
+      var g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z);
+      parts.push(g); partCols.push(mat.color);
     }
     box(Wd, 0.5, L, paint, 0, 0.62, 0);
     box(Wd - 0.2, 0.18, L - 0.1, dark, 0, 0.32, 0);
@@ -1264,21 +1956,25 @@ window.__apexBoot = function () {
     }
     if (def.id === 'brute') box(0.7, 0.2, 1.0, dark, 0, 0.95, L / 2 - 1.2);
     if (def.id === 'dart') { box(0.32, 0.012, L + 0.01, white, 0, 0.876, 0); box(0.32, 0.012, L * 0.38 + 0.01, white, 0, 1.44, def.cabinZ); }
-    var head = new THREE.MeshBasicMaterial({ color: 0xfff2c8 }), tail = new THREE.MeshBasicMaterial({ color: 0xff2a2a });
+    var shell = new THREE.Mesh(mergeGeos(parts, partCols), new THREE.MeshLambertMaterial({ vertexColors: true }));
+    shell.castShadow = true; body.add(shell);
+    paint.dispose(); glass.dispose(); white.dispose();
+    var lampG = [], lampC = [], headC = new THREE.Color(0xfff2c8), tailC = new THREE.Color(0xff2a2a);
     [-1, 1].forEach(function (s) {
-      var a = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 0.05), head); a.position.set(s * (Wd / 2 - 0.3), 0.7, L / 2 + 0.01); body.add(a);
-      var b = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.14, 0.05), tail); b.position.set(s * (Wd / 2 - 0.3), 0.74, -L / 2 - 0.01); body.add(b);
+      var a = new THREE.BoxGeometry(0.42, 0.14, 0.05); a.translate(s * (Wd / 2 - 0.3), 0.7, L / 2 + 0.01); lampG.push(a); lampC.push(headC);
+      var b = new THREE.BoxGeometry(0.42, 0.14, 0.05); b.translate(s * (Wd / 2 - 0.3), 0.74, -L / 2 - 0.01); lampG.push(b); lampC.push(tailC);
     });
+    body.add(new THREE.Mesh(mergeGeos(lampG, lampC), new THREE.MeshBasicMaterial({ vertexColors: true })));
     var spins = [], fronts = [];
-    var wg = new THREE.CylinderGeometry(0.42, 0.42, 0.36, 16);
-    var rimM = new THREE.MeshLambertMaterial({ color: 0xcfc8d8 });
+    var wheelM = new THREE.MeshLambertMaterial({ vertexColors: true }), rimC = new THREE.Color(0xcfc8d8);
     var wz = L / 2 - 0.75;
     [[-1, wz], [1, wz], [-1, -wz], [1, -wz]].forEach(function (w) {
       var pivot = new THREE.Group(); pivot.position.set(w[0] * (Wd / 2 + 0.03), 0.42, w[1]);
-      var spin = new THREE.Group();
-      var wheel = new THREE.Mesh(wg, dark); wheel.rotation.z = Math.PI / 2; wheel.castShadow = true;
-      var rim = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.5, 0.12), rimM); rim.position.x = w[0] * 0.02;
-      spin.add(wheel); spin.add(rim); pivot.add(spin); group.add(pivot);
+      var tyreG = new THREE.CylinderGeometry(0.42, 0.42, 0.36, 16); tyreG.rotateZ(Math.PI / 2);
+      var rimG = new THREE.BoxGeometry(0.4, 0.5, 0.12); rimG.translate(w[0] * 0.02, 0, 0);
+      var spin = new THREE.Mesh(mergeGeos([tyreG, rimG], [dark.color, rimC]), wheelM); // tyre and rim, one draw call
+      spin.castShadow = true;
+      pivot.add(spin); group.add(pivot);
       spins.push(spin);
       if (w[1] > 0) fronts.push(pivot);
     });
@@ -1310,7 +2006,7 @@ window.__apexBoot = function () {
     var p = puffs[puffI++ % puffs.length];
     p.life = p.max = 0.7 + Math.random() * 0.4;
     p.vx = vx * 0.3 + (Math.random() - 0.5) * 1.2; p.vz = vz * 0.3 + (Math.random() - 0.5) * 1.2;
-    p.s.position.set(x, 0.3, z);
+    p.s.position.set(x, 0.3 + (car.y || 0), z);
     p.s.material.color.set(off ? 0x8a8f5e : 0xf2ebe4);
     p.s.visible = true;
   }
@@ -1342,11 +2038,11 @@ window.__apexBoot = function () {
         ahead = 25 + Math.random() * 50;
         side = (Math.random() < 0.5 ? -1 : 1) * (1.8 + Math.random() * 12);
         p.x = car.x + s * ahead + c * side; p.z = car.z + c * ahead - s * side;
-        p.y = 0.4 + Math.random() * 5;
+        p.y = 0.4 + Math.random() * 5; // height above the car, so the streaks stay with it on hills
       }
       var k = i * 6;
-      windPos[k] = p.x; windPos[k + 1] = p.y; windPos[k + 2] = p.z;
-      windPos[k + 3] = p.x + dx * len; windPos[k + 4] = p.y; windPos[k + 5] = p.z + dz * len;
+      windPos[k] = p.x; windPos[k + 1] = car.y + p.y; windPos[k + 2] = p.z;
+      windPos[k + 3] = p.x + dx * len; windPos[k + 4] = car.y + p.y; windPos[k + 5] = p.z + dz * len;
     }
     windGeo.setDrawRange(0, n * 2);
     windGeo.attributes.position.needsUpdate = true;
@@ -1383,6 +2079,7 @@ window.__apexBoot = function () {
     mctx.drawImage(mapBase, 0, 0);
     mctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     rivals.forEach(function (r) {
+      if (r.out) return;
       var q = mp(r.x, r.z);
       mctx.fillStyle = r.css; mctx.beginPath(); mctx.arc(q[0], q[1], 3.5, 0, 6.2832); mctx.fill();
       mctx.strokeStyle = '#1c0f12'; mctx.lineWidth = 1; mctx.stroke();
@@ -1402,6 +2099,7 @@ window.__apexBoot = function () {
     if (e.target && e.target.tagName === 'INPUT') return; // typing a name or a room code
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].indexOf(e.code) >= 0 && state !== 'menu') e.preventDefault();
     keys[e.code] = true;
+    if ((e.code === 'KeyE' || e.code === 'ShiftLeft') && !e.repeat && !paused) useItem();
     if (e.code === 'KeyR' && !e.repeat && !paused) resetAction();
     if (e.code === 'KeyM' && !e.repeat) toggleMute();
     if (e.code === 'Escape' && !e.repeat) {
@@ -1428,6 +2126,7 @@ window.__apexBoot = function () {
       try { el.setPointerCapture(e.pointerId); } catch (x) {}
       set(true);
       if (k === 'reset') resetAction();
+      if (k === 'item') useItem();
     });
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { el.addEventListener(n, function () { set(false); }); });
     el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
@@ -1497,22 +2196,27 @@ window.__apexBoot = function () {
       audio = { ctx: ctx, o1: o1, o2: o2, f: f, g: g, wf: wf, wg: wg };
     } catch (e) { audio = null; }
   }
+  // set a sound value: clear what was queued before, so changes never pile up over a long drive
+  function aim(p, v, t, k) { var cur = p.value; p.cancelScheduledValues(0); p.value = cur; p.setTargetAtTime(v, t, k); }
   function updateAudio(v, thr) {
     if (!audio) return;
+    var nowA = audio.ctx.currentTime;
+    if (nowA - (audio.last || 0) < 0.08) return; // about 12 times a second is plenty for engine pitch
+    audio.last = nowA;
     var kmh = v * 3.6, gear = Math.min(5, Math.floor(kmh / 38)), frac = Math.min(1, (kmh - gear * 38) / 38);
     var rpm = 0.2 + frac * 0.8, hz = 46 + rpm * 120 + gear * 8, t = audio.ctx.currentTime;
-    audio.o1.frequency.setTargetAtTime(hz, t, 0.06); audio.o2.frequency.setTargetAtTime(hz * 0.5, t, 0.06);
-    audio.f.frequency.setTargetAtTime(300 + rpm * 800 + (thr ? 450 : 0), t, 0.08);
+    aim(audio.o1.frequency, hz, t, 0.06); aim(audio.o2.frequency, hz * 0.5, t, 0.06);
+    aim(audio.f.frequency, 300 + rpm * 800 + (thr ? 450 : 0), t, 0.08);
     var on = !muted && state !== 'menu' && !pit.active && !(car.fuel <= 0 && v < 0.5);
-    audio.g.gain.setTargetAtTime(on ? 0.03 + (thr ? 0.03 : 0) : 0, t, 0.08);
+    aim(audio.g.gain, on ? 0.03 + (thr ? 0.03 : 0) : 0, t, 0.08);
     var ws = Math.min(1, v / 60);
-    audio.wf.frequency.setTargetAtTime(350 + ws * 900, t, 0.1);
-    audio.wg.gain.setTargetAtTime(!muted && state === 'racing' ? ws * ws * 0.07 : 0, t, 0.12);
+    aim(audio.wf.frequency, 350 + ws * 900, t, 0.1);
+    aim(audio.wg.gain, !muted && state === 'racing' ? ws * ws * 0.07 : 0, t, 0.12);
   }
   function quietAudio() {
     if (!audio) return;
     var t = audio.ctx.currentTime;
-    audio.g.gain.setTargetAtTime(0, t, 0.05); audio.wg.gain.setTargetAtTime(0, t, 0.05);
+    aim(audio.g.gain, 0, t, 0.05); aim(audio.wg.gain, 0, t, 0.05);
   }
   function setMute(v) {
     muted = v; store('apex-dusk.mute', v ? 'on' : 'off');
@@ -1525,12 +2229,13 @@ window.__apexBoot = function () {
   setMute(muted);
   $('mute').addEventListener('click', toggleMute);
   $('gfx').addEventListener('click', function () {
+    autoLow = false;
     setQuality(quality === 'high' ? 'medium' : quality === 'medium' ? 'low' : 'high');
   });
 
   // ---------- game state ----------
   var state = 'menu', cur = CARS[sel];
-  var car = { x: 0, z: 0, h: 0, vx: 0, vz: 0, steer: 0, idx: 0, dist: 0, fuel: 100, tires: 100 };
+  var car = { x: 0, z: 0, h: 0, vx: 0, vz: 0, steer: 0, idx: 0, dist: 0, fuel: 100, tires: 100, y: 0, vy: 0, air: false, pitch: 0 };
   var pit = { active: false, cool: false, t: 0 };
   var TIRE_TIME = 2.6, FUEL_RATE = 32;
   var raceTime = 0, lapStart = 0, laps = 0, cps = [false, false, false, false], lastIdx = 0;
@@ -1544,13 +2249,18 @@ window.__apexBoot = function () {
   }
   function place(x, z, h, i) {
     car.x = x; car.z = z; car.h = h;
-    car.vx = car.vz = 0; car.steer = 0; car.idx = i; lastIdx = i; camH = h; camSnap = true;
+    car.vx = car.vz = 0; car.steer = 0; car.drift = 0; car.y = yAt(x, z); car.vy = 0; car.air = false; car.pitch = 0; car.idx = i; lastIdx = i; camH = h; camSnap = true;
   }
   function placeAt(i) { place(PX[i], PZ[i], headingAt(i), i); }
   function placeOnGrid() { placeAt(N - 10); }
   function resetAction() {
     if (state !== 'racing' || pit.active) return;
-    if (car.fuel <= 0.5) { place(BOX.x, BOX.z, BOX.h, PB); pit.cool = false; return; } // tow to the pit box
+    if (car.fuel <= 0.5) { // tow to the pit box
+      place(BOX.x, BOX.z, BOX.h, PB); pit.cool = false;
+      // in a race the tow keeps you in the lap you were on; before, the jump to the pits counted as driving there
+      if (raceOn) { pProg = Math.floor(pProg / N) * N + PB; raceLast = PB; }
+      return;
+    }
     var n = nearest(car.x, car.z); placeAt(n.i);
   }
 
@@ -1559,32 +2269,375 @@ window.__apexBoot = function () {
   var RIVAL_LOOK = [
     { name: 'Vex', color: 0xb86bff, css: '#b86bff' },
     { name: 'Nova', color: 0xf1ece3, css: '#f1ece3' },
-    { name: 'Rook', color: 0x4f8cff, css: '#4f8cff' }
+    { name: 'Rook', color: 0x4f8cff, css: '#4f8cff' },
+    { name: 'Jinx', color: 0xff4fa3, css: '#ff4fa3' },
+    { name: 'Blitz', color: 0x7fe0a6, css: '#7fe0a6' },
+    { name: 'Echo', color: 0xffe066, css: '#ffe066' },
+    { name: 'Tango', color: 0xff8a3d, css: '#ff8a3d' },
+    { name: 'Onyx', color: 0x3a3a48, css: '#8a8aa0' },
+    { name: 'Pike', color: 0x39c0ff, css: '#39c0ff' }
   ];
+  // ---------- Dusk Party: four short events against three rivals, with items and lap surprises ----------
+  var PARTY_EVENTS = [
+    { id: 'sprint', track: 'bowl', name: 'Knockout Sprint', laps: 3, note: 'Three short laps, flat out. Grab the item boxes' },
+    { id: 'elim', track: 'knife', name: 'Elimination', laps: 3, note: 'The last three cars each lap are out' },
+    { id: 'drift', track: 'switch', name: 'Drift Challenge', laps: 1, note: 'One lap. Slide through the pink corners for points' },
+    { id: 'rush', track: 'haul', name: 'Checkpoint Rush', laps: 2, note: 'Reach each gate before your clock hits zero' }
+  ];
+  var PARTY_PTS = [15, 12, 10, 8, 6, 5, 4, 3, 2, 1];
+  var LAP_EVENTS = {
+    grip: { name: 'Low grip', sub: 'The track is slippery this lap' },
+    fog: { name: 'Fog', sub: 'Hard to see this lap' },
+    puncture: { name: 'Puncture', sub: 'Tires are damaged until a repair kit or the next lap' },
+    reverse: { name: 'Reverse steering', sub: 'Left is right for 10 seconds' },
+    turbo: { name: 'Turbo lap', sub: 'Every car is faster this lap' }
+  };
+  var ITEM_NAME = { boost: 'Boost', shield: 'Shield', oil: 'Oil slick', emp: 'EMP', repair: 'Repair kit' };
+  var GATES_PER_LAP = 6;
+  var party = { on: false, idx: 0, t0: 0, ev: null, pts: {}, final: false, done: false, lapEvt: '', used: [], item: '',
+                boostT: 0, shieldT: 0, slipT: 0, empT: 0, revT: 0, group: null, shield: null, boxes: [], slicks: [],
+                zones: [], score: 0, gate: 0, clock: 0, allow: 0, elimLap: 1, outs: [] };
+  var PF = { maxV: 1, accel: 1, grip: 1, steer: 1 };
+
+  // how the party changes your car this frame
+  function partyFx() {
+    PF.maxV = PF.accel = PF.grip = PF.steer = 1;
+    if (!party.on) return PF;
+    if (party.lapEvt === 'turbo') { PF.maxV *= 1.2; PF.accel *= 1.35; }
+    if (party.lapEvt === 'grip') PF.grip *= 0.55;
+    if (party.boostT > 0) { PF.maxV *= 1.3; PF.accel *= 2.2; }
+    if (party.empT > 0) { PF.maxV *= 0.55; PF.accel *= 0.15; }
+    if (party.slipT > 0) PF.grip *= 0.2;
+    if (party.revT > 0) PF.steer = -1;
+    return PF;
+  }
+  // how the party changes a rival's target speed this frame
+  function partyRivalMul(r, dt) {
+    var m = 1;
+    if (party.lapEvt === 'grip') m *= 0.85; else if (party.lapEvt === 'fog') m *= 0.93; else if (party.lapEvt === 'turbo') m *= 1.15;
+    if (r.slowT > 0) { r.slowT -= dt; m *= 0.45; }
+    if (r.boostT > 0) { r.boostT -= dt; m *= 1.2; }
+    return m;
+  }
+  // switch circuit without changing the track saved as your menu choice
+  function useTrack(i) {
+    if (tsel === i) return;
+    tsel = i; setPressed('tracks', i); loadBest();
+    if (onTrackChange) onTrackChange();
+  }
+  function setText(id, t) { var el = $(id); if (el.textContent !== t) el.textContent = t; }
+  // HUD writes that skip the page's style and layout work when nothing changed
+  function setWidth(id, pct) { var el = $(id), w = pct.toFixed(1) + '%'; if (el.style.width !== w) el.style.width = w; }
+  function setLevel(id, v) { var el = $(id); if (el.getAttribute('data-level') !== v) el.setAttribute('data-level', v); }
+  function setHidden(id, v) { var el = $(id); if (el.hidden !== v) el.hidden = v; }
+  function partyHud() {
+    var ev = party.ev, items = party.on && ev.id !== 'drift';
+    $('itemBox').hidden = !items; $('tItem').hidden = !items;
+    setText('itemName', party.item ? ITEM_NAME[party.item] : 'None');
+    var chip = $('evtChip'); chip.hidden = !(party.on && party.lapEvt);
+    if (party.lapEvt) setText('evtChip', LAP_EVENTS[party.lapEvt].name);
+    var row = $('partyRow'), txt = '';
+    if (party.on && ev.id === 'drift') txt = 'Drift ' + Math.round(party.score) + ' pts';
+    else if (party.on && ev.id === 'rush') txt = 'Clock ' + Math.max(0, party.clock).toFixed(1) + ' s · gate ' + party.gate + ' / ' + (GATES_PER_LAP * LAPS);
+    else if (party.on && ev.id === 'elim') txt = 'Cars left ' + (rivals.filter(function (r) { return !r.out; }).length + 1);
+    if (row.hidden !== !txt) row.hidden = !txt;
+    setText('partyRow', txt);
+  }
+  function partyClear() {
+    if (party.group) { scene.remove(party.group); disposeGroup(party.group); party.group = null; }
+    party.boxes = []; party.slicks = []; party.zones = []; party.shield = null;
+    party.lapEvt = ''; party.used = []; party.item = ''; party.done = false;
+    party.boostT = party.shieldT = party.slipT = party.empT = party.revT = 0;
+    party.score = 0; party.gate = 0; party.elimLap = 1; party.outs = [];
+    if (scene.fog) { scene.fog.near = 90; scene.fog.far = 700; }
+    $('itemBox').hidden = true; $('tItem').hidden = true; $('evtChip').hidden = true; $('partyRow').hidden = true;
+  }
+  // flat strip painted on the road between two track points
+  function roadStrip(a, b, color, opacity) {
+    var pos = [], idx = [], n = 0;
+    for (var j = a; j <= b; j++) {
+      var i = ((j % N) + N) % N;
+      pos.push(sideX(i, -W), 0.07 + PY[i], sideZ(i, -W), sideX(i, W), 0.07 + PY[i], sideZ(i, W));
+      if (j > a) { idx.push(n - 2, n - 1, n, n - 1, n + 1, n); }
+      n += 2;
+    }
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    return new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: color, transparent: true, opacity: opacity, side: THREE.DoubleSide, depthWrite: false }));
+  }
+  function partyBuild() {
+    var ev = party.ev, G = party.group = new THREE.Group();
+    scene.add(G);
+    party.shield = new THREE.Mesh(new THREE.SphereGeometry(2.7, 16, 12),
+      new THREE.MeshBasicMaterial({ color: 0x7fb0e0, transparent: true, opacity: 0.28, depthWrite: false }));
+    party.shield.visible = false; G.add(party.shield);
+    party.slickGeo = new THREE.CircleGeometry(2.1, 20);
+    party.slickMat = new THREE.MeshBasicMaterial({ color: 0x0b0b12, transparent: true, opacity: 0.82, depthWrite: false });
+    var slickProto = new THREE.Mesh(party.slickGeo, party.slickMat);
+    slickProto.visible = false; G.add(slickProto);
+
+    if (ev.id !== 'drift') {
+      // item boxes: five places around the lap, one box on each side of the road
+      for (var k = 0; k < 5; k++) {
+        var i = Math.round(N * (k + 0.5) / 5) % N;
+        if (i > P0 - 6 && i < P1 + 6) i = P1 + 12;
+        [-0.75 * W, -0.25 * W, 0.25 * W, 0.75 * W].forEach(function (lat) {
+          var m = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.3, 1.3), new THREE.MeshLambertMaterial({ color: 0xf2b233, emissive: 0x6a3a00 }));
+          var x = sideX(i, lat), z = sideZ(i, lat);
+          m.position.set(x, 1.1 + PY[i], z); m.castShadow = true; G.add(m);
+          party.boxes.push({ i: i, lat: lat, x: x, z: z, mesh: m, cool: 0 });
+        });
+      }
+    }
+    if (ev.id === 'drift') {
+      // the three tightest corners become scoring zones
+      var picks = [];
+      for (var c = 0; c < N; c++) {
+        if (RAD[c] > 60 || RAD[c] > RAD[(c + 1) % N] || RAD[c] > RAD[(c - 1 + N) % N]) continue;
+        picks.push(c);
+      }
+      picks.sort(function (a, b) { return RAD[a] - RAD[b]; });
+      picks.forEach(function (c) {
+        if (party.zones.length >= 6) return;
+        var near = party.zones.some(function (z) { var d = Math.abs(z - c); return Math.min(d, N - d) < N / 8; });
+        if (!near) party.zones.push(c);
+      });
+      party.zones.forEach(function (c) { G.add(roadStrip(c - 14, c + 14, 0xff4fa3, 0.3)); });
+    }
+    if (ev.id === 'rush') {
+      var gm = new THREE.MeshBasicMaterial({ color: 0x7fe0a6 });
+      for (var g = 0; g < GATES_PER_LAP; g++) {
+        var gi = Math.round(N * (g + 1) / GATES_PER_LAP) % N;
+        var gate = new THREE.Group();
+        [-1, 1].forEach(function (s) {
+          var post = new THREE.Mesh(new THREE.BoxGeometry(0.5, 5.4, 0.5), gm); post.position.set(s * (W + 1.8), 2.7, 0); gate.add(post);
+        });
+        var beam = new THREE.Mesh(new THREE.BoxGeometry(2 * W + 4.1, 0.5, 0.5), gm); beam.position.set(0, 5.4, 0); gate.add(beam);
+        gate.position.set(PX[gi], PY[gi], PZ[gi]); gate.rotation.y = headingAt(gi);
+        G.add(gate);
+      }
+      party.allow = (LEN / GATES_PER_LAP) / (cur.maxV * 0.55);
+      party.clock = party.allow * 1.8;
+    }
+    partyHud();
+  }
+  // a new lap brings a new surprise (not in the drift event)
+  function partyLap(lap) {
+    if (party.ev.id === 'drift') return;
+    if (party.lapEvt === 'puncture') car.tires = 100;
+    var pool = Object.keys(LAP_EVENTS).filter(function (k) { return party.used.indexOf(k) < 0; });
+    var pick = pool[Math.floor(Math.random() * pool.length)] || '';
+    party.lapEvt = pick; party.used.push(pick);
+    scene.fog.near = pick === 'fog' ? 8 : 90; scene.fog.far = pick === 'fog' ? 80 : 700;
+    if (pick === 'puncture') car.tires = Math.min(car.tires, 35);
+    if (pick === 'reverse') party.revT = 10;
+    if (pick) toast(LAP_EVENTS[pick].name, LAP_EVENTS[pick].sub);
+  }
+  function dropSlick(x, z, owner) {
+    var m = new THREE.Mesh(party.slickGeo, party.slickMat);
+    m.rotation.x = -Math.PI / 2; m.position.set(x, 0.09 + yAt(x, z), z);
+    party.group.add(m);
+    party.slicks.push({ x: x, z: z, mesh: m, owner: owner, age: 0 });
+  }
+  function hitPlayer(kind, by) {
+    if (party.shieldT > 0) { party.shieldT = 0; toast('Shield blocked it', ''); return; }
+    if (kind === 'oil') { party.slipT = 1.6; toast('Oil!', 'Hold the slide'); }
+    else { party.empT = 2.5; toast('EMP from ' + by, 'Power is back in a moment'); }
+  }
+  function useItem() {
+    if (!party.on || state !== 'racing' || !party.item) return;
+    var it = party.item; party.item = '';
+    if (it === 'boost') party.boostT = 2.5;
+    else if (it === 'shield') party.shieldT = 8;
+    else if (it === 'oil') dropSlick(car.x - Math.sin(car.h) * 4, car.z - Math.cos(car.h) * 4, 'me');
+    else if (it === 'repair') { car.tires = 100; toast('Tires repaired', ''); }
+    else if (it === 'emp') {
+      var hit = [];
+      rivals.forEach(function (r) { if (!r.out && Math.hypot(r.x - car.x, r.z - car.z) < 45) { r.slowT = 3; hit.push(r.name); } });
+      toast('EMP', hit.length ? 'Hit ' + hit.join(', ') : 'Nobody in range');
+    }
+  }
+  function randomItem() {
+    var bag = ['boost', 'boost', 'boost', 'shield', 'shield', 'oil', 'oil', 'emp', 'emp', 'repair'];
+    if (car.tires < 60) bag.push('repair', 'repair');
+    return bag[Math.floor(Math.random() * bag.length)];
+  }
+  function partyTick(dt) {
+    var ev = party.ev;
+    if (party.boostT > 0) party.boostT -= dt;
+    if (party.shieldT > 0) party.shieldT -= dt;
+    if (party.slipT > 0) party.slipT -= dt;
+    if (party.revT > 0) party.revT -= dt;
+    if (party.empT > 0) { party.empT -= dt; var drag = Math.max(0, 1 - 0.9 * dt); car.vx *= drag; car.vz *= drag; }
+    party.shield.visible = party.shieldT > 0;
+    party.shield.position.set(car.x, 1 + car.y, car.z);
+
+    // item boxes: you hold one item at a time; rivals take boxes too
+    party.boxes.forEach(function (b) {
+      b.mesh.rotation.y += dt * 1.6;
+      if (b.cool > 0) { b.cool -= dt; if (b.cool <= 0) b.mesh.visible = true; return; }
+      if (!party.item && Math.hypot(car.x - b.x, car.z - b.z) < 2.6) {
+        party.item = randomItem(); b.cool = 4; b.mesh.visible = false; return;
+      }
+      rivals.forEach(function (r) {
+        if (r.out || r.item || b.cool > 0) return;
+        if (Math.abs(Math.floor(r.s) - b.i) <= 1 && Math.abs(r.off - b.lat) < 2.4) {
+          r.item = ['boost', 'boost', 'oil', 'emp'][Math.floor(Math.random() * 4)]; r.itemT = 1 + Math.random() * 4;
+          b.cool = 4; b.mesh.visible = false;
+        }
+      });
+    });
+    rivals.forEach(function (r) {
+      if (r.out || !r.item) return;
+      r.itemT -= dt;
+      if (r.itemT > 0) return;
+      if (r.item === 'boost') r.boostT = 2.5;
+      else if (r.item === 'oil') dropSlick(r.x - Math.sin(r.h) * 4, r.z - Math.cos(r.h) * 4, r);
+      else if (Math.hypot(r.x - car.x, r.z - car.z) < 40) hitPlayer('emp', r.name);
+      r.item = '';
+    });
+    party.slicks = party.slicks.filter(function (s) {
+      s.age += dt;
+      var gone = s.age > 20;
+      if (!gone && s.age > 0.6) {
+        if ((s.owner !== 'me' || s.age > 2.5) && Math.hypot(car.x - s.x, car.z - s.z) < 2.4) { hitPlayer('oil', ''); gone = true; }
+        rivals.forEach(function (r) {
+          if (gone || r.out || s.owner === r) return;
+          if (Math.hypot(r.x - s.x, r.z - s.z) < 2.6) { r.slowT = 2.2; gone = true; }
+        });
+      }
+      if (gone) party.group.remove(s.mesh); // geometry and material are shared, and go with the party track
+      return !gone;
+    });
+
+    if (ev.id === 'drift') {
+      var inZone = party.zones.some(function (c) { var d = Math.abs(c - car.idx); return Math.min(d, N - d) <= 14; });
+      var slip = Math.abs(info.vr || 0);
+      if (inZone && car.dist < W + 1 && slip > 2.5 && info.speed > 8) party.score += slip * info.speed * 0.1 * dt;
+    }
+    if (ev.id === 'rush') {
+      party.clock -= dt;
+      if (pProg >= (party.gate + 1) * N / GATES_PER_LAP) {
+        party.gate++; party.clock += party.allow;
+        if (party.gate < GATES_PER_LAP * LAPS) toast('Gate ' + party.gate, '+' + party.allow.toFixed(1) + ' s');
+        party.allow *= 0.98;
+      }
+      if (party.clock <= 0) partyEnd('timeout');
+    }
+    if (ev.id === 'elim') {
+      var act = rivals.filter(function (r) { return !r.out; });
+      var total = act.length + 1, cut = Math.min(Math.ceil(rivals.length / LAPS), total - 1);
+      var need = party.elimLap * N, doneCnt = pProg >= need ? 1 : 0;
+      act.forEach(function (r) { if (rivalProg(r) >= need) doneCnt++; });
+      if (act.length && doneCnt >= total - cut) {
+        // enough cars have finished this lap: the ones still behind are out
+        var cars = act.map(function (r) { return { r: r, p: rivalProg(r) }; });
+        cars.push({ r: null, p: pProg });
+        cars.sort(function (x, y) { return x.p - y.p; });
+        var meOut = false;
+        cars.slice(0, cut).forEach(function (c) {
+          if (!c.r) { meOut = true; return; }
+          if (meOut) return; // cars ahead of you in the cut still rank above you
+          c.r.out = true; c.r.obj.group.visible = false; party.outs.push(c.r.name);
+        });
+        party.elimLap++;
+        if (meOut) partyEnd('out');
+        else if (act.length - cut <= 0) partyEnd('');
+        else toast(cut + (cut === 1 ? ' car is out' : ' cars are out'), (total - cut) + ' cars left');
+      }
+    }
+    partyHud();
+  }
+  function partyShow(label, rows, againText) {
+    var ol = $('resList'), place = 1; ol.textContent = '';
+    rows.forEach(function (row, k) {
+      var li = document.createElement('li');
+      if (row.me) { li.className = 'me'; place = k + 1; }
+      [String(k + 1), row.name, row.text].forEach(function (txt) { var sp = document.createElement('span'); sp.textContent = txt; li.appendChild(sp); });
+      ol.appendChild(li);
+    });
+    $('resLabel').textContent = label;
+    var h = $('resPos'); h.textContent = 'P' + place;
+    var sm = document.createElement('small'); sm.textContent = 'of ' + rows.length; h.appendChild(sm);
+    $('again').textContent = againText; $('resMenu').textContent = 'Quit party';
+    $('result').hidden = false; $('pitPanel').hidden = true; pit.active = false;
+    return place;
+  }
+  // why: '' = you finished, 'timeout' = your clock ran out, 'out' = you were eliminated
+  function partyEnd(why) {
+    if (party.done) return;
+    party.done = true;
+    var ev = party.ev, rows = [];
+    if (ev.id === 'drift') {
+      var per = { easy: 22, normal: 30, hard: 38 }[aiLevel];
+      rows.push({ name: 'You', me: true, key: Math.round(party.score) });
+      RIVAL_LOOK.forEach(function (l) { rows.push({ name: l.name, key: Math.round(party.zones.length * LAPS * per * (0.75 + 0.5 * Math.random())) }); });
+      rows.forEach(function (r) { r.text = r.key + ' pts'; });
+    } else {
+      // finishers by time, then cars still running by distance, then cars that went out (latest out ranks best)
+      if (why === 'timeout') rows.push({ name: 'You', me: true, key: -1, text: 'Out of time' });
+      else if (why === 'out') rows.push({ name: 'You', me: true, key: 100, text: 'Out' });
+      else if (pProg >= LAPS * N) rows.push({ name: 'You', me: true, key: 3e9 - raceTime, text: fmt(raceTime) });
+      else rows.push({ name: 'You', me: true, key: 1e9 + pProg, text: 'Survived' });
+      rivals.forEach(function (r) {
+        if (r.out) rows.push({ name: r.name, key: party.outs.indexOf(r.name), text: 'Out' });
+        else if (r.finish != null) rows.push({ name: r.name, key: 3e9 - r.finish, text: fmt(r.finish) });
+        else rows.push({ name: r.name, key: 1e9 + rivalProg(r), text: ev.id === 'elim' ? 'Survived' : 'Behind' });
+      });
+    }
+    rows.sort(function (a, b) { return b.key - a.key; });
+    rows.forEach(function (r, k) {
+      var p = PARTY_PTS[k] || 0;
+      party.pts[r.name] = (party.pts[r.name] || 0) + p;
+      r.text += '  +' + p;
+    });
+    state = 'finished'; releaseAll();
+    var last = party.idx >= PARTY_EVENTS.length - 1;
+    var place = partyShow('Event ' + (party.idx + 1) + ' of ' + PARTY_EVENTS.length + ' · ' + ev.name + ' · ' + TRACKS[tsel].name, rows, last ? 'Final standings' : 'Next event');
+    finished = { pos: place, time: raceTime };
+  }
+  function partyNext() {
+    if (party.final) { party.idx = 0; party.pts = {}; party.final = false; startRun(); return; }
+    if (party.idx < PARTY_EVENTS.length - 1) { party.idx++; startRun(); return; }
+    party.final = true;
+    var rows = Object.keys(party.pts).map(function (n) { return { name: n, me: n === 'You', key: party.pts[n], text: party.pts[n] + ' pts' }; });
+    rows.sort(function (a, b) { return b.key - a.key; });
+    var place = partyShow('Dusk Party · Final standings', rows, 'Play again');
+    if (place === 1) $('resLabel').textContent = 'You win the party';
+  }
+
   function clearRivals() {
     rivals.forEach(function (r) { scene.remove(r.obj.group); disposeGroup(r.obj.group); });
     rivals = [];
   }
-  function gridSlot(k) { return { i: N - 8 - 7 * k, off: (k % 2 ? 3 : -3) }; }
+  function gridSlot(k) { return { i: N - 8 - 7 * k, off: (k % 2 ? 1 : -1) * W * 0.38 }; }
   function rivalProg(r) { return r.remote ? r.prog : r.lap * N + r.s; }
   function poseRival(r) {
     var i = Math.floor(r.s) % N, j = (i + 1) % N, f = r.s - Math.floor(r.s);
     r.x = sideX(i, r.off) * (1 - f) + sideX(j, r.off) * f;
     r.z = sideZ(i, r.off) * (1 - f) + sideZ(j, r.off) * f;
     r.h = headingAt(i) + angDiff(headingAt(i), headingAt(j)) * f;
-    r.obj.group.position.set(r.x, 0, r.z);
+    var ry = PY[i] + (PY[j] - PY[i]) * f;
+    r.obj.group.position.set(r.x, ry, r.z);
+    r.obj.group.rotation.x = -Math.atan(clamp((PY[j] - PY[i]) / (LEN / N), -0.35, 0.35));
     r.obj.group.rotation.y = r.h;
   }
   function setupRace() {
     if (mode === 'online') { setupOnline(); return; }
     clearRivals();
     var lv = AI_LEVEL[aiLevel], step = LEN / N;
-    for (var k = 0; k < 3; k++) {
-      var base = CARS[(sel + 1 + k) % CARS.length], look = RIVAL_LOOK[k];
+    var inParty = mode === 'party';
+    var count = !inParty ? 3 : party.ev.id === 'drift' ? 0 : 9; // the drift event is a solo run
+    var agg = inParty && party.ev.id === 'sprint' ? 1.05 : 1;
+    for (var k = 0; k < count; k++) {
+      // rivals drive the same kind of car: single-seaters race single-seaters
+      var same = CARS.filter(function (c) { return !!c.open === !!CARS[sel].open; }), at = same.indexOf(CARS[sel]);
+      var base = same[(at + 1 + k) % same.length], look = RIVAL_LOOK[k];
       var def = {}; for (var key in base) def[key] = base[key];
       def.color = look.color;
-      var skill = 1 - k * 0.035; // the rival on pole is the quickest
-      var top = base.maxV * lv.top * skill, lat = lv.lat * skill;
+      var skill = 1 - k * (inParty ? 0.012 : 0.035); // the rival on pole is the quickest
+      var top = base.maxV * lv.top * skill * agg, lat = lv.lat * skill * agg;
       // target speed around the lap: corner limit, then brake early enough to reach it
       var vt = new Float32Array(N);
       for (var i = 0; i < N; i++) vt[i] = Math.min(top, Math.sqrt(lat * RAD[i]));
@@ -1596,22 +2649,26 @@ window.__apexBoot = function () {
       }
       var slot = gridSlot(k);
       var r = { name: look.name, css: look.css, def: def, obj: makeCar(def), vt: vt, top: top,
-                s: slot.i, lap: -1, off: slot.off, lane: [-3.5, 0, 3.5][k], v: 0, x: 0, z: 0, h: 0, wheel: 0, finish: null };
+                s: slot.i, lap: -1, off: slot.off, lane: (k % 3 - 1) * W * 0.44, v: 0, x: 0, z: 0, h: 0, wheel: 0, finish: null };
+      if (inParty) r.obj.group.traverse(function (o) { o.castShadow = false; }); // nine extra shadows cost too much
       scene.add(r.obj.group);
       rivals.push(r);
       poseRival(r);
     }
-    var ps = gridSlot(3); // you start last
+    var ps = gridSlot(count); // you start last
     place(sideX(ps.i, ps.off), sideZ(ps.i, ps.off), headingAt(ps.i), ps.i);
-    pProg = ps.i - N; raceLast = ps.i; raceLapShown = 1; racePos = 4; finished = null;
+    pProg = ps.i - N; raceLast = ps.i; raceLapShown = 1; racePos = count + 1; finished = null;
+    if (inParty) partyBuild();
   }
   function updateRivals(dt) {
     if (net.racing) { updateRemotes(dt); return; }
     var step = LEN / N;
     var pLat = lateral(car.idx, car.x, car.z), pSpd = info.speed || 0;
     rivals.forEach(function (r) {
+      if (r.remote) return; // another player's car, left over from a room that just closed
       var i = Math.floor(r.s) % N;
-      var target = r.vt[i];
+      if (r.out) return;
+      var target = r.vt[i] * (party.on ? partyRivalMul(r, dt) : 1);
       if (r.finish != null) target = Math.min(target, 20);
       var want = r.lane, myP = rivalProg(r);
       // move over for a car close ahead, and do not drive into the back of it
@@ -1622,8 +2679,8 @@ window.__apexBoot = function () {
         if (gap < 7 && Math.abs(lat - r.off) < 2.2 && spd < target) target = Math.max(spd, 3);
       }
       look(pProg, pLat, pSpd);
-      rivals.forEach(function (o) { if (o !== r) look(rivalProg(o), o.off, o.v); });
-      want = clamp(want, -5.5, 5.5);
+      rivals.forEach(function (o) { if (o !== r && !o.out) look(rivalProg(o), o.off, o.v); });
+      want = clamp(want, 2.5 - W, W - 2.5);
       r.off += clamp(want - r.off, -3.2 * dt, 3.2 * dt);
 
       if (r.v < target) r.v = Math.min(target, r.v + r.def.accel * 0.8 * Math.max(0.15, 1 - r.v / (r.top * 1.05)) * dt);
@@ -1646,11 +2703,12 @@ window.__apexBoot = function () {
         if (vn < rvn) { car.vx += nx * (rvn - vn) * 0.9; car.vz += nz * (rvn - vn) * 0.9; }
         car.vx *= 0.985; car.vz *= 0.985;
         r.v *= 0.97;
-        r.off = clamp(r.off - (nx * TZ[i] - nz * TX[i]) * ov * 0.4, -6, 6);
+        r.off = clamp(r.off - (nx * TZ[i] - nz * TX[i]) * ov * 0.4, 2 - W, W - 2);
       }
     });
   }
   function renderResult() {
+    if (party.on) return; // the party draws its own results
     var rows = [{ name: 'You', me: true, t: finished.time, prog: 1e9 }];
     rivals.forEach(function (r) { rows.push({ name: r.name, me: false, t: r.finish, prog: rivalProg(r) }); });
     rows.sort(function (a, b) {
@@ -1674,6 +2732,7 @@ window.__apexBoot = function () {
     var sm = document.createElement('small'); sm.textContent = 'of ' + rows.length; h.appendChild(sm);
   }
   function finishRace() {
+    if (party.on) { partyEnd(''); return; }
     state = 'finished';
     finished = { pos: racePos, time: raceTime };
     releaseAll();
@@ -1681,23 +2740,24 @@ window.__apexBoot = function () {
     $('result').hidden = false;
     $('pitPanel').hidden = true; pit.active = false;
   }
-  $('again').addEventListener('click', function () { if (net.racing) toLobby(); else startRun(); });
+  $('again').addEventListener('click', function () { if (party.on) partyNext(); else if (net.racing) toLobby(); else startRun(); });
   $('resMenu').addEventListener('click', function () { toMenu(); });
 
   applyTheme(TRACKS[tsel].theme);
   buildTrack(TRACKS[tsel]);
   rebuildCar();
   placeOnGrid();
+  function applyRes() { renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q[quality].pr)); }
   applyQuality = function () {
     var q = Q[quality];
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.pr));
+    applyRes();
     resize();
     sunLight.castShadow = q.shadow > 0;
     if (q.shadow > 0 && sunLight.shadow.mapSize.x !== q.shadow) {
       sunLight.shadow.mapSize.set(q.shadow, q.shadow);
       if (sunLight.shadow.map) { sunLight.shadow.map.dispose(); sunLight.shadow.map = null; }
     }
-    treeMeshes.forEach(function (m) { m.count = Math.min(treePlaced, q.trees); });
+    setTreeCount(q.trees);
   };
   applyQuality();
   onCarChange = function () { rebuildCar(); };
@@ -1705,7 +2765,7 @@ window.__apexBoot = function () {
 
   // ---------- menu screens ----------
   var SCREENS = ['main', 'track', 'car', 'settings', 'help', 'online', 'lobby'];
-  var MODE_NAME = { time: 'Time attack', race: 'Race' };
+  var MODE_NAME = { time: 'Time attack', race: 'Race', party: 'Dusk Party' };
   var screenNow = 'main', paused = false;
   function show(name) {
     screenNow = name;
@@ -1715,21 +2775,27 @@ window.__apexBoot = function () {
   }
   function chooseMode(v) {
     mode = v;
-    $('aiWrap').hidden = v !== 'race';
+    // the four party circuits can be driven in Time attack, but not raced against the AI
+    var solo = v === 'time';
+    Array.prototype.forEach.call($('tracks').children, function (el, k) { if (TRACKS[k] && TRACKS[k].party) el.hidden = !solo; });
+    if (!solo && TRACKS[tsel].party) selectTrack(0);
+    $('aiWrap').hidden = v !== 'race' && v !== 'party';
     $('trackStep').textContent = MODE_NAME[v] + ' · Step 1 of 2';
     $('carStep').textContent = MODE_NAME[v] + ' · Step 2 of 2';
-    $('go').textContent = v === 'race' ? 'Start race' : 'Start engine';
+    $('go').textContent = v === 'race' ? 'Start race' : v === 'party' ? 'Start party' : 'Start engine';
     $('bestWrap').hidden = v !== 'time';
-    show('track');
+    if (v === 'party') $('carStep').textContent = 'Dusk Party · Four events on four party tracks';
+    show(v === 'party' ? 'car' : 'track');
   }
   function back() {
-    if (screenNow === 'car') show('track');
+    if (screenNow === 'car') show(mode === 'party' ? 'main' : 'track');
     else if (screenNow === 'lobby') { netLeave(); show('online'); }
     else if (screenNow === 'online') { netLeave(); show('main'); }
     else show('main');
   }
   $('m-time').addEventListener('click', function () { chooseMode('time'); });
   $('m-race').addEventListener('click', function () { chooseMode('race'); });
+  $('m-party').addEventListener('click', function () { chooseMode('party'); });
   $('m-online').addEventListener('click', function () { netMsg(''); show('online'); });
   $('m-settings').addEventListener('click', function () { show('settings'); });
   $('m-help').addEventListener('click', function () { show('help'); });
@@ -1744,11 +2810,18 @@ window.__apexBoot = function () {
     if (isTouch && ctrl === 'tilt' && !tilt.ok) enableTilt(); // iOS grants motion access only from a tap
     $('intro').hidden = true; $('hud').hidden = false;
     paused = false; $('pause').hidden = true;
+    if (mode === 'party') {
+      party.on = true; party.ev = PARTY_EVENTS[party.idx]; LAPS = party.ev.laps;
+      useTrack(trackById(party.ev.track)); // every event has its own party circuit
+    }
     buildMap();
+    if (mode === 'party') {}
+    else { party.on = false; LAPS = 3; }
+    partyClear();
     raceOn = mode !== 'time';
     if (raceOn) setupRace(); else { clearRivals(); placeOnGrid(); }
     $('result').hidden = true;
-    $('bestRow').hidden = raceOn; $('pos').hidden = !raceOn;
+    $('bestRow').hidden = raceOn; $('pos').hidden = !raceOn || (party.on && party.ev.id === 'drift');
     $('pos').querySelector('small').textContent = '/ ' + (rivals.length + 1);
     $('again').textContent = net.racing ? 'Back to lobby' : 'Race again';
     $('resMenu').textContent = net.racing ? 'Leave room' : 'Menu';
@@ -1758,14 +2831,32 @@ window.__apexBoot = function () {
     state = 'countdown'; countT = 0; countShown = 4;
     $('lapLabel').textContent = raceOn ? 'Lap 1 / ' + LAPS : 'Lap 1';
     $('toast').classList.remove('show'); toastT = 0;
+    logEv('start ' + mode + ' on ' + TRACKS[tsel].id + ' in ' + CARS[sel].id + (party.on ? ', event ' + party.ev.id : '') + ', ' + (rivals.length + 1) + ' cars');
+    if (party.on) toast(party.ev.name, TRACKS[tsel].name + ' · ' + party.ev.note);
+    warmUp();
+  }
+  // Build every shader during the countdown. A shader that is first needed mid-race (tire smoke, the wind,
+  // a tree's shadow, an oil slick) stalls the game while the graphics driver compiles it; on Windows that is a visible hitch.
+  function warmUp() {
+    try {
+      renderer.compile(scene, camera);
+      var culled = treeMeshes.map(function (m) { return m.frustumCulled; });
+      treeMeshes.forEach(function (m) { m.frustumCulled = false; }); // every tree, in the picture and in the shadow map
+      renderer.render(scene, camera);
+      treeMeshes.forEach(function (m, k) { m.frustumCulled = culled[k]; });
+    } catch (e) { logEv('warm-up failed: ' + e.message); }
   }
   // stop driving and show the menu layer again
   function leaveRun() {
+    if (state !== 'menu') logEv('back to menu');
+    if (bench.on) { bench.on = false; bench.cur = null; benchApply({}); useTrack(bench.keepTrack); }
     state = 'menu'; releaseAll();
     paused = false; $('pause').hidden = true;
     $('hud').hidden = true; $('intro').hidden = false;
     pit.active = false;
     clearRivals(); raceOn = false; finished = null;
+    partyClear();
+    if (party.on) { party.on = false; useTrack(party.t0); }
     $('result').hidden = true;
     placeOnGrid();
   }
@@ -1792,7 +2883,10 @@ window.__apexBoot = function () {
     $('pQuit').textContent = net.racing ? 'Leave room' : 'Quit to menu';
     try { $('pResume').focus(); } catch (e) {}
   }
-  $('go').addEventListener('click', startRun);
+  $('go').addEventListener('click', function () {
+    if (mode === 'party') { party.idx = 0; party.pts = {}; party.final = false; party.t0 = tsel; }
+    startRun();
+  });
   $('garage').addEventListener('click', function () { setPause(true); });
   $('pResume').addEventListener('click', function () { setPause(false); });
   $('pRestart').addEventListener('click', function () { if (!net.racing) startRun(); });
@@ -1807,6 +2901,14 @@ window.__apexBoot = function () {
     'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js'
   ];
   var ROOM = 'apex-dusk-room-', MAX_PLAYERS = 4, SEND_HZ = 15;
+  // STUN finds each player's address. TURN relays the race when two networks cannot link directly.
+  var PEER_OPTS = { debug: 0, config: { iceCandidatePoolSize: 4, iceServers: [
+    { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
+    { urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' },
+    { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'],
+      username: 'openrelayproject', credential: 'openrelayproject' }
+  ] } };
+  var LINK_FAIL = 'Could not make a link between your two networks. Try again, put both players on the same wifi, or switch one player to a different network.';
   var NET_DOWN = 'Could not reach the online room service. Check your connection and try again. A preview page or a strict network can block it; the game on its own website works best.';
   var NO_ONLINE = 'This browser cannot play online.';
   var SLOT_LOOK = [
@@ -1815,7 +2917,7 @@ window.__apexBoot = function () {
     { color: 0xf1ece3, css: '#f1ece3' },
     { color: 0x4f8cff, css: '#4f8cff' }
   ];
-  var net = { on: false, host: false, busy: false, racing: false, peer: null, hostConn: null, conns: [], players: [],
+  var net = { stage: '', on: false, host: false, busy: false, racing: false, peer: null, hostConn: null, conns: [], players: [],
               id: 0, code: '', track: 0, tok: 0, timer: 0, sendT: 0 };
   var myName = recall('apex-dusk.name') || '';
 
@@ -1825,7 +2927,7 @@ window.__apexBoot = function () {
     return s || 'Player';
   }
   function carIdx(v) { v = v | 0; return v >= 0 && v < CARS.length ? v : 0; }
-  function trackIdx(v) { v = v | 0; return v >= 0 && v < TRACKS.length ? v : 0; }
+  function trackIdx(v) { v = v | 0; return v >= 0 && v < NTRACK ? v : 0; }
   function num(v, lim) { return typeof v === 'number' && isFinite(v) && Math.abs(v) <= lim; }
   function cleanPlayers(list) {
     var out = [], seen = {};
@@ -1835,7 +2937,7 @@ window.__apexBoot = function () {
       var id = p.id | 0;
       if (id < 0 || id >= MAX_PLAYERS || seen[id]) return;
       seen[id] = true;
-      out.push({ id: id, name: cleanName(p.name), car: carIdx(p.car) });
+      out.push({ id: id, name: cleanName(p.name), car: carIdx(p.car), peer: typeof p.peer === 'string' ? p.peer.slice(0, 64) : '' });
     });
     return out;
   }
@@ -1853,11 +2955,210 @@ window.__apexBoot = function () {
     })();
   }
 
+  // Inside Claude the page cannot open its own network links, so the platform's live room carries the race instead:
+  // every player publishes their state as "presence", and every open copy of the game sees everyone else's.
+  var roomNs = null, roomSettled = false, roomWaiters = [];
+  function roomSettle(r) {
+    if (roomSettled) return;
+    roomSettled = true; roomNs = r || null;
+    logEv('online: Claude live room ' + (roomNs ? 'available' : 'not available'));
+    roomWaiters.splice(0).forEach(function (f) { f(roomNs); });
+  }
+  function askRoom() {
+    try {
+      if (window.claude && typeof window.claude.use === 'function') {
+        window.claude.use('room').then(roomSettle, function () { roomSettle(null); });
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+  var roomAsked = askRoom();
+  function getRoom(cb) {
+    if (roomSettled) { cb(roomNs); return; }
+    if (!roomAsked) roomAsked = askRoom();
+    if (!roomAsked) { cb(null); return; }
+    var done = false;
+    function once(r) { if (!done) { done = true; cb(r); } }
+    roomWaiters.push(once);
+    setTimeout(function () { once(roomNs); }, 6000);
+  }
+  var ROOM_DENIED = 'Claude could not connect you to an online room. Online play here works for people signed in to Claude who can open this game; the owner invites friends with Share.';
+  function mine(p) { return p && p.presence && p.presence.app === 'apex' && p.presence.code === net.code; }
+  // one room per code; where named rooms are not offered, the shared room is used and the code tells rooms apart
+  function roomEnter(room, code, ok, bad) {
+    function wrap(R, named) {
+      return {
+        peers: function () { return R.peers(); },
+        onPeers: function (f, e) { return R.onPeers(f, e); },
+        presence: function (p) { return R.presence(p).catch(function () {}); },
+        leave: function () {
+          if (named) { R.leave().catch(function () {}); return; }
+          R.presence({ app: null, code: null, role: null, name: null, car: null, track: null, players: null, start: null, deny: null, s: null }).catch(function () {});
+        }
+      };
+    }
+    room.join('apex-dusk-' + code.toLowerCase()).then(function (R) { ok(wrap(R, true)); }, function (e) {
+      var c = e && e.code;
+      logEv('online: named room refused (' + c + '), using the shared room');
+      if (c === 'not_granted' || c === 'revoked') { bad(); return; }
+      ok(wrap(room, false));
+    });
+  }
+  function roomCode() {
+    var A = 'ABCDEFGHJKLMNPQRSTUVWXYZ', code = '';
+    for (var k = 0; k < 4; k++) code += A.charAt(Math.floor(Math.random() * A.length));
+    return code;
+  }
+  function stateOf(s, id) {
+    if (!s || typeof s !== 'object') return null;
+    return { id: id, x: s.x, z: s.z, h: s.h, vx: s.vx, vz: s.vz, st: s.st, p: s.p, f: s.f };
+  }
+  // host: hand out seats by each guest's peer label, and keep the lobby in the host's own presence
+  function pushHost() {
+    if (!net.R) return;
+    net.R.presence({ app: 'apex', code: net.code, role: 'host', name: myName, car: sel, track: net.track,
+                     players: net.players, start: net.start, deny: net.deny });
+  }
+  function roomHost(tok, room) {
+    var code = roomCode();
+    roomEnter(room, code, function (R) {
+      if (tok !== net.tok) { R.leave(); return; }
+      net.R = R; net.code = code; net.seen = {};
+      net.busy = false; net.on = true; net.host = true; net.id = 0; net.start = 0; net.deny = {};
+      net.players = [{ id: 0, name: myName, car: sel, peer: '' }]; net.track = tsel;
+      logEv('online: room ' + code + ' opened in the Claude live room');
+      netMsg('');
+      mode = 'online';
+      pushHost();
+      showLobby();
+      net.unsub = R.onPeers(function () { if (tok === net.tok) roomHostPeers(); },
+                            function () { if (tok === net.tok) netFail(ROOM_DENIED); });
+    }, function () { if (tok === net.tok) netFail(ROOM_DENIED); });
+  }
+  function roomHostPeers() {
+    var list = net.R.peers().filter(function (p) { return !p.sameTab && mine(p) && p.presence.role === 'guest'; });
+    var changed = false;
+    list.forEach(function (p) {
+      var q = null;
+      net.players.forEach(function (o) { if (o.peer === p.peer) q = o; });
+      if (q) {
+        var nm = cleanName(p.presence.name), cr = carIdx(p.presence.car);
+        if (q.name !== nm || q.car !== cr) { q.name = nm; q.car = cr; changed = true; }
+        if (p.presence.s !== net.seen[p.peer]) { net.seen[p.peer] = p.presence.s; var m = stateOf(p.presence.s, q.id); if (m) onState(m); }
+        return;
+      }
+      if (net.deny[p.peer] === 'racing' && !net.racing) delete net.deny[p.peer];
+      if (net.deny[p.peer]) return;
+      if (net.players.length >= MAX_PLAYERS || net.racing) { net.deny[p.peer] = net.racing ? 'racing' : 'full'; changed = true; return; }
+      var id = 1;
+      while (net.players.some(function (o) { return o.id === id; })) id++;
+      net.players.push({ id: id, name: cleanName(p.presence.name), car: carIdx(p.presence.car), peer: p.peer });
+      changed = true;
+    });
+    net.players.slice().forEach(function (q) {
+      if (q.id === 0) return;
+      if (list.some(function (p) { return p.peer === q.peer; })) { q.miss = 0; return; }
+      // a player can blink out while the room reconnects: drop them only after a few seconds away
+      var now = Date.now();
+      if (!q.miss) { q.miss = now; setTimeout(function () { if (net.R) roomHostPeers(); }, 5200); return; }
+      if (now - q.miss < 5000) return;
+      net.players = net.players.filter(function (o) { return o !== q; });
+      delete net.seen[q.peer];
+      dropRemote(q.id);
+      changed = true;
+    });
+    Object.keys(net.deny).forEach(function (k) {
+      if (!list.some(function (p) { return p.peer === k; })) { delete net.deny[k]; changed = true; }
+    });
+    if (changed) { pushHost(); if (screenNow === 'lobby') renderLobby(); }
+  }
+  // guest: wait until the host gives this copy of the game a seat, then follow the host's lobby
+  function roomJoin(tok, room, code) {
+    roomEnter(room, code, function (R) {
+      if (tok !== net.tok) { R.leave(); return; }
+      net.R = R; net.code = code; net.seen = {}; net.hostPeer = ''; net.lastHost = null;
+      net.stage = 'looking for the host';
+      R.presence({ app: 'apex', code: code, role: 'guest', name: myName, car: sel });
+      net.timer = setTimeout(function () {
+        if (tok !== net.tok || net.on) return;
+        netFail(net.stage === 'looking for the host'
+          ? 'No room with code ' + code + '. Check the code, and that the host still has the room open in Claude.'
+          : 'Room ' + code + ' did not let you in. Try again.');
+      }, 15000);
+      net.unsub = R.onPeers(function () { if (tok === net.tok) roomGuestPeers(code); },
+                            function () { if (tok === net.tok) netFail(ROOM_DENIED); });
+    }, function () { if (tok === net.tok) netFail(ROOM_DENIED); });
+  }
+  function roomGuestPeers(code) {
+    var peers = net.R.peers(), me = null, host = null;
+    peers.forEach(function (p) {
+      if (p.sameTab) me = p;
+      else if (mine(p) && p.presence.role === 'host' && (!net.hostPeer || p.peer === net.hostPeer)) host = p;
+    });
+    if (!host) {
+      // the host can blink out while the room reconnects: give up only after a few seconds without them
+      if (net.on && !net.hostGone) net.hostGone = setTimeout(function () {
+        net.hostGone = 0;
+        if (net.R && net.on && !net.R.peers().some(function (p) { return p.peer === net.hostPeer && mine(p); })) netFail('The host left, so the room closed.');
+      }, 5000);
+      return;
+    }
+    if (net.hostGone) { clearTimeout(net.hostGone); net.hostGone = 0; }
+    var hp = host.presence;
+    if (!net.on) {
+      net.stage = 'waiting for a seat';
+      if (!me) return;
+      var why = hp.deny && hp.deny[me.peer];
+      if (why) { netFail(why === 'racing' ? 'Room ' + code + ' is in the middle of a race. Try again in a minute.' : 'Room ' + code + ' is full.'); return; }
+      var list = cleanPlayers(hp.players), seat = null;
+      list.forEach(function (o) { if (o.peer === me.peer) seat = o; });
+      if (!seat || seat.id < 1) return;
+      if (net.timer) { clearTimeout(net.timer); net.timer = 0; }
+      net.busy = false; net.on = true; net.host = false; net.id = seat.id; net.hostPeer = host.peer;
+      net.lastStart = hp.start | 0; net.lastHost = hp;
+      net.players = list; net.track = trackIdx(hp.track);
+      logEv('online: joined room ' + code + ' as player ' + (seat.id + 1));
+      netMsg('');
+      mode = 'online';
+      if (tsel !== net.track) selectTrack(net.track);
+      showLobby();
+      return;
+    }
+    if (hp !== net.lastHost) {
+      net.lastHost = hp;
+      var players = cleanPlayers(hp.players), still = me && players.some(function (o) { return o.peer === me.peer && o.id === net.id; });
+      if (!still) { netFail('Lost the connection to the host.'); return; }
+      var gone = net.players.filter(function (o) { return !players.some(function (n) { return n.id === o.id; }); });
+      net.players = players; net.track = trackIdx(hp.track);
+      gone.forEach(function (o) { dropRemote(o.id); });
+      if ((hp.start | 0) > net.lastStart) { net.lastStart = hp.start | 0; beginOnline(); }
+      else if (state === 'menu') {
+        if (tsel !== net.track) selectTrack(net.track);
+        if (screenNow === 'lobby') renderLobby();
+      }
+    }
+    // everyone's car: the host is seat 0, guests have the seat the host gave them
+    peers.forEach(function (p) {
+      if (p.sameTab || !mine(p) || p.presence.s === net.seen[p.peer]) return;
+      net.seen[p.peer] = p.presence.s;
+      var id = -1;
+      if (p.peer === net.hostPeer) id = 0;
+      else net.players.forEach(function (o) { if (o.peer === p.peer) id = o.id; });
+      if (id < 0 || id === net.id) return;
+      var m = stateOf(p.presence.s, id);
+      if (m) onState(m);
+    });
+  }
+
   // Drop the room and every connection. Late callbacks from the old room see a new token and do nothing.
   function netReset() {
     net.tok++;
+    if (net.unsub) { try { net.unsub(); } catch (e) {} net.unsub = null; }
+    if (net.R) { try { net.R.leave(); } catch (e) {} net.R = null; }
     var p = net.peer;
     if (net.timer) { clearTimeout(net.timer); net.timer = 0; }
+    if (net.hostGone) { clearTimeout(net.hostGone); net.hostGone = 0; }
     net.peer = null; net.hostConn = null; net.conns = []; net.players = [];
     net.on = net.host = net.busy = net.racing = false; net.code = '';
     if (mode === 'online') mode = 'time';
@@ -1865,6 +3166,7 @@ window.__apexBoot = function () {
   }
   function netLeave() { if (net.on || net.busy) netReset(); }
   function netFail(text) {
+    logEv('ONLINE FAILED at stage "' + net.stage + '": ' + text);
     var driving = state !== 'menu';
     netReset();
     if (driving) leaveRun();
@@ -1888,8 +3190,18 @@ window.__apexBoot = function () {
     net.busy = true;
     var tok = ++net.tok;
     netMsg(asHost ? 'Opening a room…' : 'Looking for room ' + code + '…');
+    logEv('online: ' + (asHost ? 'creating a room' : 'joining room ' + code));
+    getRoom(function (room) {
+      if (tok !== net.tok) return;
+      if (room) { if (asHost) roomHost(tok, room); else roomJoin(tok, room, code); return; }
+      peerOpen(tok, asHost, code);
+    });
+  }
+  // outside Claude (the game saved as its own web page), players link directly through PeerJS
+  function peerOpen(tok, asHost, code) {
     loadPeer(function (ok) {
       if (tok !== net.tok) return;
+      logEv('online library ' + (ok ? 'loaded' : 'DID NOT LOAD'));
       if (!ok) { netFail('The online library did not load. Check your connection, then try again.'); return; }
       if (asHost) hostRoom(tok, 0); else joinRoom(tok, code);
     });
@@ -1900,15 +3212,16 @@ window.__apexBoot = function () {
     var A = 'ABCDEFGHJKLMNPQRSTUVWXYZ', code = '';
     for (var k = 0; k < 4; k++) code += A.charAt(Math.floor(Math.random() * A.length));
     var peer;
-    try { peer = new window.Peer(ROOM + code, { debug: 0 }); } catch (e) { netFail(NO_ONLINE); return; }
+    try { peer = new window.Peer(ROOM + code, PEER_OPTS); } catch (e) { netFail(NO_ONLINE); return; }
     net.peer = peer;
     if (net.timer) clearTimeout(net.timer);
-    net.timer = setTimeout(function () { if (tok === net.tok && !net.on) netFail(NET_DOWN); }, 15000);
+    net.timer = setTimeout(function () { if (tok === net.tok && !net.on) netFail(NET_DOWN); }, 20000);
     peer.on('open', function () {
       if (tok !== net.tok) return;
       clearTimeout(net.timer); net.timer = 0;
       net.busy = false; net.on = true; net.host = true; net.id = 0; net.code = code;
       net.players = [{ id: 0, name: myName, car: sel }]; net.track = tsel;
+      logEv('online: room ' + code + ' opened as host');
       mode = 'online';
       showLobby();
     });
@@ -1920,6 +3233,7 @@ window.__apexBoot = function () {
     peer.on('error', function (err) {
       if (tok !== net.tok) return;
       var type = err && err.type;
+      logEv('online error type: ' + type + (err && err.message ? ' (' + String(err.message).slice(0, 120) + ')' : ''));
       if (net.on) {
         if (screenNow === 'lobby' && state === 'menu' && type !== 'peer-unavailable') {
           $('lobbyMsg').textContent = 'Lost touch with the room service. New players may not get in, but players already here can race.';
@@ -1927,19 +3241,38 @@ window.__apexBoot = function () {
         return;
       }
       if (type === 'unavailable-id' && tries < 4) { net.peer = null; try { peer.destroy(); } catch (e) {} hostRoom(tok, tries + 1); return; }
-      netFail(type === 'browser-incompatible' ? NO_ONLINE : NET_DOWN);
+      netFail(type === 'browser-incompatible' ? NO_ONLINE : NET_DOWN + ' [' + (type || 'unknown') + ']');
+    });
+  }
+  // follow the direct link between two players and say plainly when the networks cannot make one
+  function watchLink(c, tok, guest) {
+    var pc = null;
+    try { pc = c.peerConnection; } catch (e) {}
+    if (!pc || !pc.addEventListener) return;
+    pc.addEventListener('iceconnectionstatechange', function () {
+      if (tok !== net.tok) return;
+      var st = pc.iceConnectionState;
+      net.stage = 'link ' + st;
+      logEv('online link: ' + st);
+      if (st !== 'failed') return;
+      if (guest) netFail(LINK_FAIL);
+      else if (screenNow === 'lobby') $('lobbyMsg').textContent = 'A player could not connect. Their network blocks direct links.';
     });
   }
   function broadcast(msg, except) {
     net.conns.forEach(function (c) { if (c !== except && c.open) { try { c.send(msg); } catch (e) {} } });
   }
   function sendLobby() {
-    broadcast({ t: 'lobby', players: net.players, track: net.track });
+    if (net.R) pushHost();
+    else broadcast({ t: 'lobby', players: net.players, track: net.track });
     if (screenNow === 'lobby') renderLobby();
   }
   function hostAccept(tok, c) {
-    c.on('open', function () {
-      if (tok !== net.tok) return;
+    var seen = false;
+    watchLink(c, tok, false);
+    function ready() {
+      if (seen || tok !== net.tok) return;
+      seen = true;
       if (net.players.length >= MAX_PLAYERS || net.racing) {
         try { c.send({ t: 'no', why: net.racing ? 'racing' : 'full' }); } catch (e) {}
         setTimeout(function () { try { c.close(); } catch (e) {} }, 800);
@@ -1952,7 +3285,9 @@ window.__apexBoot = function () {
       net.players.push({ id: id, name: 'Player ' + (id + 1), car: 0 });
       try { c.send({ t: 'you', id: id }); } catch (e) {}
       sendLobby();
-    });
+    }
+    c.on('open', ready);
+    if (c.open) ready();
     c.on('data', function (m) { if (tok === net.tok) hostData(c, m); });
     c.on('close', function () { if (tok === net.tok) hostDrop(c); });
     c.on('error', function () { if (tok === net.tok) hostDrop(c); });
@@ -1979,16 +3314,26 @@ window.__apexBoot = function () {
   // ----- guest side -----
   function joinRoom(tok, code) {
     var peer;
-    try { peer = new window.Peer({ debug: 0 }); } catch (e) { netFail(NO_ONLINE); return; }
+    try { peer = new window.Peer(PEER_OPTS); } catch (e) { netFail(NO_ONLINE); return; }
     net.peer = peer;
+    net.stage = 'room service';
     net.timer = setTimeout(function () {
-      if (tok === net.tok && !net.on) netFail('No answer from room ' + code + '. Check the code, and that the host still has the room open.');
-    }, 15000);
+      if (tok !== net.tok || net.on) return;
+      netFail(net.stage === 'room service'
+        ? NET_DOWN
+        : 'No answer from room ' + code + ' (' + net.stage + '). Check the code, and that the host still has the room open. If it is right, your two networks may block direct links: try the same wifi.');
+    }, 20000);
     peer.on('open', function () {
       if (tok !== net.tok) return;
+      net.stage = 'room found, linking';
+      netMsg('Found the room service. Linking to ' + code + '…');
       var c = peer.connect(ROOM + code, { reliable: true });
       net.hostConn = c;
-      c.on('open', function () { if (tok === net.tok) { try { c.send({ t: 'hi', name: myName, car: sel }); } catch (e) {} } });
+      watchLink(c, tok, true);
+      var hi = false;
+      function sayHi() { if (!hi && tok === net.tok) { hi = true; try { c.send({ t: 'hi', name: myName, car: sel }); } catch (e) {} } }
+      c.on('open', sayHi);
+      if (c.open) sayHi();
       c.on('data', function (m) { if (tok === net.tok) guestData(m, code); });
       c.on('close', function () {
         if (tok === net.tok) netFail(net.on ? 'The host left, so the room closed.' : 'Could not join room ' + code + '.');
@@ -1998,8 +3343,9 @@ window.__apexBoot = function () {
     peer.on('error', function (err) {
       if (tok !== net.tok || net.on) return; // once joined, the direct link to the host is what matters
       var type = err && err.type;
+      logEv('online error type: ' + type + (err && err.message ? ' (' + String(err.message).slice(0, 120) + ')' : ''));
       netFail(type === 'peer-unavailable' ? 'No room with code ' + code + '. Check the code with your friend.'
-        : type === 'browser-incompatible' ? NO_ONLINE : NET_DOWN);
+        : type === 'browser-incompatible' ? NO_ONLINE : NET_DOWN + ' [' + (type || 'unknown') + ']');
     });
   }
   function guestData(m, code) {
@@ -2011,6 +3357,7 @@ window.__apexBoot = function () {
       if (id < 1 || id >= MAX_PLAYERS) { netFail('Could not join room ' + code + '.'); return; }
       if (net.timer) { clearTimeout(net.timer); net.timer = 0; }
       net.busy = false; net.on = true; net.host = false; net.id = id; net.code = code;
+      logEv('online: joined room ' + code + ' as player ' + (id + 1));
       mode = 'online';
       showLobby();
     } else if (!net.on) {
@@ -2035,6 +3382,11 @@ window.__apexBoot = function () {
 
   // ----- shared: lobby, start, and the other players' cars -----
   function netSend(msg) {
+    if (net.R) {
+      if (msg.t === 's') net.R.presence({ s: { x: msg.x, z: msg.z, h: msg.h, vx: msg.vx, vz: msg.vz, st: msg.st, p: msg.p, f: msg.f } });
+      else if (msg.t === 'car') net.R.presence({ car: msg.car });
+      return;
+    }
     if (net.host) broadcast(msg);
     else if (net.hostConn && net.hostConn.open) { try { net.hostConn.send(msg); } catch (e) {} }
   }
@@ -2070,7 +3422,7 @@ window.__apexBoot = function () {
   }
   function stepTrack(d) {
     if (!net.on || !net.host) return;
-    net.track = (net.track + d + TRACKS.length) % TRACKS.length;
+    net.track = (net.track + d + NTRACK) % NTRACK;
     selectTrack(net.track);
     sendLobby();
   }
@@ -2115,7 +3467,7 @@ window.__apexBoot = function () {
                 prog: slot.i - N, s: 0, lap: 0, off: 0, finish: null };
       r.tx = r.x; r.tz = r.z; r.th = r.h;
       r.obj.group.add(nameTag(p.name, look.css));
-      r.obj.group.position.set(r.x, 0, r.z); r.obj.group.rotation.y = r.h;
+      r.obj.group.position.set(r.x, yAt(r.x, r.z), r.z); r.obj.group.rotation.y = r.h;
       scene.add(r.obj.group);
       rivals.push(r);
     });
@@ -2144,7 +3496,7 @@ window.__apexBoot = function () {
       if (dx * dx + dz * dz > 400) { r.x = px; r.z = pz; r.h = r.th; }
       else { r.x += dx * k; r.z += dz * k; r.h += angDiff(r.h, r.th) * k; }
       r.v = Math.hypot(r.tvx, r.tvz);
-      r.obj.group.position.set(r.x, 0, r.z); r.obj.group.rotation.y = r.h;
+      r.obj.group.position.set(r.x, yAt(r.x, r.z), r.z); r.obj.group.rotation.y = r.h;
       r.wheel += r.v * dt / 0.42;
       r.obj.spins.forEach(function (w) { w.rotation.x = r.wheel; });
       r.obj.fronts.forEach(function (p) { p.rotation.y = -r.steer * 0.45; });
@@ -2180,7 +3532,8 @@ window.__apexBoot = function () {
   $('lobCarNext').addEventListener('click', function () { stepCar(1); });
   $('lobbyStart').addEventListener('click', function () {
     if (!net.on || !net.host) return;
-    broadcast({ t: 'start', track: net.track, players: net.players });
+    if (net.R) { net.start = (net.start | 0) + 1; pushHost(); }
+    else broadcast({ t: 'start', track: net.track, players: net.players });
     beginOnline();
   });
   $('roomCopy').addEventListener('click', function () {
@@ -2219,33 +3572,94 @@ window.__apexBoot = function () {
     var n = nearest(car.x, car.z);
     var lat = lateral(n.i, car.x, car.z);
     var inPad = n.i >= P0 && n.i <= P1 && lat <= PAD_IN + 0.6 && lat >= PAD_OUT;
-    var off = n.d > W + K + 0.4 && !inPad;
+    // on a real-world circuit the paved run-off outside a corner costs little; gravel costs most
+    var runAs = ENV ? (lat > 0 ? ASP[n.i] : ASN[n.i]) : 0;
+    var off = n.d > W + K + 0.4 + runAs && !inPad;
+    var gravel = ENV && off && GRVL[n.i] && OUTS[n.i] === (lat > 0 ? 1 : -1);
     var tire = car.tires / 100;
-    var maxV = (off ? 26 : d.maxV) * (0.9 + 0.1 * tire);
-    var up = inp.up && car.fuel > 0;
+    var pf = partyFx();
+    var maxV = (off ? (gravel ? 17 : 26) : d.maxV) * (0.9 + 0.1 * tire) * pf.maxV;
+    var air = car.air;
+    var up = inp.up && car.fuel > 0 && !air;
+    // Drift state, 0 to 1. The handbrake starts a slide; throttle keeps it alive while the car is still sideways.
+    var driftEvent = party.on && party.ev.id === 'drift';
+    var sliding = (inp.hand && Math.abs(vf) > 8) || (driftEvent && car.drift > 0.2 && Math.abs(vr) > 2 && up);
+    // outside the drift event the car grips again as soon as you let go of the handbrake
+    car.drift = clamp((car.drift || 0) + (sliding ? 4 : driftEvent ? -1.6 : -6) * dt, 0, 1);
+    if (off || Math.abs(vf) < 6) car.drift = Math.max(0, car.drift - 3 * dt);
+    var dr = car.drift;
 
-    if (up) vf += d.accel * Math.max(0, 1 - Math.pow(Math.max(vf, 0) / maxV, 1.6)) * dt;
-    if (inp.down) { if (vf > 0.5) vf -= 40 * dt; else vf = Math.max(vf - 13 * dt, -12); }
+    if (up) vf += d.accel * pf.accel * (1 + 0.3 * dr) * Math.max(0, 1 - Math.pow(Math.max(vf, 0) / maxV, 1.6)) * dt;
+    if (inp.down && !air) { if (vf > 0.5) vf -= 40 * dt; else vf = Math.max(vf - 13 * dt, -12); }
     if (!up && !inp.down) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 3 * dt);
     vf -= (vf * 0.05 + Math.sign(vf) * 0.0012 * vf * vf) * dt;
-    if (off) vf -= vf * 1.1 * dt;
-    if (inp.hand) vf -= vf * 0.5 * dt;
+    if (off) vf -= vf * (gravel ? 2.2 : 1.1) * dt;
+    if (ENV) {
+      var al = Math.abs(lat);
+      if (KERB[n.i] && al > W && al < W + K) vf -= vf * 0.25 * dt; // kerbs shake the car a little
+      if ((SAUS[n.i] & (lat > 0 ? 1 : 2)) && al > W + K + SAUS_IN - 0.9 && al < W + K + SAUS_OUT + 0.9) vf -= vf * 6 * dt; // sausage kerbs bite hard (the wheels reach them before the car's middle does)
+    }
+    if (inp.hand) vf -= vf * 0.3 * dt;
 
-    var grip = inp.hand ? 1.6 : (off ? 4 : d.grip * (0.45 + 0.55 * tire));
-    vr *= Math.exp(-grip * dt);
+    // rear grip falls away in a drift, so the car keeps sliding until you ease off or straighten up
+    var baseGrip = off ? 4 : d.grip * (0.45 + 0.55 * tire);
+    var driftGrip = 1.4 + (d.grip - 5.7) * 0.15;
+    var grip = (inp.hand ? 1.2 : baseGrip + (driftGrip - baseGrip) * dr) * pf.grip;
+    vr *= Math.exp(-(air ? 0.1 : grip) * dt); // no tire grip in the air
 
-    var target = clamp(inp.steer, -1, 1);
+    if (!air) vf -= 11 * slopeAt(n.i) * (fx * TX[n.i] + fz * TZ[n.i]) * dt; // gravity: slower uphill, faster downhill
+    var target = clamp(inp.steer * pf.steer, -1, 1);
     car.steer += (target - car.steer) * Math.min(1, dt * (target === 0 ? 9 : 6));
     var sp = clamp(Math.abs(vf) / 9, 0, 1), hiS = clamp(Math.abs(vf) / d.maxV, 0, 1);
-    var yaw = -car.steer * d.steer * sp * (1 - 0.5 * hiS) * (vf >= 0 ? 1 : -1) * (inp.hand ? 1.45 : 1) * (0.75 + 0.25 * tire);
+    var yaw = -car.steer * d.steer * sp * (1 - 0.5 * hiS * (1 - 0.6 * dr)) * (vf >= 0 ? 1 : -1) * (1 + 0.5 * dr) * (0.75 + 0.25 * tire);
+    // let go of the wheel mid-drift and the nose swings back toward the way the car is moving
+    yaw -= Math.atan2(vr, Math.max(Math.abs(vf), 1)) * 1.6 * dr * (1 - Math.abs(car.steer)) * sp;
 
+    if (air) yaw *= 0.2;
     car.vx = fx * vf + rx * vr; car.vz = fz * vf + rz * vr;
     car.x += car.vx * dt; car.z += car.vz * dt; car.h += yaw * dt;
     car.dist = n.d; car.idx = n.i;
+    // barrier: on raised road the car cannot leave the track, it slides along the wall
+    if (WALL[n.i]) {
+      var wl = lateral(n.i, car.x, car.z), over = Math.abs(wl) - (W + K - 0.9);
+      if (over > 0 && over < 4) {
+        var sg = wl > 0 ? 1 : -1, lx = TZ[n.i], lz = -TX[n.i];
+        car.x -= sg * over * lx; car.z -= sg * over * lz;
+        var vl = car.vx * lx + car.vz * lz;
+        if (vl * sg > 0) { car.vx -= vl * lx; car.vz -= vl * lz; }
+        var scrape = Math.max(0, 1 - 1.5 * dt); car.vx *= scrape; car.vz *= scrape;
+      }
+    }
+    // real-world circuits: the barrier stands beyond the run-off
+    if (ENV) {
+      var bl = lateral(n.i, car.x, car.z), lim = bl > 0 ? ROP[n.i] : RON[n.i];
+      if (lim > 0) {
+        var bo = Math.abs(bl) - (W + K + lim - 0.9);
+        if (bo > 0 && bo < 6) {
+          var bs = bl > 0 ? 1 : -1, bx = TZ[n.i], bz = -TX[n.i];
+          car.x -= bs * bo * bx; car.z -= bs * bo * bz;
+          var bv = car.vx * bx + car.vz * bz;
+          if (bv * bs > 0) { car.vx -= bv * bx; car.vz -= bv * bz; }
+          var rub = Math.max(0, 1 - 1.5 * dt); car.vx *= rub; car.vz *= rub;
+        }
+      }
+    }
+    // height: follow the ground, or fly when the ground drops away faster than the car can fall
+    var gy = groundY(n.i, n.d, car.x, car.z);
+    if (car.air) {
+      car.vy -= GRAV * dt; car.y += car.vy * dt;
+      if (car.y <= gy) { car.y = gy; car.vy = 0; car.air = false; }
+    } else {
+      var free = car.y + car.vy * dt - 0.5 * GRAV * dt * dt;
+      if (free > gy + 0.12 && Math.abs(vf) > 12) { car.air = true; car.y = free; car.vy -= GRAV * dt; }
+      else { car.vy = clamp((gy - car.y) / dt, -25, ENV && n.d > W ? 2.5 : 25); car.y = gy; } // kerbs and sausages jolt the car, they don't launch it
+    }
+    var wantPitch = car.air ? -Math.atan2(car.vy, Math.max(8, Math.abs(vf))) * 0.6 : -Math.atan(slopeAt(n.i) * (fx * TX[n.i] + fz * TZ[n.i]));
+    car.pitch += (wantPitch - car.pitch) * Math.min(1, 10 * dt);
 
     if (state === 'racing') {
       var spf = clamp(Math.abs(vf) / d.maxV, 0, 1);
-      var econ = raceOn ? 0.5 : 1; // a race is three laps, so fuel and tires last twice as long
+      var econ = party.on ? 0 : raceOn ? 0.5 : 1; // a race is three laps, so fuel and tires last twice as long
       car.fuel = Math.max(0, car.fuel - d.burn * econ * dt * (up ? 0.55 + 0.6 * spf : 0.04));
       var slip = clamp(Math.abs(vr) / 8, 0, 1);
       var moving = Math.abs(vf) > 5;
@@ -2257,7 +3671,7 @@ window.__apexBoot = function () {
   function level(v, low, crit) { return v <= crit ? 'crit' : v <= low ? 'low' : 'ok'; }
 
   var info = { vf: 0, vr: 0, off: false, speed: 0 };
-  var smokeT = 0;
+  var smokeT = 0, hudT = 0;
 
   function update(dt) {
     var inp = (state === 'racing' && !pit.active && !paused) ? readInput() : NO_INPUT;
@@ -2275,6 +3689,7 @@ window.__apexBoot = function () {
     if (state === 'racing' || state === 'finished') raceTime += dt;
 
     if (state === 'menu') { info.speed = 0; info.vf = 0; info.vr = 0; menuAngle += dt * 0.25; }
+    else if (bench.on) info = benchDrive(dt);
     else info = physics(dt, inp);
 
     // pit stop
@@ -2295,6 +3710,8 @@ window.__apexBoot = function () {
       if (pit.cool && bd > 5) pit.cool = false;
     }
 
+    if (party.on && state === 'racing') partyTick(dt);
+
     // race: rivals, your progress, position and the finish
     if (raceOn && (state === 'racing' || state === 'finished')) {
       updateRivals(dt);
@@ -2303,12 +3720,13 @@ window.__apexBoot = function () {
         if (dI > N / 2) dI -= N; else if (dI < -N / 2) dI += N;
         pProg += dI; raceLast = car.idx;
         racePos = 1;
-        rivals.forEach(function (r) { if (r.finish != null || rivalProg(r) > pProg) racePos++; });
+        rivals.forEach(function (r) { if (!r.out && (r.finish != null || rivalProg(r) > pProg)) racePos++; });
         var lapNow = clamp(Math.floor(pProg / N) + 1, 1, LAPS);
         if (lapNow > raceLapShown) {
           raceLapShown = lapNow;
           $('lapLabel').textContent = 'Lap ' + lapNow + ' / ' + LAPS;
           toast(lapNow === LAPS ? 'Final lap' : 'Lap ' + lapNow + ' / ' + LAPS, '');
+          if (party.on) partyLap(lapNow);
         }
         if (pProg >= LAPS * N) finishRace();
       }
@@ -2317,7 +3735,7 @@ window.__apexBoot = function () {
     if (net.racing && state !== 'menu') sendState(dt);
 
     // lap logic (time attack)
-    if (state === 'racing' && !raceOn) {
+    if (state === 'racing' && !raceOn && !bench.on) {
       var i = car.idx;
       for (var k = 1; k <= 3; k++) if (i >= N * k / 4 && i < N * k / 4 + N * 0.1) cps[k] = true;
       if (lastIdx > N * 0.85 && i < N * 0.15 && cps[1] && cps[2] && cps[3]) completeLap();
@@ -2326,7 +3744,7 @@ window.__apexBoot = function () {
 
     // car visuals
     var spd = info.speed || 0, spf = clamp(spd / cur.maxV, 0, 1);
-    carObj.group.position.set(car.x, 0, car.z); carObj.group.rotation.y = car.h;
+    carObj.group.position.set(car.x, car.y, car.z); carObj.group.rotation.y = car.h; carObj.group.rotation.x = state === 'menu' ? 0 : car.pitch;
     carObj.body.rotation.z = -car.steer * spf * 0.06;
     wheelAng += (info.vf || 0) * dt / 0.42;
     carObj.spins.forEach(function (w) { w.rotation.x = wheelAng; });
@@ -2354,10 +3772,10 @@ window.__apexBoot = function () {
       p.s.material.opacity = 0.38 * (1 - t);
     });
 
-    updateWind(dt, spd);
+    if (!(bench.on && bench.cur.o.wind)) updateWind(dt, spd);
 
-    sunLight.position.set(car.x + lightDir.x * 90, lightDir.y * 90, car.z + lightDir.z * 90);
-    sunLight.target.position.set(car.x, 0, car.z);
+    sunLight.position.set(car.x + lightDir.x * 90, car.y + lightDir.y * 90, car.z + lightDir.z * 90);
+    sunLight.target.position.set(car.x, car.y, car.z);
 
     // camera
     if (state === 'menu') {
@@ -2367,7 +3785,7 @@ window.__apexBoot = function () {
       camera.fov += (58 - camera.fov) * 0.1;
     } else {
       camH += angDiff(camH, car.h) * (1 - Math.exp(-5 * dt));
-      var dist = 7.6 + spf * 2.2, ht = 3.1 + spf * 0.6;
+      var dist = 7.6 + spf * 2.2, ht = 3.1 + spf * 0.6 + car.y;
       var tx = car.x - Math.sin(camH) * dist, tz = car.z - Math.cos(camH) * dist;
       if (camSnap) { camera.position.set(tx, ht, tz); camSnap = false; }
       else {
@@ -2376,66 +3794,163 @@ window.__apexBoot = function () {
         camera.position.y += (ht - camera.position.y) * k2;
         camera.position.z += (tz - camera.position.z) * k2;
       }
-      camera.lookAt(car.x + Math.sin(camH) * 8, 1.1, car.z + Math.cos(camH) * 8);
+      camera.lookAt(car.x + Math.sin(camH) * 8, 1.1 + car.y, car.z + Math.cos(camH) * 8);
       var fov = 62 + spf * 16; camera.fov += (fov - camera.fov) * (1 - Math.exp(-4 * dt));
     }
     camera.updateProjectionMatrix();
     skyGroup.position.copy(camera.position);
 
-    // HUD
-    if (!$('hud').hidden) {
-      $('speed').textContent = Math.round(spd * 3.6);
-      $('speedBar').style.width = (spf * 100).toFixed(1) + '%';
+    // HUD: text, bars and the map are redrawn 20 times a second, which is plenty and much cheaper
+    var hudOn = !$('hud').hidden;
+    if (hudOn && toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('show'); }
+    hudT += dt;
+    if (hudOn && hudT >= 0.05 && !(bench.on && bench.cur.o.hud)) {
+      hudT = 0;
+      setText('speed', String(Math.round(spd * 3.6)));
+      setWidth('speedBar', spf * 100);
       if (raceOn) {
-        $('lapTime').textContent = fmt(finished ? finished.time : state === 'racing' ? raceTime : 0);
+        setText('lapTime', fmt(finished ? finished.time : state === 'racing' ? raceTime : 0));
         var pe = $('pos'), ptxt = 'P' + (finished ? finished.pos : racePos);
         if (pe.firstChild && pe.firstChild.nodeValue !== ptxt) pe.firstChild.nodeValue = ptxt;
       } else {
-        $('lapTime').textContent = fmt(state === 'racing' ? raceTime - lapStart : 0);
+        setText('lapTime', fmt(state === 'racing' ? raceTime - lapStart : 0));
       }
-      var fb = $('fuelBar'), tb = $('tireBar');
-      fb.style.width = car.fuel.toFixed(1) + '%'; fb.setAttribute('data-level', level(car.fuel, 30, 15));
-      tb.style.width = car.tires.toFixed(1) + '%'; tb.setAttribute('data-level', level(car.tires, 45, 25));
-      $('fuelPct').textContent = Math.ceil(car.fuel) + '%';
-      $('tirePct').textContent = Math.ceil(car.tires) + '%';
-      $('boxChip').hidden = !(state === 'racing' && !pit.active && (car.fuel < 25 || car.tires < 35));
+      setWidth('fuelBar', car.fuel); setLevel('fuelBar', level(car.fuel, 30, 15));
+      setWidth('tireBar', car.tires); setLevel('tireBar', level(car.tires, 45, 25));
+      setText('fuelPct', Math.ceil(car.fuel) + '%');
+      setText('tirePct', Math.ceil(car.tires) + '%');
+      setHidden('boxChip', !(state === 'racing' && !party.on && !pit.active && (car.fuel < 25 || car.tires < 35)));
       if (pit.active) {
         var tp = Math.min(1, pit.t / TIRE_TIME) * 100;
         $('pitFuelBar').style.width = car.fuel.toFixed(1) + '%'; $('pitFuelPct').textContent = Math.floor(car.fuel) + '%';
         $('pitTireBar').style.width = tp.toFixed(1) + '%'; $('pitTirePct').textContent = Math.floor(tp) + '%';
       }
-      $('warn').hidden = !(state === 'racing' && car.fuel <= 0 && !pit.active);
-      $('offhint').hidden = !(state === 'racing' && car.dist > 40 && car.fuel > 0);
-      if (toastT > 0) { toastT -= dt; if (toastT <= 0) $('toast').classList.remove('show'); }
-      drawMap();
+      setHidden('warn', !(state === 'racing' && car.fuel <= 0 && !pit.active));
+      setHidden('offhint', !(state === 'racing' && car.dist > 40 && car.fuel > 0));
+      if (!(bench.on && bench.cur.o.map)) drawMap();
     }
-    updateAudio(spd, inp.up && car.fuel > 0);
+    if (!(bench.on && bench.cur.o.audio)) updateAudio(spd, bench.on || (inp.up && car.fuel > 0));
   }
+
+  // ---------- speed test: the game drives a lap by itself and switches one part off at a time ----------
+  // Comparing the tests shows which part of the game causes slow frames on this computer.
+  var BENCH = [
+    ['all on', {}], ['no HUD text', { hud: 1 }], ['no map', { map: 1 }], ['no sound', { audio: 1 }], ['no shadows', { shadow: 1 }],
+    ['no trees', { trees: 1 }], ['no wind', { wind: 1 }], ['low resolution', { res: 1 }], ['car standing still', { still: 1 }],
+    ['drawing only, no game logic', { noUpdate: 1 }], ['all on again', {}]
+  ];
+  var bench = { on: false, i: 0, s: 0, res: [], cur: null, keepTrack: 0 };
+  function benchApply(o) {
+    sunLight.castShadow = !o.shadow && Q[quality].shadow > 0;
+    treeMeshes.forEach(function (m) { m.visible = !o.trees; });
+    windLines.visible = !o.wind;
+    renderer.setPixelRatio(o.res ? 1 : Math.min(window.devicePixelRatio || 1, Q[quality].pr));
+    resize();
+    if (o.audio) quietAudio();
+  }
+  function benchNext() {
+    var c = bench.cur;
+    if (c && c.n) {
+      bench.res.push([c.name, Math.round(c.n / c.el), c.slow, Math.round(100 * c.slowT / c.el), Math.round(c.worst),
+        (c.u / c.n).toFixed(1), (c.r / c.n).toFixed(1)].join(','));
+    }
+    bench.i++;
+    if (bench.i >= BENCH.length) {
+      LOG.bench = bench.res; logEv('speed test finished');
+      leaveRun(); show('settings');
+      $('logNote').textContent = 'Speed test done. Now press Save report file.';
+      return;
+    }
+    bench.cur = { name: BENCH[bench.i][0], o: BENCH[bench.i][1], t: 0, n: 0, el: 0, slow: 0, slowT: 0, worst: 0, u: 0, r: 0 };
+    benchApply(bench.cur.o);
+    toast('Speed test ' + (bench.i + 1) + ' / ' + BENCH.length, bench.cur.name);
+  }
+  function benchCount(dt, u, r) {
+    var c = bench.cur;
+    c.t += dt;
+    if (c.t > 1) { // the first second after a switch is ignored
+      c.n++; c.el += dt; c.u += u; c.r += r;
+      if (dt > 0.025) { c.slow++; c.slowT += dt; }
+      if (dt * 1000 > c.worst) c.worst = dt * 1000;
+    }
+    if (c.t >= 9) benchNext();
+  }
+  // move the car along the middle of the road at a steady 162 km/h
+  function benchDrive(dt) {
+    var v = bench.cur.o.still ? 0 : 45;
+    bench.s = (bench.s + v * dt / (LEN / N)) % N;
+    var i = Math.floor(bench.s), j = (i + 1) % N, f = bench.s - i;
+    car.x = PX[i] + (PX[j] - PX[i]) * f; car.z = PZ[i] + (PZ[j] - PZ[i]) * f;
+    car.h = headingAt(i) + angDiff(headingAt(i), headingAt(j)) * f;
+    car.y = PY[i] + (PY[j] - PY[i]) * f; car.pitch = -Math.atan(clamp(slopeAt(i), -0.35, 0.35));
+    car.vx = Math.sin(car.h) * v; car.vz = Math.cos(car.h) * v; car.idx = i; car.dist = 0; car.air = false;
+    return { vf: v, vr: 0, off: false, speed: v };
+  }
+  $('logTest').addEventListener('click', function () {
+    if (bench.on || state !== 'menu') return;
+    logEv('speed test started');
+    bench.keepTrack = tsel;
+    useTrack(trackById('knife')); // always Delta, so tests can be compared
+    mode = 'time';
+    startRun();
+    state = 'racing'; // no countdown
+    bench.on = true; bench.i = -1; bench.s = 0; bench.res = []; bench.cur = null;
+    benchNext();
+  });
 
   window.addEventListener('resize', resize);
   resize();
 
-  var last = performance.now(), fpsT = 0, fpsN = 0, fpsHinted = false, shT = 0, shN = 0;
+  // frame limit: the screen's refresh interval (smoothed) and how many refreshes each game frame takes
+  var rawAvg = 1000 / 60, rawLast = 0, frameEvery = 1, skipN = 0, hitchN = 0;
+  var last = performance.now(), fpsT = 0, fpsN = 0, fpsHinted = false, shT = 0, shN = 0, pfU = 0, pfR = 0, rawN = 0;
   function frame(now) {
     requestAnimationFrame(frame);
-    // frame limit: skip this screen refresh until enough time has passed
-    if (fpsCap && now - last < 1000 / fpsCap - 1.5) return;
+    rawN++; // every screen refresh the browser gives us, before the frame limit
+    var raw = now - rawLast; rawLast = now;
+    if (raw > 2 && raw < 40) rawAvg += (raw - rawAvg) * 0.05;
+    // Frame limit: draw on every k-th screen refresh, so the gaps between frames stay equal.
+    // On a 60 Hz screen at the 60 limit nothing is skipped; a timer that skips the odd refresh shows as a hitch.
+    var ratio = fpsCap ? (1000 / fpsCap) / rawAvg : 1;
+    if (Math.abs(ratio - frameEvery) > 0.6) frameEvery = Math.max(1, Math.round(ratio));
+    if (++skipN < frameEvery) return;
+    skipN = 0;
     var dt = (now - last) / 1000; last = now;
     if (!(dt > 0)) return;
+    if (state === 'racing' && dt * 1000 > rawAvg * frameEvery * 1.7) {
+      hitchN++;
+      if (dt <= 0.12) logEv('hitch ' + Math.round(dt * 1000) + ' ms at ' + Math.round(100 * car.idx / N) + '% of lap on ' + TRACKS[tsel].id);
+    }
     shT += dt; shN++;
-    if (shT >= 0.5) { if (showFps) $('fps').textContent = Math.round(shN / shT) + ' FPS'; shT = 0; shN = 0; }
+    if (shT >= 0.5) {
+      // game logic ms + drawing ms per frame, and how many objects were drawn
+      if (showFps) $('fps').textContent = Math.round(shN / shT) + ' FPS · ' + (pfU / shN).toFixed(1) + ' + ' + (pfR / shN).toFixed(1) + ' ms · ' + renderer.info.render.calls + ' draws · screen ' + Math.round(rawN / shT) + ' Hz';
+      if (state !== 'menu' && LOG.rows.length < 2400) {
+        LOG.rows.push([((now - LOG.t0) / 1000).toFixed(1), state, mode, TRACKS[tsel].id, Math.round(100 * car.idx / N), Math.round(shN / shT),
+          Math.round(rawN / shT), (pfU / shN).toFixed(1), (pfR / shN).toFixed(1), renderer.info.render.calls, renderer.info.render.triangles,
+          Math.round((info.speed || 0) * 3.6), car.y.toFixed(1), car.air ? 1 : 0, quality, hitchN].join(','));
+      }
+      hitchN = 0;
+      shT = 0; shN = 0; pfU = 0; pfR = 0; rawN = 0;
+    }
     // one hint if the frame rate stays low while racing
     fpsT += dt; fpsN++;
     if (fpsT >= 4) {
       if (!fpsHinted && state === 'racing' && quality !== 'low' && dt < 0.5 && fpsN / fpsT < (fpsCap ? Math.min(28, fpsCap * 0.8) : 28)) {
-        fpsHinted = true;
-        toast('Low frame rate', 'Tap the Graphics button to lower detail');
+        fpsHinted = true; // only a hint: the game never lowers the picture by itself
+        toast('Low frame rate', 'You can lower Graphics in Settings');
       }
       fpsT = 0; fpsN = 0;
     }
+    if (dt > 0.12 && state === 'racing') logEv('long frame ' + Math.round(dt * 1000) + ' ms at ' + Math.round(100 * car.idx / N) + '% of lap on ' + TRACKS[tsel].id);
+    var rawDt = dt;
     if (dt > 0.05) dt = 0.05;
-    if (!paused || net.racing) update(dt); // a solo game stands still while paused
+    var t0 = performance.now();
+    if ((!paused || net.racing) && !(bench.on && bench.cur.o.noUpdate)) update(dt); // a solo game stands still while paused
+    var t1 = performance.now();
     renderer.render(scene, camera);
+    pfU += t1 - t0; pfR += performance.now() - t1;
+    if (bench.on) benchCount(rawDt, t1 - t0, performance.now() - t1);
   }
   requestAnimationFrame(frame);
 };
@@ -2462,5 +3977,4 @@ window.__apexBoot = function () {
 })();
 </script>
 
-</body>
-</html>
+</body></html>
