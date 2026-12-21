@@ -1189,7 +1189,7 @@ window.__apexBoot = function () {
       for (var v = 0; v < p.count; v++) {
         pos.push(p.getX(v), p.getY(v), p.getZ(v));
         nor.push(n.getX(v), n.getY(v), n.getZ(v));
-        if (cols) col.push(cols[k].r, cols[k].g, cols[k].b);
+        if (cols) { var gc = g.attributes.color; if (!cols[k] && gc) col.push(gc.getX(v), gc.getY(v), gc.getZ(v)); else col.push(cols[k].r, cols[k].g, cols[k].b); }
       }
       if (g.index) for (var t = 0; t < g.index.count; t++) idx.push(base + g.index.getX(t));
       else for (var u = 0; u < p.count; u++) idx.push(base + u);
@@ -2088,162 +2088,258 @@ window.__apexBoot = function () {
 
   // ---------- car models ----------
   // open-wheel single-seater: narrow nose, wings front and back, a halo over the cockpit and wheels out in the air
-  function makeOpenCar(def) {
-    var group = new THREE.Group(), body = new THREE.Group();
-    group.rotation.order = 'YXZ'; group.add(body);
-    var paint = new THREE.Color(def.color), dark = new THREE.Color(0x15151c), white = new THREE.Color(0xf1ece3), carbon = new THREE.Color(0x26262f);
-    var L = def.len, Wd = def.wid, parts = [], cols = [];
-    var soft = !!lookCfg();
-    function box(w, h, d, c, x, y, z) {
-      var g = soft ? rbox(w, h, d, Math.min(w, h, d) * 0.45) : new THREE.BoxGeometry(w, h, d);
-      g.translate(x, y, z); parts.push(g); cols.push(c);
+
+  // A body is lofted: a row of cross-sections from the tail to the nose, each one a half outline
+  // (bottom, sill, door, shoulder, deck, side glass, roof) mirrored to make the whole ring.
+  // The bottom of the ring rises over each wheel, which cuts the wheel arches from the side.
+  function curve(pts) {
+    // a smooth curve through [u, value] points that never overshoots (monotone cubic)
+    var n = pts.length, xs = pts.map(function (p) { return p[0]; }), ys = pts.map(function (p) { return p[1]; }), d = [], m = [];
+    for (var i = 0; i < n - 1; i++) d.push((ys[i + 1] - ys[i]) / (xs[i + 1] - xs[i]));
+    m.push(d[0]);
+    for (i = 1; i < n - 1; i++) m.push(d[i - 1] * d[i] <= 0 ? 0 : (d[i - 1] + d[i]) / 2);
+    m.push(d[n - 2]);
+    for (i = 0; i < n - 1; i++) {
+      if (d[i] === 0) { m[i] = m[i + 1] = 0; continue; }
+      var a = m[i] / d[i], b = m[i + 1] / d[i], s = a * a + b * b;
+      if (s > 9) { var t = 3 / Math.sqrt(s); m[i] = t * a * d[i]; m[i + 1] = t * b * d[i]; }
     }
-    box(1.25, 0.08, L * 0.62, carbon, 0, 0.17, -0.3);                 // floor
-    box(0.4, 0.27, 1.55, paint, 0, 0.43, L / 2 - 0.95);               // nose
-    box(0.28, 0.18, 0.4, paint, 0, 0.36, L / 2 - 0.12);               // nose tip
-    box(0.13, 0.012, 1.5, white, 0, 0.572, L / 2 - 0.95);             // stripe along the nose
-    box(Wd - 0.08, 0.05, 0.5, paint, 0, 0.15, L / 2 - 0.2);           // front wing
-    box(Wd - 0.2, 0.04, 0.26, white, 0, 0.22, L / 2 - 0.38);          // its flap
-    [-1, 1].forEach(function (u) { box(0.04, 0.24, 0.62, carbon, u * (Wd / 2 - 0.06), 0.22, L / 2 - 0.25); });
-    box(0.72, 0.5, 1.45, paint, 0, 0.55, 0.15);                       // cockpit tub
-    box(0.46, 0.04, 0.72, dark, 0, 0.81, 0.18);                       // cockpit opening
-    box(0.3, 0.26, 0.3, new THREE.Color(0xf2b233), 0, 0.9, 0.0);      // helmet
-    box(0.06, 0.24, 0.06, carbon, 0, 0.92, 0.62);                     // halo
-    [-1, 1].forEach(function (u) { box(0.05, 0.05, 0.78, carbon, u * 0.26, 1.03, 0.24); });
-    box(1.3, 0.42, 1.6, paint, 0, 0.45, -0.5);                        // sidepods
-    box(1.32, 0.03, 0.9, white, 0, 0.67, -0.3);
-    box(0.56, 0.45, 1.75, paint, 0, 0.76, -1.15);                     // engine cover
-    box(0.32, 0.36, 0.5, paint, 0, 1.06, -0.38);                      // air intake over the driver
-    box(1.12, 0.07, 0.45, paint, 0, 1.0, -L / 2 + 0.28);              // rear wing
-    box(1.12, 0.05, 0.28, white, 0, 1.11, -L / 2 + 0.2);
-    [-1, 1].forEach(function (u) { box(0.04, 0.58, 0.62, carbon, u * 0.58, 0.85, -L / 2 + 0.28); });
-    box(0.07, 0.42, 0.1, carbon, 0, 0.77, -L / 2 + 0.42);             // wing pillar
-    var shell = new THREE.Mesh(mergeGeos(parts, cols), paintMat({ vertexColors: true }));
-    shell.castShadow = true; body.add(shell);
-    var lamp = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.1, 0.05), new THREE.MeshBasicMaterial({ color: 0xff2a2a }));
-    lamp.position.set(0, 0.44, -L / 2 + 0.02); body.add(lamp);        // rain light
-    var spins = [], fronts = [], wheelM = new THREE.MeshLambertMaterial({ vertexColors: true }), rimC = new THREE.Color(0xcfc8d8);
-    [[-1, 1.45, 0.36], [1, 1.45, 0.36], [-1, -1.55, 0.46], [1, -1.55, 0.46]].forEach(function (w) {
-      var pivot = new THREE.Group(); pivot.position.set(w[0] * (Wd / 2 - w[2] / 2), 0.4, w[1]);
-      var tyreG = new THREE.CylinderGeometry(0.4, 0.4, w[2], 18); tyreG.rotateZ(Math.PI / 2);
-      var rimG = new THREE.BoxGeometry(w[2] + 0.02, 0.44, 0.12);
-      var spin = new THREE.Mesh(mergeGeos([tyreG, rimG], [dark, rimC]), wheelM);
-      spin.castShadow = true; pivot.add(spin); group.add(pivot);
-      spins.push(spin); if (w[1] > 0) fronts.push(pivot);
-    });
-    return { group: group, body: body, spins: spins, fronts: fronts };
+    return function (u) {
+      if (u <= xs[0]) return ys[0];
+      if (u >= xs[n - 1]) return ys[n - 1];
+      var k = 0; while (u > xs[k + 1]) k++;
+      var hgt = xs[k + 1] - xs[k], t = (u - xs[k]) / hgt, t2 = t * t, t3 = t2 * t;
+      return (2 * t3 - 3 * t2 + 1) * ys[k] + (t3 - 2 * t2 + t) * hgt * m[k] + (-2 * t3 + 3 * t2) * ys[k + 1] + (t3 - t2) * hgt * m[k + 1];
+    };
   }
-  // a rounded saloon for the newer looks: one outline for the body, one for the glasshouse, real wheels
-  function makeSmoothCar(def) {
-    var group = new THREE.Group(), body = new THREE.Group();
-    group.rotation.order = 'YXZ'; group.add(body);
-    var L = def.len, Wd = def.wid, c = def.cabinZ, h = L / 2;
-    var paint = new THREE.Color(def.color), dark = new THREE.Color(0x17171d), white = new THREE.Color(0xf1ece3), trim = new THREE.Color(0x2a2a33), rimC0 = new THREE.Color(0xb8bcc6);
-    // the sides lean in above the waist and the nose narrows, so the car is not a slab
-    function tumble(g) {
-      var p = g.attributes.position;
-      for (var v = 0; v < p.count; v++) {
-        var y = p.getY(v), z = p.getZ(v), f = 1 - Math.max(0, Math.min(1, (y - 0.62) / 0.8)) * 0.26;
-        if (z > h - 0.9) f *= 1 - (z - (h - 0.9)) / 0.9 * 0.1;
-        p.setX(v, p.getX(v) * f);
+  // rings: [{ z, pts: [[x, y], ...] }], half outlines from bottom centre (x = 0) round to top centre (x = 0).
+  // colorOf(segment, ringIndex) gives each strip's colour. The ends are closed with a fan.
+  function loft(rings, colorOf, capCol) {
+    var P = rings[0].pts.length, R = 2 * (P - 1), pos = [], ring, i, j;
+    rings.forEach(function (rg) {
+      for (j = 0; j < R; j++) {
+        var k = j < P ? j : R - j, sx = j < P ? 1 : -1, p = rg.pts[k];
+        pos.push(sx * p[0], p[1], rg.z);
       }
-      g.computeVertexNormals();
-    }
-    var parts = [], cols = [];
-    function add(g, col, x, y, z) { g.translate(x || 0, y || 0, z || 0); parts.push(g); cols.push(col); }
-    add(sideShape([[-h, 0.3], [-h, 0.72], [-h + 0.04, 0.86, -h + 0.34, 0.9], [h - 1.05, 0.88], [h - 0.12, 0.82, h, 0.56], [h, 0.38], [h - 0.18, 0.28], [-h + 0.18, 0.28]], Wd - 0.04, 0.1), paint);
-    add(rbox(Wd + 0.02, 0.12, L * 0.6, 0.05), trim, 0, 0.34, 0);                  // sills between the wheels
-    add(rbox(Wd * 0.5, 0.12, 0.06, 0.03), dark, 0, 0.44, h + 0.08);              // grille
-    add(rbox(Wd - 0.5, 0.05, L * 0.2, 0.025), paint, 0, 1.345, c - L * 0.05);    // roof panel
-    if (def.spoiler) {
-      add(rbox(Wd - 0.1, 0.06, 0.5, 0.03), paint, 0, 1.2, -h + 0.28);
-      add(rbox(0.08, 0.34, 0.12, 0.03), dark, 0.6, 0.98, -h + 0.3);
-      add(rbox(0.08, 0.34, 0.12, 0.03), dark, -0.6, 0.98, -h + 0.3);
-    }
-    if (def.id === 'brute') add(rbox(0.7, 0.16, 0.95, 0.06), dark, 0, 0.94, h - 1.3);
-    if (def.id === 'dart') { add(rbox(0.3, 0.02, L * 0.42, 0.01), white, 0, 0.9, h - L * 0.26); add(rbox(0.3, 0.02, L * 0.2, 0.01), white, 0, 1.375, c - L * 0.05); }
-    add(rbox(Wd * 0.8, 0.14, 0.22, 0.05), dark, 0, 0.36, -h - 0.04);              // diffuser
-    [-1, 1].forEach(function (sx) { var ex = new THREE.CylinderGeometry(0.06, 0.06, 0.2, 10); ex.rotateX(Math.PI / 2); add(ex, rimC0, sx * 0.4, 0.36, -h - 0.12); });
-    var bodyG = mergeGeos(parts, cols);
-    tumble(bodyG);
-    var shell = new THREE.Mesh(bodyG, paintMat({ vertexColors: true }));
-    shell.castShadow = true; body.add(shell);
-    var zr = c - L * 0.26, zf = c + L * 0.21;
-    var glassG = sideShape([[zr, 0.86], [zr + 0.14, 0.94, c - L * 0.16, 1.32], [c + L * 0.05, 1.35], [zf - 0.08, 1.14, zf, 0.86]], Wd - 0.34, 0.06);
-    tumble(glassG);
-    var lk = lookCfg(), glassMat = lk && lk.gloss ? new THREE.MeshPhongMaterial({ color: 0x1c2436, shininess: 110, specular: 0x9aa4b8 })
-      : lk && lk.toon ? new THREE.MeshToonMaterial({ color: 0x3a4560 }) : new THREE.MeshLambertMaterial({ color: 0x1b1f33 });
-    var glass = new THREE.Mesh(glassG, glassMat); glass.castShadow = true; body.add(glass);
-    var lampG = [], lampC = [], headC = new THREE.Color(0xfff6d8), tailC = new THREE.Color(0xff2a2a);
-    [-1, 1].forEach(function (s) {
-      var a = rbox(0.42, 0.09, 0.06, 0.02); a.translate(s * (Wd / 2 - 0.36), 0.52, h + 0.08); lampG.push(a); lampC.push(headC);
-      var b = rbox(0.52, 0.09, 0.05, 0.02); b.translate(s * (Wd / 2 - 0.36), 0.64, -h - 0.11); lampG.push(b); lampC.push(tailC);
     });
-    body.add(new THREE.Mesh(mergeGeos(lampG, lampC), new THREE.MeshBasicMaterial({ vertexColors: true })));
-    var spins = [], fronts = [], wheelM = paintMat({ vertexColors: true }), rimC = new THREE.Color(0xc9ccd4);
-    var wz = h - 0.78;
-    [[-1, wz], [1, wz], [-1, -wz], [1, -wz]].forEach(function (w) {
-      var pivot = new THREE.Group(); pivot.position.set(w[0] * (Wd / 2 - 0.02), 0.42, w[1]);
-      var tyreG = new THREE.CylinderGeometry(0.42, 0.42, 0.32, 24); tyreG.rotateZ(Math.PI / 2);
-      var rimG = new THREE.CylinderGeometry(0.27, 0.27, 0.34, 18); rimG.rotateZ(Math.PI / 2);
-      var spokeA = new THREE.BoxGeometry(0.35, 0.46, 0.07), spokeB = new THREE.BoxGeometry(0.35, 0.07, 0.46);
-      var spin = new THREE.Mesh(mergeGeos([tyreG, rimG, spokeA, spokeB], [dark, rimC, trim, trim]), wheelM);
-      spin.castShadow = true; pivot.add(spin); group.add(pivot);
-      spins.push(spin); if (w[1] > 0) fronts.push(pivot);
+    var idx = [], cols = [], S = rings.length;
+    function segOf(j) { return j < P - 1 ? j : R - 1 - j; } // the strip between ring points j and j+1, as a half-outline segment
+    for (i = 0; i < S - 1; i++) for (j = 0; j < R; j++) {
+      var a = i * R + j, b = i * R + (j + 1) % R, c = (i + 1) * R + j, d = (i + 1) * R + (j + 1) % R, col = colorOf(segOf(j), i);
+      idx.push(a, b, d, a, d, c); cols.push(col, col);
+    }
+    // end caps: a fan from the middle of the first and last ring
+    [[0, -1], [S - 1, 1]].forEach(function (e) {
+      var r0 = e[0] * R, cx = 0, cy = 0, cz = rings[e[0]].z, ci = pos.length / 3;
+      for (j = 0; j < R; j++) cy += pos[(r0 + j) * 3 + 1];
+      pos.push(cx, cy / R, cz + e[1] * 0.02);
+      for (j = 0; j < R; j++) {
+        var a = r0 + j, b = r0 + (j + 1) % R;
+        if (e[1] > 0) idx.push(a, b, ci); else idx.push(a, ci, b);
+        cols.push(capCol(segOf(j)));
+      }
     });
-    return { group: group, body: body, spins: spins, fronts: fronts };
+    var g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    g = g.toNonIndexed();
+    var ca = new Float32Array(g.attributes.position.count * 3);
+    cols.forEach(function (c, t) { for (var v = 0; v < 3; v++) { ca[(t * 3 + v) * 3] = c.r; ca[(t * 3 + v) * 3 + 1] = c.g; ca[(t * 3 + v) * 3 + 2] = c.b; } });
+    g.setAttribute('color', new THREE.BufferAttribute(ca, 3));
+    return g;
   }
-  function makeCar(def) {
-    if (def.open) return makeOpenCar(def);
-    if (lookCfg()) return makeSmoothCar(def);
+  // body shapes: u runs 0 at the tail to 1 at the nose. deck is the height of the bonnet, waist and boot lid;
+  // glass is how far the glasshouse rises above it; ws and rw are the windscreen and rear window.
+  var BODY = {
+    comet: { deck: [[0, 0.72], [0.06, 0.8], [0.25, 0.83], [0.55, 0.81], [0.75, 0.76], [0.92, 0.66], [1, 0.55]],
+             glass: [[0.1, 0], [0.2, 0.13], [0.33, 0.36], [0.5, 0.39], [0.6, 0.35], [0.71, 0.03], [0.73, 0]],
+             ws: [0.6, 0.73], rw: [0.1, 0.33], bp: 0.47, fw: 0.8, rwz: 0.2, plan: [[0, 0.86], [0.05, 0.96], [0.2, 1], [0.8, 0.99], [0.95, 0.92], [1, 0.8]], roof: 0.66 },
+    brute: { deck: [[0, 0.77], [0.06, 0.86], [0.22, 0.87], [0.5, 0.85], [0.85, 0.82], [0.96, 0.74], [1, 0.62]],
+             glass: [[0.1, 0], [0.18, 0.12], [0.3, 0.35], [0.42, 0.38], [0.5, 0.35], [0.6, 0.03], [0.62, 0]],
+             ws: [0.49, 0.62], rw: [0.1, 0.31], bp: 0.36, fw: 0.8, rwz: 0.18, plan: [[0, 0.9], [0.05, 0.98], [0.2, 1], [0.85, 0.98], [0.96, 0.93], [1, 0.84]], roof: 0.64 },
+    dart:  { deck: [[0, 0.74], [0.05, 0.85], [0.35, 0.87], [0.65, 0.83], [0.88, 0.73], [1, 0.58]],
+             glass: [[0.02, 0], [0.1, 0.28], [0.21, 0.41], [0.5, 0.43], [0.6, 0.39], [0.75, 0.03], [0.77, 0]],
+             ws: [0.59, 0.77], rw: [0, 0.22], bp: 0.4, fw: 0.79, rwz: 0.21, plan: [[0, 0.88], [0.05, 0.97], [0.2, 1], [0.8, 0.99], [0.95, 0.93], [1, 0.82]], roof: 0.7 }
+  };
+  var WHEEL_R = 0.35;
+  function makeWheel(r, wd, dark, rimCol, spokeCol) {
+    var tyre = new THREE.CylinderGeometry(r, r, wd, 26); tyre.rotateZ(Math.PI / 2);
+    var face = new THREE.CylinderGeometry(r * 0.7, r * 0.7, wd + 0.01, 20); face.rotateZ(Math.PI / 2);
+    var parts = [tyre, face], cols = [dark, spokeCol];
+    [-1, 1].forEach(function (s) {
+      var lip = new THREE.TorusGeometry(r * 0.69, 0.02, 5, 24); lip.rotateY(Math.PI / 2); lip.translate(s * wd / 2, 0, 0);
+      parts.push(lip); cols.push(rimCol);
+      for (var k = 0; k < 5; k++) {
+        var sp = new THREE.BoxGeometry(0.03, r * 0.6, 0.06); sp.translate(s * (wd / 2 + 0.005), r * 0.32, 0); sp.rotateX(k * Math.PI * 2 / 5);
+        parts.push(sp); cols.push(rimCol);
+      }
+      var hub = new THREE.CylinderGeometry(0.05, 0.05, 0.03, 10); hub.rotateZ(Math.PI / 2); hub.translate(s * (wd / 2 + 0.01), 0, 0);
+      parts.push(hub); cols.push(rimCol);
+    });
+    return mergeGeos(parts, cols);
+  }
+  function makeRealCar(def) {
     var group = new THREE.Group(), body = new THREE.Group();
     group.rotation.order = 'YXZ'; // turn first, then tip nose up or down
     group.add(body);
-    var paint = new THREE.MeshLambertMaterial({ color: def.color });
-    var dark = new THREE.MeshLambertMaterial({ color: 0x15151c });
-    var glass = new THREE.MeshLambertMaterial({ color: 0x1b1f33 });
-    var white = new THREE.MeshLambertMaterial({ color: 0xf1ece3 });
-    var L = def.len, Wd = def.wid;
-    // every box of the body goes into one mesh, so a car costs a few draw calls instead of seventeen
-    var parts = [], partCols = [];
-    function box(w, h, d, mat, x, y, z) {
-      var g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z);
-      parts.push(g); partCols.push(mat.color);
+    var B = BODY[def.id] || BODY.comet, L = def.len, Wd = def.wid, h = L / 2;
+    var paint = new THREE.Color(def.color), dark = new THREE.Color(0x141418), trim = new THREE.Color(0x24252c), glassC = new THREE.Color(0x1d2433),
+        white = new THREE.Color(0xf1ece3), rimC = new THREE.Color(0xc9ccd4), spokeC = new THREE.Color(0x30323a);
+    var deck = curve(B.deck), glass = curve(B.glass), plan = curve(B.plan);
+    var zf = (B.fw - 0.5) * L, zr = (B.rwz - 0.5) * L, ra = WHEEL_R + 0.07;
+    function zu(u) { return (u - 0.5) * L; }
+    function halfW(u) {
+      var z = zu(u), w = Wd / 2 * plan(u);
+      w += 0.035 * Math.exp(-Math.pow((z - zr) / 0.55, 2)) + 0.015 * Math.exp(-Math.pow((z - zf) / 0.5, 2)); // hips over the wheels
+      return w;
     }
-    box(Wd, 0.5, L, paint, 0, 0.62, 0);
-    box(Wd - 0.2, 0.18, L - 0.1, dark, 0, 0.32, 0);
-    box(Wd - 0.35, 0.5, L * 0.45, glass, 0, 1.12, def.cabinZ);
-    box(Wd - 0.5, 0.06, L * 0.38, paint, 0, 1.4, def.cabinZ);
-    if (def.spoiler) {
-      box(Wd - 0.1, 0.08, 0.55, paint, 0, 1.2, -L / 2 + 0.25);
-      box(0.1, 0.4, 0.1, dark, 0.6, 0.95, -L / 2 + 0.3);
-      box(0.1, 0.4, 0.1, dark, -0.6, 0.95, -L / 2 + 0.3);
+    function bottom(u) {
+      var z = zu(u), y = 0.2;
+      if (u > 0.9) y += (u - 0.9) * 0.6; if (u < 0.08) y += (0.08 - u) * 1.2;
+      [zf, zr].forEach(function (wz) { var dz = Math.abs(z - wz); if (dz < ra) y = Math.max(y, WHEEL_R + Math.sqrt(ra * ra - dz * dz)); });
+      return y;
     }
-    if (def.id === 'brute') box(0.7, 0.2, 1.0, dark, 0, 0.95, L / 2 - 1.2);
-    if (def.id === 'dart') { box(0.32, 0.012, L + 0.01, white, 0, 0.876, 0); box(0.32, 0.012, L * 0.38 + 0.01, white, 0, 1.44, def.cabinZ); }
-    var shell = new THREE.Mesh(mergeGeos(parts, partCols), new THREE.MeshLambertMaterial({ vertexColors: true }));
+    // where the rings go: evenly along the car, plus closely round each wheel arch
+    var us = [], k;
+    for (k = 0; k <= 30; k++) us.push(0.012 + k / 30 * 0.976);
+    [zf, zr].forEach(function (wz) { for (k = -6; k <= 6; k++) us.push((wz + k / 6 * (ra + 0.02)) / L + 0.5); });
+    us.sort(function (a, b) { return a - b; });
+    us = us.filter(function (u, i) { return i === 0 || u - us[i - 1] > 0.004; });
+    function ring(u, shrink, drop) {
+      var w = halfW(u) * shrink, yb = deck(u), gh = glass(u), y0 = Math.min(bottom(u), yb - 0.24) + drop;
+      var y2 = Math.min(y0 + 0.1, yb - 0.16), g0 = yb + 0.035;
+      return { z: zu(u), u: u, gh: gh, pts: [
+        [0, y0], [w * 0.9, y0], [w * 0.98, y2], [w, yb - 0.12], [w * 0.97, yb - 0.03], [w * 0.86, yb + 0.015],
+        [w * 0.82, g0], [w * (0.82 - (0.82 - B.roof) * Math.min(1, gh / 0.3)), g0 + gh * 0.9 + 0.006], [w * (0.8 - (0.8 - B.roof * 0.86) * Math.min(1, gh / 0.3)), g0 + gh + 0.012],
+        [0.16, g0 + gh * 1.03 + 0.02], [0, g0 + gh * 1.035 + 0.022]] };
+    }
+    var rings = [ring(0, 0.86, 0.04)].concat(us.map(function (u) { return ring(u, 1, 0); }), [ring(1, 0.88, 0.03)]);
+    rings[0].z = -h; rings[rings.length - 1].z = h;
+    function inZ(u, r) { return u >= r[0] && u <= r[1]; }
+    var bodyG = loft(rings, function (seg, i) {
+      var u = (rings[i].u + rings[i + 1].u) / 2, gh = Math.min(rings[i].gh, rings[i + 1].gh), top = Math.max(rings[i].gh, rings[i + 1].gh);
+      if (seg === 0) return dark;
+      if (seg === 1) return rings[i].pts[0][1] > 0.3 || (rings[i].z > zr && rings[i].z < zf) ? dark : paint;
+      if (seg === 6) return gh > 0.1 && Math.abs(u - B.bp) > 0.018 && !inZ(u, [B.ws[1] - 0.06, 1]) ? glassC : paint;
+      if (seg >= 7 && top > 0.02 && (inZ(u, B.ws) || inZ(u, B.rw))) return glassC;
+      if (seg === 9 && def.id === 'dart') return white;
+      return paint;
+    }, function (seg) { return seg <= 1 ? dark : paint; });
+    // small parts: splitter, grille, mirrors, wing, scoop, exhausts
+    var parts = [bodyG], cols = [null];
+    function add(g, c, x, y, z) { g.translate(x, y, z); parts.push(g); cols.push(c); }
+    var uf = 0.985;
+    add(rbox(Wd * 0.8, 0.04, 0.2, 0.015), dark, 0, 0.19, h - 0.14);
+    add(rbox(Wd * 0.46, 0.13, 0.08, 0.03), dark, 0, bottom(uf) + 0.13, h - 0.03);
+    var uw = B.ws[1] - 0.035, mw = halfW(uw) * 0.82 + 0.06;
+    [-1, 1].forEach(function (s) { add(rbox(0.2, 0.1, 0.12, 0.04), paint, s * mw, deck(uw) + 0.13, zu(uw) - 0.05); add(rbox(0.04, 0.05, 0.05, 0.015), dark, s * (mw - 0.09), deck(uw) + 0.1, zu(uw) - 0.05); });
+    var tailY = deck(0.03);
+    if (def.id === 'comet') {
+      add(rbox(Wd - 0.16, 0.045, 0.34, 0.02), paint, 0, tailY + 0.3, -h + 0.25);
+      [-1, 1].forEach(function (s) { add(rbox(0.05, 0.28, 0.14, 0.02), dark, s * 0.55, tailY + 0.15, -h + 0.28); });
+    } else if (def.id === 'brute') {
+      add(rbox(Wd - 0.3, 0.06, 0.16, 0.025), paint, 0, tailY + 0.08, -h + 0.14);
+      add(rbox(0.62, 0.12, 0.9, 0.05), paint, 0, deck(0.82) + 0.03, zu(0.82));
+      add(rbox(0.5, 0.07, 0.05, 0.02), dark, 0, deck(0.82) + 0.07, zu(0.82) + 0.46);
+    } else {
+      add(rbox(Wd * 0.7, 0.04, 0.22, 0.02), paint, 0, deck(0.05) + glass(0.05) + 0.06, zu(0.05) - 0.02);
+    }
+    add(rbox(Wd * 0.76, 0.12, 0.1, 0.04), dark, 0, bottom(0.012) + 0.05, -h + 0.02);
+    [-1, 1].forEach(function (s) { var ex = new THREE.CylinderGeometry(0.055, 0.055, 0.16, 12); ex.rotateX(Math.PI / 2); add(ex, rimC, s * 0.42, bottom(0.012) + 0.05, -h - 0.02); });
+    var shell = new THREE.Mesh(mergeGeos(parts, cols), paintMat({ vertexColors: true }));
     shell.castShadow = true; body.add(shell);
-    paint.dispose(); glass.dispose(); white.dispose();
-    var lampG = [], lampC = [], headC = new THREE.Color(0xfff2c8), tailC = new THREE.Color(0xff2a2a);
+    // lamps: two slim headlamps laid along the bonnet's slope, a red band across the tail
+    var lampG = [], lampC = [], headC = new THREE.Color(0xfff6d8), tailC = new THREE.Color(0xff2a2a);
+    var uh = 0.955, slope = Math.atan2(deck(uh + 0.02) - deck(uh - 0.02), 0.04 * L);
     [-1, 1].forEach(function (s) {
-      var a = new THREE.BoxGeometry(0.42, 0.14, 0.05); a.translate(s * (Wd / 2 - 0.3), 0.7, L / 2 + 0.01); lampG.push(a); lampC.push(headC);
-      var b = new THREE.BoxGeometry(0.42, 0.14, 0.05); b.translate(s * (Wd / 2 - 0.3), 0.74, -L / 2 - 0.01); lampG.push(b); lampC.push(tailC);
+      var a = rbox(0.46, 0.07, 0.3, 0.025); a.rotateX(slope); a.translate(s * (halfW(uh) - 0.3), deck(uh) - 0.01, zu(uh)); lampG.push(a); lampC.push(headC);
+      var b = rbox(0.5, 0.08, 0.06, 0.02); b.translate(s * (Wd / 2 - 0.36), tailY - 0.07, -h + 0.015); lampG.push(b); lampC.push(tailC);
     });
+    var c3 = rbox(Wd - 1.2, 0.03, 0.05, 0.012); c3.translate(0, tailY - 0.07, -h + 0.012); lampG.push(c3); lampC.push(tailC);
     body.add(new THREE.Mesh(mergeGeos(lampG, lampC), new THREE.MeshBasicMaterial({ vertexColors: true })));
-    var spins = [], fronts = [];
-    var wheelM = new THREE.MeshLambertMaterial({ vertexColors: true }), rimC = new THREE.Color(0xcfc8d8);
-    var wz = L / 2 - 0.75;
-    [[-1, wz], [1, wz], [-1, -wz], [1, -wz]].forEach(function (w) {
-      var pivot = new THREE.Group(); pivot.position.set(w[0] * (Wd / 2 + 0.03), 0.42, w[1]);
-      var tyreG = new THREE.CylinderGeometry(0.42, 0.42, 0.36, 16); tyreG.rotateZ(Math.PI / 2);
-      var rimG = new THREE.BoxGeometry(0.4, 0.5, 0.12); rimG.translate(w[0] * 0.02, 0, 0);
-      var spin = new THREE.Mesh(mergeGeos([tyreG, rimG], [dark.color, rimC]), wheelM); // tyre and rim, one draw call
-      spin.castShadow = true;
-      pivot.add(spin); group.add(pivot);
-      spins.push(spin);
-      if (w[1] > 0) fronts.push(pivot);
+    var spins = [], fronts = [], wheelM = paintMat({ vertexColors: true });
+    [[-1, zf], [1, zf], [-1, zr], [1, zr]].forEach(function (w) {
+      var u = w[1] / L + 0.5, pivot = new THREE.Group(); pivot.position.set(w[0] * (halfW(u) - 0.15), WHEEL_R, w[1]);
+      var spin = new THREE.Mesh(makeWheel(WHEEL_R, 0.26, dark, rimC, spokeC), wheelM);
+      spin.castShadow = true; pivot.add(spin); group.add(pivot);
+      spins.push(spin); if (w[1] > 0) fronts.push(pivot);
     });
-    return { group: group, body: body, spins: spins, fronts: fronts };
+    return { group: group, body: body, spins: spins, fronts: fronts, wheelR: WHEEL_R };
+  }
+  function makeOpenCar(def) {
+    var group = new THREE.Group(), body = new THREE.Group();
+    group.rotation.order = 'YXZ'; group.add(body);
+    var L = def.len, Wd = def.wid, h = L / 2;
+    var paint = new THREE.Color(def.color), dark = new THREE.Color(0x141418), carbon = new THREE.Color(0x24242c), white = new THREE.Color(0xf1ece3),
+        rimC = new THREE.Color(0xc9ccd4), spokeC = new THREE.Color(0x2a2b31), helmetC = new THREE.Color(0xf2b233);
+    function zu(u) { return (u - 0.5) * L; }
+    function us(n, a, b) { var r = []; for (var k = 0; k <= n; k++) r.push(a + (b - a) * k / n); return r; }
+    // the nose, the tub round the driver and the engine cover, as one smooth piece
+    var cw = curve([[0.12, 0.08], [0.25, 0.14], [0.4, 0.18], [0.5, 0.29], [0.6, 0.29], [0.68, 0.16], [0.8, 0.1], [0.97, 0.06]]);
+    var cb = curve([[0.12, 0.2], [0.3, 0.17], [0.85, 0.19], [0.97, 0.22]]);
+    var ch = curve([[0.12, 0.14], [0.25, 0.36], [0.4, 0.76], [0.46, 0.8], [0.51, 0.5], [0.56, 0.42], [0.66, 0.36], [0.8, 0.26], [0.97, 0.1]]);
+    var tub = loft(us(36, 0.12, 0.97).map(function (u) {
+      var w = cw(u), y = cb(u), t = ch(u);
+      return { z: zu(u), u: u, pts: [[0, y], [w * 0.85, y], [w, y + t * 0.25], [w, y + t * 0.62], [w * 0.75, y + t * 0.95], [0, y + t]] };
+    }), function (seg, i) {
+      var u = 0.12 + (i + 0.5) / 36 * 0.85;
+      if (seg === 0) return carbon;
+      if (seg === 4 && u > 0.535 && u < 0.64) return dark;                // the cockpit opening
+      if (seg === 4 && u > 0.66 && u < 0.92) return white;                 // a stripe down the nose
+      return paint;
+    }, function () { return paint; });
+    // sidepods: wide at the front, tucked in towards the gearbox
+    var sw = curve([[0.2, 0.36], [0.3, 0.6], [0.52, 0.62], [0.58, 0.56]]), sh = curve([[0.2, 0.2], [0.3, 0.33], [0.5, 0.42], [0.58, 0.4]]);
+    var pods = loft(us(20, 0.2, 0.58).map(function (u) {
+      var w = sw(u), t = sh(u), y = 0.17;
+      return { z: zu(u), u: u, pts: [[0, y], [w * 0.95, y], [w, y + t * 0.3], [w, y + t * 0.7], [w * 0.85, y + t], [0, y + t]] };
+    }), function (seg) { return seg === 0 ? carbon : paint; }, function () { return dark; });
+    var parts = [tub, pods], cols = [null, null];
+    function add(g, c, x, y, z) { g.translate(x, y, z); parts.push(g); cols.push(c); }
+    add(rbox(Wd * 0.7, 0.05, L * 0.52, 0.02), carbon, 0, 0.12, zu(0.42));                          // floor
+    // front wing: main plane, two flaps, end plates
+    add(rbox(Wd - 0.06, 0.035, 0.42, 0.015), carbon, 0, 0.12, h - 0.22);
+    add(rbox(Wd - 0.5, 0.03, 0.2, 0.012), paint, 0, 0.18, h - 0.36);
+    add(rbox(Wd - 0.8, 0.03, 0.14, 0.012), white, 0, 0.23, h - 0.45);
+    [-1, 1].forEach(function (s) { add(rbox(0.03, 0.2, 0.5, 0.01), paint, s * (Wd / 2 - 0.04), 0.19, h - 0.25); });
+    // rear wing: main plane, flap, end plates and a single pylon
+    add(rbox(Wd * 0.52, 0.05, 0.36, 0.02), carbon, 0, 0.9, -h + 0.28);
+    add(rbox(Wd * 0.52, 0.04, 0.22, 0.015), paint, 0, 1.02, -h + 0.2);
+    [-1, 1].forEach(function (s) { add(rbox(0.03, 0.5, 0.6, 0.012), paint, s * Wd * 0.27, 0.86, -h + 0.28); });
+    add(rbox(0.05, 0.5, 0.1, 0.02), carbon, 0, 0.63, -h + 0.38);
+    add(rbox(0.02, 0.32, 0.9, 0.01), paint, 0, 0.98, zu(0.27));                                      // shark fin
+    // halo over the cockpit, driver's helmet, mirrors
+    var halo = new THREE.TorusGeometry(0.25, 0.028, 6, 18, Math.PI); halo.rotateX(Math.PI / 2);
+    add(halo, carbon, 0, 0.94, zu(0.585));
+    add(rbox(0.04, 0.24, 0.04, 0.015), carbon, 0, 0.82, zu(0.585) + 0.25);
+    var helmet = new THREE.SphereGeometry(0.15, 14, 10); add(helmet, helmetC, 0, 0.86, zu(0.565));
+    add(rbox(0.22, 0.06, 0.05, 0.02), dark, 0, 0.88, zu(0.565) + 0.12);                              // visor
+    [-1, 1].forEach(function (s) { add(rbox(0.14, 0.06, 0.04, 0.02), paint, s * 0.42, 0.78, zu(0.63)); });
+    // wishbones from the body out to each wheel
+    var wf = 1.45, wr = -1.55;
+    [[wf, 0.36], [wr, 0.46]].forEach(function (w) {
+      [-1, 1].forEach(function (s) {
+        var reach = Wd / 2 - w[1] / 2 - 0.1;
+        [0.3, 0.5].forEach(function (y, k) { var a = new THREE.BoxGeometry(reach, 0.025, 0.05); add(a, carbon, s * reach / 2, y + k * 0.02, w[0] + (k ? -0.05 : 0.05)); });
+      });
+    });
+    var shell = new THREE.Mesh(mergeGeos(parts, cols), paintMat({ vertexColors: true }));
+    shell.castShadow = true; body.add(shell);
+    var lamp = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.08, 0.04), new THREE.MeshBasicMaterial({ color: 0xff2a2a }));
+    lamp.position.set(0, 0.42, -h + 0.32); body.add(lamp);                                          // rain light
+    var spins = [], fronts = [], wheelM = paintMat({ vertexColors: true });
+    [[-1, wf, 0.36], [1, wf, 0.36], [-1, wr, 0.46], [1, wr, 0.46]].forEach(function (w) {
+      var pivot = new THREE.Group(); pivot.position.set(w[0] * (Wd / 2 - w[2] / 2), 0.38, w[1]);
+      var spin = new THREE.Mesh(makeWheel(0.38, w[2], dark, rimC, spokeC), wheelM);
+      spin.castShadow = true; pivot.add(spin); group.add(pivot);
+      spins.push(spin); if (w[1] > 0) fronts.push(pivot);
+    });
+    return { group: group, body: body, spins: spins, fronts: fronts, wheelR: 0.38 };
+  }
+  function makeCar(def) {
+    if (def.open) return makeOpenCar(def);
+    return makeRealCar(def);
   }
   var carObj = null;
   function rebuildCar() {
@@ -3039,7 +3135,7 @@ window.__apexBoot = function () {
         if (r.lap >= LAPS && r.finish == null) { r.finish = raceTime; if (finished) renderResult(); }
       }
       poseRival(r);
-      r.wheel += r.v * dt / 0.42;
+      r.wheel += r.v * dt / r.obj.wheelR;
       r.obj.spins.forEach(function (w) { w.rotation.x = r.wheel; });
 
       // contact with your car: push apart and share speed along the line between the two
@@ -3871,7 +3967,7 @@ window.__apexBoot = function () {
       else { r.x += dx * k; r.z += dz * k; r.h += angDiff(r.h, r.th) * k; }
       r.v = Math.hypot(r.tvx, r.tvz);
       r.obj.group.position.set(r.x, yAt(r.x, r.z), r.z); r.obj.group.rotation.y = r.h;
-      r.wheel += r.v * dt / 0.42;
+      r.wheel += r.v * dt / r.obj.wheelR;
       r.obj.spins.forEach(function (w) { w.rotation.x = r.wheel; });
       r.obj.fronts.forEach(function (p) { p.rotation.y = -r.steer * 0.45; });
     });
@@ -4198,7 +4294,7 @@ window.__apexBoot = function () {
     var spd = info.speed || 0, spf = clamp(spd / cur.maxV, 0, 1);
     carObj.group.position.set(car.x, car.y, car.z); carObj.group.rotation.y = car.h; carObj.group.rotation.x = state === 'menu' ? 0 : car.pitch;
     carObj.body.rotation.z = -car.steer * spf * 0.06;
-    wheelAng += (info.vf || 0) * dt / 0.42;
+    wheelAng += (info.vf || 0) * dt / carObj.wheelR;
     carObj.spins.forEach(function (w) { w.rotation.x = wheelAng; });
     carObj.fronts.forEach(function (p) { p.rotation.y = -car.steer * 0.45; });
 
