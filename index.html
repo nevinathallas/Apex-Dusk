@@ -1001,6 +1001,26 @@
   /* DRS and safety-car tags beside the lap time, clear of the best-lap gap */
   .hud .drs { top: calc(env(safe-area-inset-top, 0px) + 6vh); left: auto; right: calc(50% + 31vh); }
   .hud .drs.sc { top: calc(env(safe-area-inset-top, 0px) + 6vh); right: auto; left: calc(50% + 31vh); }
+  /* one message at a time under the timer: the corner's name gives way to a warning or to the engineer */
+  .hud:has(#toast.show) #corner, .hud:has(#boxCall:not([hidden])) #corner { opacity: 0 !important; }
+  .is-touch #toast { top: calc(env(safe-area-inset-top, 0px) + 21.6vh); }
+  /* the safety car tag takes the wings' place on the left (they are off behind it), clear of your position */
+  .hud .drs.sc { left: auto; right: calc(50% + 31vh); text-align: right; }
+  .is-touch .hud:not(:has(#map[hidden])) .fps { right: auto; left: 5px; top: calc(clamp(28px, 9.4vh, 60px) + 1.6vh + 4px); z-index: 1; }
+  /* narrow phones: fuel and tyres sit under the sector times, not under your thumb */
+  @media (max-aspect-ratio: 2/1) and (max-height: 500px) {
+    .is-touch .hud .drs.sc { font-size: clamp(9px, 2.75vh, 14px); padding: 0.2vh 1.1vh; }
+    .is-touch:not(.ctl-tilt) .hud .gauges { right: auto; bottom: auto; left: max(5vw, env(safe-area-inset-left, 0px)); top: calc(env(safe-area-inset-top, 0px) + 49.5vh); flex-direction: column; align-items: flex-start; gap: 0.8vh; }
+  }
+  /* bigger arrows in the lobby and the garage, with room for a thumb around them */
+  .is-touch #scr-lobby .stepper, .is-touch #scr-livery .stepper { overflow: visible; }
+  .is-touch #scr-lobby .stepper button, .is-touch #scr-livery .stepper button { position: relative; font-size: clamp(16px, 5vh, 24px); line-height: 1; padding: 0 4px; }
+  .is-touch #scr-lobby .stepper button::after, .is-touch #scr-livery .stepper button::after { content: ""; position: absolute; inset: -11px -10px; }
+  #scr-lobby .lob-modes button { font-size: clamp(10px, min(3.7vh, 1.7vw), 25px); }
+  #scr-lobby .lob-modes button[data-m="ch"] { font-size: clamp(8px, min(2.9vh, 1.35vw), 20px); }
+  /* something to act on (an old version, a race still running) goes to the top of the lobby */
+  #scr-lobby:not([hidden]):has(#lobbyMsg.alert) { grid-template-areas: "head head" "msg msg" "modes list" "set list" "ch list" "run run"; }
+  #lobbyMsg.alert { margin: 0; padding: 6px 12px; background: var(--gold); color: #111; font-weight: 700; border: 2px solid #111; max-width: none; }
   /* on a phone the tyre button already shows the next tyre, so the right column stays short */
   .is-touch .hud .nxt { display: none !important; }
   .is-touch .hud .strat { max-width: 30vw; }
@@ -2069,7 +2089,7 @@ window.__apexBoot = function () {
       hills: [[0.12,0],[0.2,16],[0.3,5],[0.42,22],[0.55,8],[0.66,18],[0.8,6],[0.92,0]], ramps: [0.36, 0.72] }
   ];
   var NTRACK = TRACKS.filter(function (t) { return !t.party; }).length; // tracks you can pick yourself
-  var GAME_VER = 52; // sent to the room, so the lobby can warn when friends run an older copy of the game
+  var GAME_VER = 53; // sent to the room, so the lobby can warn when friends run an older copy of the game
   function trackById(id) { for (var i = 0; i < TRACKS.length; i++) if (TRACKS[i].id === id) return i; return 0; }
   var THEMES = {
     neon: { hor: 0x7a3a8c, zen: 0x0e0b26, fog: 0x4a2a6a, sun: 0xff9ad5, sunDir: [-0.5, 0.12, -0.85], hill: 0x1d1740,
@@ -5642,7 +5662,7 @@ window.__apexBoot = function () {
     if (car.fuel <= 0.5) { // tow to the pit box
       place(BOX.x, BOX.z, BOX.h, wrapI(PB)); pit.cool = false;
       // in a race the tow keeps you in the lap you were on; before, the jump to the pits counted as driving there
-      if (raceOn) { pProg = Math.floor(pProg / N) * N + PB; raceLast = wrapI(PB); }
+      if (raceOn) { pProg = Math.floor(pProg / N) * N + PB; raceLast = wrapI(PB); lapCut = true; } // a lap with a tow is not a timed lap
       return;
     }
     // in the pit lane after your stop (or past your box) R puts the car back in the lane, so it cannot be used to skip the speed limit;
@@ -6515,9 +6535,9 @@ window.__apexBoot = function () {
       var slot = gridSlot(quali.grid && quali.grid.indexOf(look.name) >= 0 ? quali.grid.indexOf(look.name) : k);
       var r = { name: look.name, css: look.css, def: def, obj: makeCar(def, RIVAL_NUMS[k % RIVAL_NUMS.length]), vt: vt, top: top,
                 s: slot.i, lap: -1, off: slot.off, lane: (k % 3 - 1) * W * 0.44, v: 0, x: 0, z: 0, h: 0, wheel: 0, finish: null,
-                cmp: ['M', 'S', 'H'][k % 3], tw: 100, used: {}, pit: null, pitNext: null, bi: k, plan: [] };
+                cmp: ['M', 'S', 'H'][k % 3], tw: 100, fuel: 100, per: 0, used: {}, pit: null, pitNext: null, bi: k, plan: [] };
       r.used[r.cmp] = 1;
-      if (fm.on && !inParty) rivalStrategy(r, k);
+      if (fm.on && !inParty) rivalStrategy(r, k); else if (!inParty) r.per = stintLap(r);
       if (inParty) r.obj.group.traverse(function (o) { o.castShadow = false; }); // nine extra shadows cost too much
       scene.add(r.obj.group);
       rivals.push(r);
@@ -6542,6 +6562,10 @@ window.__apexBoot = function () {
       var target = Math.min(corner, r.top) * dmul * (party.on ? partyRivalMul(r, dt) : 1);
       if (fm.on) {
         r.tw = Math.max(0, r.tw - fPerLap(r.cmp) * r.v * dt / LEN);
+      }
+      var stint = stintOn(), worn = stint ? 0.9 + 0.1 * r.tw / 100 : 1; // worn tyres cost them top speed, as they do for you
+      if (stint) { target = Math.min(corner * worn, r.top * worn) * dmul; if (r.finish == null) { rivalUse(r, dt, target, i); if (r.fuel <= 0) target = Math.min(target, 14); } }
+      if (fm.on || stint) {
         if (r.pitNext && !r.pit && r.finish == null) { var ru = pitU(r.s); if (ru < P0 && ru > P0 - 90 / step) { r.pit = { ph: 'in', c: r.pitNext, t: 0, x: 0.2 + Math.random() * 0.7 }; r.pitNext = null; } }
       }
       if (r.finish != null) target = Math.min(target, 20);
@@ -6569,7 +6593,7 @@ window.__apexBoot = function () {
       var latR = r.pit ? 9 : 3.2;
       r.off += clamp(want - r.off, -latR * dt, latR * dt);
 
-      var rvx = r.top * dmul * (party.on ? 1.3 : 1), rA = r.def.accel * (r.acc || 1);
+      var rvx = r.top * dmul * worn * (party.on ? 1.3 : 1), rA = r.def.accel * (r.acc || 1);
       target = Math.min(target, rvx * 0.985); // the same top speed the player's car reaches on full throttle
       if (r.v < target) r.v = Math.min(target, r.v + Math.max(0, rA * Math.max(0, 1 - Math.pow(r.v / rvx, 1.6)) - airDrag(r.def.accel, rvx) * r.v * r.v) * dt); // the same curve as the player's car
       else r.v = Math.max(target, r.v - (r.spin ? 18 : r.def.open ? 34 : 24) * dt);
@@ -6579,6 +6603,7 @@ window.__apexBoot = function () {
         r.s -= N; r.lap++;
         if (r.lap >= LAPS && r.finish == null) { r.finish = raceTime; if (finished) renderResult(); }
         if (fm.on && r.finish == null) rivalPlan(r);
+        else if (stint && r.finish == null) stintPlan(r, rivals.indexOf(r));
       }
       poseRival(r);
       if (r.spinA) r.obj.group.rotation.y += r.spinA;
@@ -6607,6 +6632,26 @@ window.__apexBoot = function () {
         if (!r.pit) r.off = clamp(r.off - (nx * TZ[i] - nz * TX[i]) * ov * 0.4, 2 - W, W - 2);
       }
     });
+  }
+  // Race mode: the rivals burn fuel and wear tyres by the same rules as you, and stop when their tank will not reach the flag
+  function stintOn() { return raceOn && !fm.on && !party.on && !net.racing; }
+  function rivalUse(r, dt, target, i) {
+    var econ = 0.5 * Math.min(1, 3500 / LEN), spf = clamp(r.v / r.def.maxV, 0, 1);
+    r.fuel = Math.max(0, r.fuel - r.def.burn * econ * dt * (r.v < target + 0.5 ? 0.55 + 0.6 * spf : 0.04));
+    var slip = clamp(r.v * r.v / Math.max(RAD[i], 8) / r.def.grip / 8, 0, 1); // how much the car slides through this corner
+    r.tw = Math.max(0, r.tw - r.def.wear * econ * dt * (0.35 * spf + 1.5 * slip));
+  }
+  function stintLap(r) { // fuel for one lap, from the speeds this rival aims for
+    var econ = 0.5 * Math.min(1, 3500 / LEN), step = LEN / N, sum = 0;
+    for (var i = 0; i < N; i++) { var v = Math.max(8, Math.min(r.vt[i], r.top * 0.93)); sum += step / v * (0.55 + 0.6 * v / r.def.maxV); }
+    return r.def.burn * econ * sum;
+  }
+  function stintPlan(r, k) {
+    var lapNo = r.lap + 1, left = LAPS - r.lap;
+    if (lapNo > 1 && r.lapFuel != null && !r.fresh) r.per = Math.max(r.per * 0.6 + (r.lapFuel - r.fuel) * 0.4, (r.lapFuel - r.fuel) * 0.97);
+    r.fresh = false; r.lapFuel = r.fuel;
+    if (r.pit || r.pitNext || lapNo >= LAPS || r.fuel >= left * r.per * 1.03) return;
+    if (r.fuel < 2 * r.per * 1.05 || lapNo >= (k % 2 ? 1 : LAPS - 1)) r.pitNext = 'fuel'; // stop at the end of this lap
   }
   // Formula: each rival plans its race at the start: how many stops, on which laps, on which tyres. Every rival stops at least once.
   function pitAutoTick(dt) {
@@ -6694,7 +6739,9 @@ window.__apexBoot = function () {
     }
     if (p.ph === 'stop') {
       r.v = 0; p.t += dt;
-      if (p.t >= TIRE_TIME + p.x) { r.tw = 100; r.cmp = p.c; r.used[r.cmp] = 1; p.ph = 'out'; }
+      if (p.c === 'fuel') { // tank and tyres, for as long as your own stop takes
+        if (p.t >= Math.max(TIRE_TIME, (100 - r.fuel) / FUEL_RATE) + p.x) { r.tw = 100; r.fuel = 100; r.fresh = true; p.ph = 'out'; }
+      } else if (p.t >= TIRE_TIME + p.x) { r.tw = 100; r.cmp = p.c; r.used[r.cmp] = 1; p.ph = 'out'; }
       return { want: PS * BOXO, target: 0 };
     }
     if (u >= P1 || u < P0 - 5) { r.pit = null; return { want: r.lane, target: 99 }; }
@@ -7381,7 +7428,7 @@ window.__apexBoot = function () {
     quali.on = qualiWanted(); quali.over = false; quali.best = null; quali.ai = [];
     if (quali.on && net.racing) net.qt = {};
     raceOn = mode !== 'time' && !quali.on;
-    buildRacingLine();
+    car.tires = 100; buildRacingLine();
     buildDrsZones(); drs.ok = false; drs.open = false; drs.shut = false; drs.zone = -1; drs.mul = 1; drs.lastIdx = -1; drs.acc = 1; drs.bat = 1; drs.ot = false; drs.boost = false;
     if (quali.on && !net.racing) { setupRace(); quali.ai = rivals.map(function (r) { return { name: r.name, t: rivalQualiTime(r) }; }); }
     if (raceOn) setupRace(); else { clearRivals(); placeOnGrid(); }
@@ -8207,6 +8254,7 @@ window.__apexBoot = function () {
     $('lobReady').textContent = net.players.length + '/' + MAX_PLAYERS + ' ready';
     var stale = staleOnes();
     $('lobbyStart').disabled = stale.length > 0;
+    $('lobbyMsg').classList.toggle('alert', stale.length > 0 || (net.host && busy.length > 0));
     $('lobbyStart').textContent = busy.length && net.force ? 'End their race' : 'Start';
     var newer = stale.filter(function (p) { return p.ver > GAME_VER; }), older = stale.filter(function (p) { return !(p.ver > GAME_VER); });
     $('lobbyMsg').textContent = newer.length ? 'Your copy of the game is older than ' + newer[0].name + '\u2019s. Reload this page, then join again.'
@@ -8674,6 +8722,16 @@ window.__apexBoot = function () {
     ghost.rec = []; ghost.recT = 0;
   }
 
+  // a lap driven in a race goes on the leaderboard by the same rules as time attack: all the way round, inside the track limits
+  function raceLapDone(t) {
+    var ok = cps[1] && cps[2] && cps[3] && !lapCut && !party.on && t > 5;
+    cps = [false, false, false, false]; lapCut = false;
+    if (!ok) return -1;
+    var pos = boardAdd(TRACKS[tsel].id, { t: Math.round(t * 1000) / 1000, car: CARS[sel].id, m: mode, d: Date.now(), wet: !!(weather && weather.wet) });
+    if (pos === 0) sharePush();
+    return pos;
+  }
+  function cpTick() { var i = car.idx; for (var k = 1; k <= 3; k++) if (i >= N * k / 4 && i < N * k / 4 + N * 0.1) cps[k] = true; }
   function completeLap() {
     var t = raceTime - lapStart; lapStart = raceTime; laps++;
     hudLap(t, best);
@@ -8699,7 +8757,23 @@ window.__apexBoot = function () {
 
   // ---------- racing line: a smooth line through the corners, drawn as chevrons ahead of the car ----------
   // green: keep going, yellow: lift, red: brake now. 'brake' shows only the yellow and red parts.
-  var LINE = { off: null, vt: null, mesh: null, pos: null, col: null, n: 70 };
+  var LINE_MARGIN = 0.86, LINE_BRK = 26, LINE = { off: null, vt: null, R: null, tire: 1, mesh: null, pos: null, col: null, n: 70 };
+  // the speed each point of the line can be taken at, by the same rules that turn the car: how fast it can yaw at that speed,
+  // less on worn tyres, and for a car with little grip or in the wet, where it slides wider. Then braking back from each corner, a little gentler than the car can
+  function lineSpeeds() {
+    var d = CARS[sel], step = LEN / N, tire = LINE.tire = car.tires / 100, vt = new Float32Array(N), i;
+    var turn = d.steer * (0.75 + 0.25 * tire) * LINE_MARGIN * Math.min(1, Math.pow(d.grip / 7, 0.9)) * (weather.wet ? 0.93 : 1), lat = d.grip * 0.42 * 9.81 * 0.85 * (weather.wet ? 0.8 : 1), aero = d.open ? 0.0016 : 0.0005;
+    for (i = 0; i < N; i++) {
+      var R = LINE.R[i];
+      if (simOn()) { // the simulation handling: grip that grows with downforce
+        var den = 1 - lat * R * aero / 9.81;
+        vt[i] = Math.min(d.maxV, den > 0.05 ? Math.sqrt(lat * R / den) : d.maxV);
+      } else vt[i] = Math.min(d.maxV * 1.3, R * turn / (1 + 0.5 * R * turn / d.maxV)); // v / R = turn (1 - 0.5 v / maxV)
+    }
+    var brk = simOn() ? 20 : LINE_BRK;
+    for (var pass = 0; pass < 2; pass++) for (i = N - 1; i >= 0; i--) { var nx = vt[(i + 1) % N], lm = Math.sqrt(nx * nx + 2 * brk * step); if (vt[i] > lm) vt[i] = lm; }
+    LINE.vt = vt;
+  }
   function buildRacingLine() {
     var lim = Math.max(0.5, W - 1.3), o = new Float32Array(N), px = new Float32Array(N), pz = new Float32Array(N), it, i;
     // pull every point toward the middle of its neighbours, keeping it on the road: the line straightens through each corner
@@ -8711,18 +8785,14 @@ window.__apexBoot = function () {
       }
     }
     LINE.off = o;
-    // the speed the line can be taken at, for this car: corner limit, then braking back from each corner
-    var d = CARS[sel], step = LEN / N, lat = d.grip * 0.42 * 9.81 * 0.85 * (weather.wet ? 0.8 : 1), aero = d.open ? 0.0016 : 0.0005, vt = new Float32Array(N);
+    // the radius of the line at every point; the speeds come from lineSpeeds
+    var R0 = new Float32Array(N);
     for (i = 0; i < N; i++) {
       var ra = (i - 4 + N) % N, rb = (i + 4) % N, ax = sideX(ra, o[ra]), az = sideZ(ra, o[ra]), bx = sideX(rb, o[rb]), bz = sideZ(rb, o[rb]), cx = sideX(i, o[i]), cz = sideZ(i, o[i]);
       var e1 = Math.hypot(cx - ax, cz - az), e2 = Math.hypot(bx - cx, bz - cz), e3 = Math.hypot(bx - ax, bz - az), cr = Math.abs((cx - ax) * (bz - az) - (cz - az) * (bx - ax));
-      var R = cr < 1e-6 ? 1e6 : e1 * e2 * e3 / (2 * cr);
-      // downforce: grip grows with speed, so v^2 = lat R (1 + aero v^2 / g) gives v^2 = lat R / (1 - lat R aero / g)
-      var den = 1 - lat * R * aero / 9.81;
-      vt[i] = Math.min(d.maxV, den > 0.05 ? Math.sqrt(lat * R / den) : d.maxV);
+      R0[i] = cr < 1e-6 ? 1e6 : e1 * e2 * e3 / (2 * cr);
     }
-    for (var pass = 0; pass < 2; pass++) for (i = N - 1; i >= 0; i--) { var nx = vt[(i + 1) % N], lm = Math.sqrt(nx * nx + 2 * 20 * step); if (vt[i] > lm) vt[i] = lm; }
-    LINE.vt = vt;
+    LINE.R = R0; lineSpeeds();
     if (!LINE.mesh) {
       var g = new THREE.BufferGeometry();
       LINE.pos = new Float32Array(LINE.n * 9); LINE.col = new Float32Array(LINE.n * 9);
@@ -8739,11 +8809,13 @@ window.__apexBoot = function () {
     var show = assist.line !== 'off' && state === 'racing' && !party.on && LINE.off && LINE.off.length === N;
     m.visible = show;
     if (!show) return;
+    if (Math.abs(car.tires / 100 - LINE.tire) > 0.08) lineSpeeds();
+    var hot = simOn() ? 13 : 20, warm = simOn() ? 4 : 7;
     var step = LEN / N, v = Math.max(0, info.vf || 0), i0 = car.idx, every = Math.max(1, Math.round(2.6 / step)), used = 0;
     for (var k = 1; k <= LINE.n; k++) {
       var i = (i0 + k * every) % N, j = (i + Math.max(1, Math.round(1.2 / step))) % N, dist = k * every * step;
       var vt = LINE.vt[i], need = (v * v - vt * vt) / (2 * Math.max(dist, 1));
-      var c = need > 13 ? LINE_R : need > 4 ? LINE_Y : LINE_G;
+      var c = need > hot ? LINE_R : need > warm ? LINE_Y : LINE_G;
       var p = used * 9;
       if (assist.line === 'brake' && c === LINE_G) { for (var q = 0; q < 9; q++) LINE.pos[p + q] = 0; used++; continue; }
       // a chevron: two corners at the back, one point in front
@@ -9075,20 +9147,21 @@ window.__apexBoot = function () {
       if (state === 'racing') {
         var dI = car.idx - raceLast;
         if (dI > N / 2) dI -= N; else if (dI < -N / 2) dI += N;
-        pProg += dI; raceLast = car.idx;
+        pProg += dI; raceLast = car.idx; cpTick();
         racePos = 1;
         rivals.forEach(function (r) { if (!r.out && (r.finish != null || rivalProg(r) > pProg)) racePos++; });
         var lapNow = clamp(Math.floor(pProg / N) + 1, 1, LAPS);
         if (lapNow > raceLapShown) {
           if (fm.on) stratLap();
+          var bp = raceLapDone(raceTime - hudL.start);
           hudLap(raceTime - hudL.start, hudL.best); hudL.start = raceTime;
           raceLapShown = lapNow;
           $('lapLabel').textContent = 'Lap ' + lapNow + ' / ' + LAPS;
-          toast(lapNow === LAPS ? 'Final lap' : 'Lap ' + lapNow + ' / ' + LAPS, '');
+          toast(lapNow === LAPS ? 'Final lap' : 'Lap ' + lapNow + ' / ' + LAPS, bp === 0 ? 'Track record on this device' : bp > 0 ? 'Last lap: leaderboard P' + (bp + 1) : '');
           if (party.on) partyLap(lapNow);
         }
         if (pProg >= LAPS * N) {
-          if (!party.on) { hudLap(raceTime - hudL.start, hudL.best); hudL.start = raceTime; } // the last lap counts too
+          if (!party.on) { raceLapDone(raceTime - hudL.start); hudLap(raceTime - hudL.start, hudL.best); hudL.start = raceTime; } // the last lap counts too
           finishRace();
         }
       }
@@ -9101,7 +9174,7 @@ window.__apexBoot = function () {
     // lap logic (time attack)
     if (state === 'racing' && !raceOn && !bench.on) {
       var i = car.idx;
-      for (var k = 1; k <= 3; k++) if (i >= N * k / 4 && i < N * k / 4 + N * 0.1) cps[k] = true;
+      cpTick();
       if (lastIdx > N * 0.85 && i < N * 0.15 && cps[1] && cps[2] && cps[3]) completeLap();
       lastIdx = i;
       if (quali.on && laps >= Q_LAPS) qualiEnd();
