@@ -5862,7 +5862,8 @@ window.__apexBoot = function () {
       var skill = 1 - k * (inParty ? 0.012 : 0.035); // the rival on pole is the quickest
       // single-seaters have downforce: they corner faster and brake much later than the road cars
       var aero = base.open ? 1.28 : 1, brk = base.open ? 30 : 20;
-      var top = base.maxV * lv.top * skill * agg * (weather.wet ? 0.97 : 1), lat = lv.lat * aero * skill * agg * (weather.wet ? 0.8 : 1);
+      // every car has the player's top speed: difficulty and the order on the grid only change how fast they corner and brake
+      var top = base.maxV, lat = lv.lat * aero * skill * agg * (weather.wet ? 0.8 : 1);
       // target speed around the lap: corner limit, then brake early enough to reach it
       var vt = new Float32Array(N);
       for (var i = 0; i < N; i++) vt[i] = Math.min(top, Math.sqrt(lat * RAD[i]));
@@ -5929,9 +5930,9 @@ window.__apexBoot = function () {
       var latR = r.pit ? 9 : 3.2;
       r.off += clamp(want - r.off, -latR * dt, latR * dt);
 
-      var rvx = r.top * dmul * (party.on ? 1.3 : 1), rA = r.def.accel * 0.9;
+      var rvx = r.top * dmul * (party.on ? 1.3 : 1), rA = r.def.accel;
       target = Math.min(target, rvx * 0.985); // the same top speed the player's car reaches on full throttle
-      if (r.v < target) r.v = Math.min(target, r.v + Math.max(0.6, rA * Math.max(0, 1 - Math.pow(r.v / rvx, 1.6)) - airDrag(rA, rvx) * r.v * r.v) * dt);
+      if (r.v < target) r.v = Math.min(target, r.v + Math.max(0, rA * Math.max(0, 1 - Math.pow(r.v / rvx, 1.6)) - airDrag(rA, rvx) * r.v * r.v) * dt); // the same curve as the player's car
       else r.v = Math.max(target, r.v - (r.spin ? 18 : r.def.open ? 34 : 24) * dt);
       setBrakeLamps(r.obj, target < r.v - 0.5);
       r.s += r.v * dt / step;
