@@ -2,12 +2,12 @@
 (window.ApexUltraParts = window.ApexUltraParts || []).push(function (UL) {
   'use strict';
   var T = window.THREE, api, U, noise, tiles = null, tilesN = null, G = null, g = null, sm = function (a, b, x) { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
-  UL.world = function () { api = UL.api(); U = UL.U(); noise = U.uCloud.value; noise.anisotropy = 8; noise.needsUpdate = true; tiles = UL.texArray(['asphalt_a', 'gravel_a', 'grass_a', 'forest_a'], 1024); tilesN = UL.texArray(['asphalt_n', 'gravel_n', 'grass_n', 'forest_n'], 1024); if (UL.weak) NEAR = 42; makeForestMats(); };
+  UL.world = function () { api = UL.api(); U = UL.U(); noise = U.uCloud.value; noise.anisotropy = UL.lite ? 4 : 8; noise.needsUpdate = true; tiles = UL.texArray(['asphalt_a', 'gravel_a', 'grass_a', 'forest_a'], 1024); tilesN = UL.texArray(['asphalt_n', 'gravel_n', 'grass_n', 'forest_n'], 1024); if (UL.weak) NEAR = UL.lite ? 26 : 42; makeForestMats(); };
 
   // ---------------------------------------------------------------- one material for all ground: it decides what lies where from the distance to the road
   var GROUND_V = 'attribute vec4 aA, aB; attribute vec2 aD; varying vec4 vA, vB; varying vec2 vDd; varying vec3 vP;\n';
   var GROUND_F = 'precision mediump sampler2DArray; uniform sampler2D nz; uniform sampler2DArray tA, tN; uniform float uWet; varying vec4 vA, vB; varying vec2 vDd; varying vec3 vP; float gR; vec3 gN; float gMir = 0.0; float gAO;\n' +
-    'vec2 gX, gY; vec4 tl(sampler2DArray t, float L, vec2 p, float S, float k) { vec2 q = mat2(0.788, 0.616, -0.616, 0.788) * p; vec4 a = textureGrad(t, vec3(p / S, L), gX / S, gY / S), b = textureGrad(t, vec3(q / (S * 1.27) + 0.37, L), gX / (S * 1.27), gY / (S * 1.27)); return mix(a, b, k); }\n' +
+    'vec2 gX, gY; vec4 tl(sampler2DArray t, float L, vec2 p, float S, float k) {\n#ifdef LITE\n return textureGrad(t, vec3(p / S, L), gX / S, gY / S);\n#endif\n vec2 q = mat2(0.788, 0.616, -0.616, 0.788) * p; vec4 a = textureGrad(t, vec3(p / S, L), gX / S, gY / S), b = textureGrad(t, vec3(q / (S * 1.27) + 0.37, L), gX / (S * 1.27), gY / (S * 1.27)); return mix(a, b, k); }\n' +
     'float ln(float x, float a, float b, float w) { return smoothstep(a - w, a + w, x) * (1.0 - smoothstep(b - w, b + w, x)); }\n';
   var GROUND_M = 'vec2 p = vP.xz; gX = dFdx(p); gY = dFdy(p); vec4 n1 = texture2D(nz, p * 0.0041), n2 = texture2D(nz, p * 0.027), n3 = texture2D(nz, p * 0.21); float mixk = smoothstep(0.38, 0.62, n2.g); float vd = length(cameraPosition - vP);\n' +
     'float wA = 0.0, wV = 0.0, wG = 0.0, wF = 0.0, wR = 0.0; vec3 col = vec3(0.0); vec2 tilt = vec2(0.0); gR = 0.0; gAO = 1.0; float ao = 0.0;\n' +
@@ -34,7 +34,7 @@
     'if (wF > 0.01) { vec4 a = tl(tA, 3.0, p, 2.4, mixk), b = tl(tN, 3.0, p, 2.4, mixk); vec3 c = a.rgb * (0.80 + 0.35 * n2.r);\n#ifdef FARLAND\n float cv = texture2D(nz, p * 0.055).g, cw = texture2D(nz, p * 0.017).g; c = mix(vec3(0.120, 0.180, 0.100), vec3(0.225, 0.300, 0.140), cv * 0.7 + cw * 0.5 - 0.1); tilt += (vec2(dFdx(cv), dFdy(cv))) * 0.0;\n#endif\n c *= 1.0 - uWet * 0.2; col += c * wF; tilt += (b.rg - 0.5) * 1.2 * wF; ao += b.b * wF; gR += 0.95 * wF; }\n' +
     'gAO = clamp(ao, 0.0, 1.0); gN = vec3(tilt.x, 0.0, -tilt.y); diffuseColor.rgb = col * (0.55 + 0.45 * gAO);\n';
   function groundMat(def) {
-    var m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 }); m.userData.keep = 1; m.defines = Object.assign(m.defines || {}, def || {});
+    var m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 }); m.userData.keep = 1; m.defines = Object.assign(m.defines || {}, def || {}, UL.lite ? { LITE: '' } : {});
     m.onBeforeCompile = function (sh) {
       UL.share(sh); sh.uniforms.nz = { value: noise }; sh.uniforms.tA = { value: tiles }; sh.uniforms.tN = { value: tilesN };
       sh.vertexShader = GROUND_V + sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n vA = aA; vB = aB; vDd = aD; vP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -204,13 +204,13 @@
     var r = UL.rng(9173), list = [], Tr = g.TERR, x0 = Tr.x0, z0 = Tr.z0, x1 = x0 + (Tr.nx - 1) * Tr.cell, z1 = z0 + (Tr.nz - 1) * Tr.cell, C = 5.2, x, z;
     for (z = z0 + 6; z < z1 - 6; z += C) for (x = x0 + 6; x < x1 - 6; x += C) {
       var px = x + r() * C, pz = z + r() * C, q = nearTo(px, pz), o = q[0], w = o > 3.5 ? wood(px, pz, o) : 0, lone = r();
-      var keep = w > 0.35 ? (o < 34 ? 0.86 : o < 80 ? 0.52 : 0.28) * w : o > 7 && o < 120 && lone < 0.012 ? 1 : 0; if (r() > keep) continue;
+      var keep = w > 0.35 ? (o < 34 ? 0.86 : o < 80 ? 0.52 : 0.28) * w * (UL.lite ? 0.62 : 1) : o > 7 && o < 120 && lone < 0.012 ? 1 : 0; if (r() > keep) continue;
       if (g.inPitR(q[1], 10) && q[2] * g.PS < 0 && -q[2] * g.PS < -g.PAD_OUT + 40) continue;
       if (F.stands.some(function (s) { return Math.hypot(px - s[0], pz - s[1]) < s[2] / 2 + 30 && o < 32; })) continue;
       var t = r(), sp = fbm(px * 0.02 + 40, pz * 0.02), ty = sp > 0.52 || lone < 0.012 && w < 0.35 ? (t < 0.62 ? 2 : t < 0.8 ? 0 : 1) : (t < 0.08 ? 2 : t < 0.55 ? 0 : 1), h = (ty === 2 ? 9 + 6.5 * r() : 11 + 9.5 * r()) * (o < 12 ? 0.62 + 0.3 * r() : 1);
       list.push([px, g.terrainAt(px, pz) - 0.15, pz, h, r() * 6.283, ty, 0.86 + 0.34 * r(), 0.8 + 0.4 * r()]);
     }
-    var inner = list.length, M = 1050; for (var k = 0; k < 26000; k++) { x = x0 - M + r() * (x1 - x0 + 2 * M); z = z0 - M + r() * (z1 - z0 + 2 * M); if (x > x0 && x < x1 && z > z0 && z < z1) continue; var d = Math.max(x0 - x, x - x1, z0 - z, z - z1); if (r() > 1.05 - d / 1300 || farWood(x, z) < 0.5) continue; ty = r() < 0.3 ? 2 : r() < 0.5 ? 0 : 1; list.push([x, farH(x, z) - 1.2, z, (14 + 9 * r()) * (1 + d / 1600), r() * 6.283, ty, 0.86 + 0.34 * r(), 0.8 + 0.4 * r()]); }
+    var inner = list.length, M = 1050; for (var k = 0; k < (UL.lite ? 11000 : 26000); k++) { x = x0 - M + r() * (x1 - x0 + 2 * M); z = z0 - M + r() * (z1 - z0 + 2 * M); if (x > x0 && x < x1 && z > z0 && z < z1) continue; var d = Math.max(x0 - x, x - x1, z0 - z, z - z1); if (r() > 1.05 - d / 1300 || farWood(x, z) < 0.5) continue; ty = r() < 0.3 ? 2 : r() < 0.5 ? 0 : 1; list.push([x, farH(x, z) - 1.2, z, (14 + 9 * r()) * (1 + d / 1600), r() * 6.283, ty, 0.86 + 0.34 * r(), 0.8 + 0.4 * r()]); }
     trees = list; UL.stats.trees = [inner, list.length];
     var n = list.length, P = new Float32Array(n * 4), Q = new Float32Array(n * 4), quad = new T.PlaneGeometry(1, 1); quad.translate(0, 0.5, 0);
     list.forEach(function (t, i) { P.set([t[0], t[1], t[2], t[3]], i * 4); Q.set([t[4], t[5], t[6], t[7]], i * 4); });
@@ -367,9 +367,9 @@
   }
   UL.placesClear = function () { tufts = null; };
   function sow(cam) { // blades stand on a fixed grid of spots, so they stay put as you drive past
-    if (!tufts || tAt.distanceTo(cam.position) < 4) return; tAt.copy(cam.position); var N = g.N, st = g.LEN / N, best = 1e12, bi = 0, i, k = 0, a = tufts.geometry.attributes.iG.array, cx = cam.position.x, cz = cam.position.z;
+    if (UL.lite) CAP = 3000; if (!tufts || tAt.distanceTo(cam.position) < 4) return; tAt.copy(cam.position); var N = g.N, st = g.LEN / N, best = 1e12, bi = 0, i, k = 0, a = tufts.geometry.attributes.iG.array, cx = cam.position.x, cz = cam.position.z;
     for (i = 0; i < N; i += 3) { var dx = g.PX[i] - cx, dz = g.PZ[i] - cz, d = dx * dx + dz * dz; if (d < best) { best = d; bi = i; } } if (best > 60 * 60) { tufts.geometry.instanceCount = 0; return; }
-    var span = Math.round(26 / st), PER = 60;
+    var span = Math.round(26 / st), PER = UL.lite ? 14 : 60;
     for (var q = -span; q <= span && k < CAP; q++) { i = (bi + q + N) % N; for (var s = -1; s <= 1; s += 2) { if (s * g.PS < 0 && g.inPitR(i, 2)) continue; var ro = s > 0 ? g.ROP[i] : g.RON[i], as = s > 0 ? g.ASP[i] : g.ASN[i], gr = g.OUTS[i] === s && g.GRVL[i], lo = as > 0.25 ? as + 0.25 : 0.12, hi = gr ? Math.min(ro, Math.max(lo, 1.7)) : ro + 1.2; if (hi - lo < 0.2) continue; var h = i * 7919 + (s > 0 ? 13 : 4001);
         for (var j = 0; j < PER && k < CAP; j++) { h = (h * 16807 + 11) % 2147483647; var u = h / 2147483647; h = (h * 16807) % 2147483647; var v = h / 2147483647, o = lo + (hi - lo) * Math.pow(u, 1.25), e = g.W + g.K + o; if ((g.SAUS[i] & (s > 0 ? 1 : 2)) && o < g.SAUS_OUT + 0.1) continue; var j2 = (i + 1) % N; var x = g.sideX(i, s * e) * (1 - v) + g.sideX(j2, s * e) * v, z = g.sideZ(i, s * e) * (1 - v) + g.sideZ(j2, s * e) * v, ddx = x - cx, ddz = z - cz; if (ddx * ddx + ddz * ddz > 676) continue; a[k * 4] = x; a[k * 4 + 1] = g.PY[i] * (1 - v) + g.PY[j2] * v - 0.01; a[k * 4 + 2] = z; a[k * 4 + 3] = (h % 1000) / 1000; k++; } } }
     tufts.geometry.instanceCount = k; tufts.geometry.attributes.iG.needsUpdate = true; UL.stats.tufts = k;
@@ -511,7 +511,8 @@ window.ApexUltraMake = function () {
     if (o.noflip) t.flipY = false; return t;
   }
   function pixels(img, w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; var x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, w, h); return x.getImageData(0, 0, w, h).data; }
-  function texArray(names, S) { // several tiles in one texture, so the ground needs only two of them
+  function texArray(names, S) {
+    if (self.lite) S = S / 2; // several tiles in one texture, so the ground needs only two of them
     var d = new Uint8Array(S * S * 4 * names.length); names.forEach(function (n, k) { if (A[n]) d.set(pixels(A[n], S, S), k * S * S * 4); });
     var t = new T.DataTexture2DArray(d, S, S, names.length); t.format = T.RGBAFormat; t.type = T.UnsignedByteType; t.wrapS = t.wrapT = T.RepeatWrapping;
     t.minFilter = T.LinearMipmapLinearFilter; t.magFilter = T.LinearFilter; t.generateMipmaps = true; t.anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy()); t.needsUpdate = true; return t;
@@ -570,6 +571,7 @@ window.ApexUltraMake = function () {
   var rt = null, half = null, half2 = null, mips = [], rays = null, rays2 = null, passes = {}, qs, qc, qm, scale = 1, W = 0, H = 0, FX = { ao: 1, mb: 1, rays: 1 };
   var stats = { scale: 1, calls: 0, tris: 0 };
   function pass(fs, u, defs) {
+    if (self.touch) fs = 'precision highp sampler2D;\n' + fs; // phones read depth too coarsely unless told
     return new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: u, defines: defs || {}, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
       fragmentShader: 'varying vec2 vUv;\n' + fs });
   }
@@ -596,7 +598,7 @@ window.ApexUltraMake = function () {
     P.mb = pass(DEPTH + 'uniform mat4 pMat; uniform sampler2D tC, tA; uniform mat4 vInv, prevVP; uniform mat4 cInv[6]; uniform mat4 cPrev[6]; uniform vec4 cBox[6]; uniform float amt, aoK, wet, t; uniform vec2 size; uniform vec3 upV;\n' +
       'float ign(vec2 p);\n' +
       'vec3 mirror(vec3 c, float m, vec3 wp) { vec3 P = vpos(vUv), V = normalize(P); vec2 rp = wp.xz * 2.2; vec3 n = normalize(upV + 0.012 * vec3(sin(rp.x * 5.0 + t * 9.0) + sin(rp.y * 7.0 - t * 7.0), 0.0, sin(rp.y * 6.0 + t * 8.0)) ); vec3 r = reflect(V, n); if (r.z > 0.0) return c; float fr = 0.05 + 0.95 * pow(1.0 - max(dot(-V, n), 0.0), 4.0); float j = ign(gl_FragCoord.xy), s = 0.25 + 0.012 * -P.z; vec3 hit = vec3(0.0); float ok = 0.0; vec3 q = P;\n' +
-      '  for (int i = 0; i < 26; i++) { q += r * s * (i == 0 ? j : 1.0); s *= 1.17; vec4 pr = pMat * vec4(q, 1.0); vec2 u = pr.xy / pr.w * 0.5 + 0.5; if (u.x < 0.0 || u.x > 1.0 || u.y < 0.0 || u.y > 1.0) break; float z = vpos(u).z; if (q.z < z - 0.02 && q.z > z - s * 2.2 - 0.4) { hit = min(texture2D(tC, u).rgb, vec3(4.0)); ok = 1.0 - smoothstep(0.75, 1.0, abs(u.x * 2.0 - 1.0)); break; } }\n' +
+      '  for (int i = 0; i < ' + (self.lite ? 13 : 26) + '; i++) { q += r * s * (i == 0 ? j : 1.0); s *= ' + (self.lite ? '1.38' : '1.17') + '; vec4 pr = pMat * vec4(q, 1.0); vec2 u = pr.xy / pr.w * 0.5 + 0.5; if (u.x < 0.0 || u.x > 1.0 || u.y < 0.0 || u.y > 1.0) break; float z = vpos(u).z; if (q.z < z - 0.02 && q.z > z - s * 2.2 - 0.4) { hit = min(texture2D(tC, u).rgb, vec3(4.0)); ok = 1.0 - smoothstep(0.75, 1.0, abs(u.x * 2.0 - 1.0)); break; } }\n' +
       '  return mix(c, hit, ok * m * clamp(fr * 1.6 + 0.10, 0.0, 0.85)); }\n' +
       'float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }\nfloat ink(vec2 u, vec3 c) { float a = texture2D(tA, u).r; float l = dot(c, vec3(0.3, 0.6, 0.1)); return mix(1.0, a, aoK * (1.0 - 0.55 * smoothstep(0.3, 1.6, l))); }\n' +
       'void main() { vec4 c4 = texture2D(tC, vUv); vec3 c = c4.rgb; c *= ink(vUv, c); if (wet > 0.5 && c4.a < 0.97) { vec4 wq = vInv * vec4(vpos(vUv), 1.0); c = mirror(c, (1.0 - c4.a) / 0.9, wq.xyz); } if (amt <= 0.0) { gl_FragColor = vec4(c, 1.0); return; }\n' +
@@ -625,12 +627,21 @@ window.ApexUltraMake = function () {
       ' c = mix(c * 12.92, 1.055 * pow(max(c, 1e-5), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); c += (h(vUv + fract(t)) - 0.5) / 160.0; gl_FragColor = vec4(c, 1.0); }',
       { tC: t(), tB: t(), tR: t(), tD: t(), nearP: { value: 0.1 }, px: v2(), sun: v2(), expo: { value: 1 }, rayK: { value: 0 }, asp: { value: 1.7 }, t: { value: 0 }, flare: { value: 0 }, wet: { value: 0 }, grade: { value: new T.Vector3(1, 1, 1) }, sunC: { value: new T.Vector3(1, 1, 1) } });
   }
+  // phones and tablets: edges are smoothed in the finished picture, because the usual way costs too much memory there
+  var ldr = null;
+  function makeSmooth() {
+    passes.fx = pass('uniform sampler2D tC; uniform vec2 px;\nfloat L(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }\nvec3 S(vec2 o) { return texture2D(tC, vUv + o * px).rgb; }\n' +
+      'void main() { vec3 m = S(vec2(0.0)); float M = L(m), a = L(S(vec2(-0.75, -0.75))), b = L(S(vec2(0.75, -0.75))), c = L(S(vec2(-0.75, 0.75))), d = L(S(vec2(0.75, 0.75))); float lo = min(M, min(min(a, b), min(c, d))), hi = max(M, max(max(a, b), max(c, d)));\n' +
+      ' if (hi - lo < max(0.045, hi * 0.10)) { gl_FragColor = vec4(m, 1.0); return; }\n' +
+      ' vec2 r = vec2(-((a + b) - (c + d)), (a + c) - (b + d)); float k = max((a + b + c + d) * 0.03, 0.008); r = clamp(r / (min(abs(r.x), abs(r.y)) + k), -6.0, 6.0);\n' +
+      ' vec3 A = 0.5 * (S(r * -0.1667) + S(r * 0.1667)), B = A * 0.5 + 0.25 * (S(r * -0.5) + S(r * 0.5)); float q = L(B); gl_FragColor = vec4(q < lo || q > hi ? A : B, 1.0); }', { tC: { value: null }, px: { value: new T.Vector2() } });
+  }
   function sizeTargets(w, h) {
     if (rt && rt.width === w && rt.height === h) return;
-    [rt, half, half2, rays, rays2].concat(mips).forEach(function (x) { if (x) { if (x.depthTexture) x.depthTexture.dispose(); x.dispose(); } });
+    mips.forEach(function (m) { if (m.b) m.b.dispose(); }); [rt, half, half2, rays, rays2, ldr].concat(mips).forEach(function (x) { if (x) { if (x.depthTexture) x.depthTexture.dispose(); x.dispose(); } });
     W = w; H = h; var dt = new T.DepthTexture(w, h, T.UnsignedIntType);
     var o = { type: T.HalfFloatType, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: true, stencilBuffer: false, depthTexture: dt };
-    rt = new T.WebGLMultisampleRenderTarget(w, h, o); rt.samples = self.weak ? 2 : 4; rt.depthTexture = dt;
+    if (self.flat) { rt = new T.WebGLRenderTarget(w, h, o); ldr = RT(w, h, { type: T.UnsignedByteType }); } else { rt = new T.WebGLMultisampleRenderTarget(w, h, o); rt.samples = self.weak ? 2 : 4; } rt.depthTexture = dt;
     half = RT(w / 2, h / 2); half2 = RT(w / 2, h / 2); rays = RT(w / 4, h / 4); rays2 = RT(w / 4, h / 4); passes.lit = passes.lit || null; if (sizeTargets.lit) sizeTargets.lit.dispose(); sizeTargets.lit = RT(w, h);
     mips = []; var a = w, b = h; for (var i = 0; i < 6; i++) { a = a / 2; b = b / 2; if (b < 6) break; mips.push(RT(a, b)); }
   }
@@ -650,7 +661,7 @@ window.ApexUltraMake = function () {
     var jump = prevCam.distanceTo(cam.position) > 7 || still;
     u.tC.value = rt.texture; u.tD.value = rt.depthTexture; u.tA.value = half.texture; u.pInv.value.copy(cam.projectionMatrixInverse); u.vInv.value.copy(cam.matrixWorld); u.prevVP.value.copy(prevVP); u.size.value.set(W, H); u.aoK.value = FX.ao ? 0.92 : 0; u.amt.value = FX.mb && !jump ? 0.55 * Math.min(1.5, 0.0167 / Math.max(dt, 0.004)) : 0;
     u.wet.value = U.uWet.value; u.t.value = U.uTime.value % 100; u.upV.value.copy(U.uUpV.value); u.pMat.value.copy(cam.projectionMatrix);
-    draw(P.mb, lit);
+    if (self.lite && !FX.ao && !FX.mb && !U.uWet.value) lit = rt; else draw(P.mb, lit); // nothing to add: keep the picture as it is
     prevVP.copy(vp); prevCam.copy(cam.position); cars.forEach(function (c) { if (c && c.group) (c.group.userData.pm = c.group.userData.pm || new T.Matrix4()).copy(c.group.matrixWorld); });
     var src = lit; mips.forEach(function (m, i) { P.down.uniforms.tC.value = src.texture; P.down.uniforms.px.value.set(1 / src.width, 1 / src.height); P.down.uniforms.first.value = i ? 0 : 1; draw(P.down, m); src = m; });
     for (var i = mips.length - 2; i >= 0; i--) { if (!mips[i].b) mips[i].b = RT(mips[i].width, mips[i].height); P.up.uniforms.tC.value = src.texture; P.up.uniforms.tB.value = mips[i].texture; P.up.uniforms.px.value.set(1 / src.width, 1 / src.height); P.up.uniforms.k.value = 0.62; draw(P.up, mips[i].b); src = mips[i].b; }
@@ -662,15 +673,18 @@ window.ApexUltraMake = function () {
     o.tC.value = lit.texture; o.tB.value = src.texture; o.tR.value = rays.texture; o.px.value.set(1 / W, 1 / H); o.sun.value.set(sx, sy); o.asp.value = asp; o.expo.value = cur.exp; o.rayK.value = rk * 0.55; o.t.value = still ? 0.5 : U.uTime.value % 1; o.wet.value = U.uWet.value;
     o.flare.value = 0; o.grade.value.fromArray(cur.grade); o.sunC.value.fromArray(cur.sun);
     if (rk > 0.05 && sx > -0.1 && sx < 1.1 && sy > -0.1 && sy < 1.1) o.flare.value = rk * FX.flareVis;
-    draw(P.out, null);
+    draw(P.out, ldr);
+    if (ldr) { P.fx.uniforms.tC.value = ldr.texture; P.fx.uniforms.px.value.set(1 / W, 1 / H); draw(P.fx, null); }
   }
 
   // ---------------------------------------------------------------- lights: one sun, two shadow maps
   var far = null, farAt = new T.Vector3(1e9, 0, 0), NEARW = 34, FARW = 260;
+  var SM = 2048;
   function makeLights() {
-    var L = api.sunLight; L.shadow.mapSize.set(2048, 2048); if (L.shadow.map) { L.shadow.map.dispose(); L.shadow.map = null; }
+    if (self.lite) { SM = 1024; NEARW = 25; }
+    var L = api.sunLight; L.shadow.mapSize.set(SM, SM); if (L.shadow.map) { L.shadow.map.dispose(); L.shadow.map = null; }
     var c = L.shadow.camera; c.left = c.bottom = -NEARW; c.right = c.top = NEARW; c.near = 1; c.far = 420; c.updateProjectionMatrix(); L.shadow.bias = -0.00006; L.shadow.normalBias = 0.028;
-    far = new T.DirectionalLight(0xffffff, 0); far.castShadow = true; far.shadow.mapSize.set(2048, 2048); far.shadow.bias = -0.0012; far.shadow.normalBias = 0.45; far.shadow.autoUpdate = false;
+    far = new T.DirectionalLight(0xffffff, 0); far.castShadow = true; far.shadow.mapSize.set(SM, SM); far.shadow.bias = -0.0012; far.shadow.normalBias = 0.45; far.shadow.autoUpdate = false;
     c = far.shadow.camera; c.left = c.bottom = -FARW; c.right = c.top = FARW; c.near = 1; c.far = 1600; c.updateProjectionMatrix(); api.scene.add(far); api.scene.add(far.target);
   }
   var bx = new T.Vector3(), by = new T.Vector3(), ctr = new T.Vector3();
@@ -687,8 +701,8 @@ window.ApexUltraMake = function () {
   function lights() {
     var g = api.get(), cam = api.camera, fwd = tmpV.set(0, 0, -1).applyQuaternion(cam.quaternion); fwd.y = 0; fwd.normalize();
     var c = new T.Vector3(g.car.x, g.car.y, g.car.z), dc = cam.position.distanceTo(c); var p = dc < 30 ? c.clone().addScaledVector(fwd, 17) : cam.position.clone().addScaledVector(fwd, 24); p.y = c.y;
-    aim(api.sunLight, p, NEARW, 2048, 180);
-    if (farAt.distanceTo(cam.position) > 45 || lights.dirty) { lights.dirty = false; farAt.copy(cam.position); var q = cam.position.clone().addScaledVector(fwd, 120); q.y = c.y; aim(far, q, FARW, 2048, 800); far.shadow.needsUpdate = true;
+    aim(api.sunLight, p, NEARW, SM, 180);
+    if (farAt.distanceTo(cam.position) > 45 || lights.dirty) { lights.dirty = false; farAt.copy(cam.position); var q = cam.position.clone().addScaledVector(fwd, 120); q.y = c.y; aim(far, q, FARW, SM, 800); far.shadow.needsUpdate = true;
       if (hooks.shadowFar) { api.scene.updateMatrixWorld(); hooks.shadowFar(true); var gone = (self.cars || []).filter(function (g) { return g.visible; }); gone.forEach(function (g) { g.visible = false; }); // cars move on: the wide map is drawn too seldom for them
         shadowNow(cam); gone.forEach(function (g) { g.visible = true; }); hooks.shadowFar(false); } }
   }
@@ -708,7 +722,7 @@ window.ApexUltraMake = function () {
   var hooks = {}, slow = { t: 0, n: 0, wait: 6, up: 0 };
   function adapt(dt) { // hold the frame rate: first a smaller picture, then fewer extras
     if (isSoft || dt > 1) return; slow.t += dt; slow.n++; if (slow.t < 1.5) return; var f = slow.n / slow.t; slow.t = slow.n = 0; if (slow.wait > 0) { slow.wait -= 1.5; return; }
-    var goal = api.get().fpsCap === 30 ? 26 : 50;
+    var goal = api.get().fpsCap === 30 ? 26 : self.lite ? 42 : 50;
     if (f < goal) { if (scale > 0.62) { scale = Math.max(0.6, scale - 0.1); slow.wait = 1.5; } else if (FX.mb) { FX.mb = 0; slow.wait = 3; } else if (FX.ao && f < goal * 0.8) { FX.ao = 0; slow.wait = 3; } else if (FX.rays) { FX.rays = 0; slow.wait = 3; } else slow.spent = 1; }
     stats.scale = scale; stats.fps = f;
   }
@@ -723,16 +737,40 @@ window.ApexUltraMake = function () {
     var ac = R.autoClear; R.setRenderTarget(rt); R.render(api.scene, cam); stats.calls = R.info.render.calls; stats.tris = R.info.render.triangles;
     var sm = R.shadowMap.autoUpdate; R.shadowMap.autoUpdate = false; finish(dt, still); R.shadowMap.autoUpdate = sm; R.setRenderTarget(null); if (!still) stats.n = (stats.n || 0) + 1;
   }
+  // some phone browsers can't finish a many-sample picture that also keeps its depth: try a tiny one, and look at what comes out
+  function edges() {
+    var gl = R.getContext(), ok = false, S = 8, x = [];
+    function keep(k, o) { x.push([k, o]); return o; }
+    try {
+      while (gl.getError()) if (gl.isContextLost()) return false;
+      function buf(f) { var r = keep('Renderbuffer', gl.createRenderbuffer()); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, 4, f, S, S); return r; }
+      function pic(f, a, b) { var t = keep('Texture', gl.createTexture()); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, f, S, S, 0, a, b, null); [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(function (p) { gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST); }); return t; }
+      function fb() { var f = keep('Framebuffer', gl.createFramebuffer()); gl.bindFramebuffer(gl.FRAMEBUFFER, f); return f; }
+      gl.activeTexture(gl.TEXTURE0); var A = fb(); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, buf(gl.RGBA16F)); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, buf(gl.DEPTH_COMPONENT24));
+      var good = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+      gl.disable(gl.SCISSOR_TEST); gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE); gl.colorMask(true, true, true, true); gl.depthMask(true); gl.viewport(0, 0, S, S); gl.clearColor(0.25, 0.5, 0.75, 1); gl.clearDepth(0.25); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      var B = fb(), tc = pic(gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT), td = pic(gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tc, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, td, 0); good = good && gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+      gl.bindFramebuffer(gl.READ_FRAMEBUFFER, A); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, B); gl.blitFramebuffer(0, 0, S, S, 0, 0, S, S, gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT, gl.NEAREST);
+      var P = keep('Program', gl.createProgram()); [[gl.VERTEX_SHADER, 'void main() { gl_Position = vec4(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0, 0.0, 1.0); }'], [gl.FRAGMENT_SHADER, 'precision highp float; precision highp sampler2D; uniform sampler2D c, d; out vec4 o; void main() { ivec2 p = ivec2(gl_FragCoord.xy); o = vec4(texelFetch(c, p, 0).rg, texelFetch(d, p, 0).r, 1.0); }']].forEach(function (s) { var h = keep('Shader', gl.createShader(s[0])); gl.shaderSource(h, '#version 300 es\n' + s[1]); gl.compileShader(h); gl.attachShader(P, h); });
+      gl.linkProgram(P); gl.useProgram(P); gl.uniform1i(gl.getUniformLocation(P, 'c'), 0); gl.uniform1i(gl.getUniformLocation(P, 'd'), 1); gl.bindVertexArray(null);
+      var C = fb(), t8 = pic(gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t8, 0); gl.bindTexture(gl.TEXTURE_2D, tc); gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, td);
+      gl.drawArrays(gl.TRIANGLES, 0, 3); var q = new Uint8Array(4); gl.readPixels(4, 4, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, q);
+      ok = good && !gl.getError() && Math.abs(q[0] - 64) < 4 && Math.abs(q[1] - 128) < 4 && Math.abs(q[2] - 64) < 4; stats.edges = [good, q[0], q[1], q[2]].join(' ');
+    } catch (e) { ok = false; stats.edges = String(e); }
+    x.forEach(function (k) { gl['delete' + k[0]](k[1]); }); while (!gl.isContextLost() && gl.getError()) {} R.resetState(); return ok;
+  }
   function init(a) {
     api = a; R = a.renderer; if (!R.capabilities.isWebGL2 || !(R.extensions.get('EXT_color_buffer_float') || R.extensions.get('EXT_color_buffer_half_float'))) throw new Error('Ultra needs WebGL 2 with half-float targets'); var gn = String(a.gpuName || ''); self.weak = /intel|iris|uhd|hd graphics|vega|radeon\(tm\) graphics|radeon graphics|adreno|mali|apple/i.test(gn) && !/arc\(tm\) [ab]\d|nvidia|geforce|rtx|gtx/i.test(gn); T = window.THREE; U = makeUniforms(); U.uCloud.value = noiseTex(256); isSoft = !!a.softGpu; FX.flareVis = 1;
     R.info.autoReset = false; R.outputEncoding = T.LinearEncoding; R.toneMapping = T.NoToneMapping; R.setPixelRatio(1);
-    if (self.weak) { scale = 0.8; } patchChunks(); makePasses(); makeSky(); makeLights(); a.skyGroup.visible = false; on = true; self.on = true;
+    self.touch = !!a.touch; self.lite = !!a.lite; if (self.touch) self.weak = false; if (self.lite) { self.weak = true; FX.ao = FX.mb = 0; } else if (self.weak) { scale = 0.8; }
+    self.flat = self.lite || self.touch && !edges(); stats.flat = self.flat; patchChunks(); makePasses(); if (self.flat) makeSmooth(); makeSky(); makeLights(); a.skyGroup.visible = false; on = true; self.on = true;
     if (self.world) self.world(); return self;
   }
   function theme(look, wet) { setSky(wet ? SKIES.wet : look === 'golden' || look === 'classic' ? SKIES.gold : SKIES.day); api.skyGroup.visible = false; lights.dirty = true; if (hooks.theme) hooks.theme(); }
 
   var self = { on: false, preload: preload, init: init, theme: theme, frame: frame, stats: stats, FX: FX, hooks: hooks, convert: convert, std: std, wrap: wrap, share: share, tex: tex, texArray: texArray, noiseTex: noiseTex, rng: rng, model: model, assets: A, SKIES: SKIES, setSky: setSky,
-    U: function () { return U; }, spent: function () { return !!slow.spent; }, api: function () { return api; }, dirty: function () { lights.dirty = true; }, setScale: function (s) { scale = s; }, track: function () {}, car: function (c) { convert(c.group); return c; } };
+    U: function () { return U; }, spent: function () { return !!slow.spent; }, api: function () { return api; }, dirty: function () { lights.dirty = true; }, setScale: function (s) { scale = s; }, lite: false, track: function () {}, car: function (c) { convert(c.group); return c; } };
   (window.ApexUltraParts || []).forEach(function (f) { f(self); });
   return self;
 };
