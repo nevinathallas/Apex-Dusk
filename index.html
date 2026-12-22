@@ -151,6 +151,8 @@
   .drs.avail { background: var(--warn); color: #111; }
   .drs.sc { bottom: calc(env(safe-area-inset-bottom, 0px) + 160px); background: var(--warn); color: #111; animation: scBlink 1s steps(2) infinite; }
   @keyframes scBlink { 50% { background: #ff7a1a; } }
+  #scSkip { position: absolute; left: -2px; top: calc(100% + 0.8vh); white-space: nowrap; animation: none; pointer-events: auto; touch-action: manipulation; cursor: pointer; font: 900 clamp(11px, 3.2vh, 15px)/1 var(--display); font-style: italic; letter-spacing: 0.04em; padding: 1vh 1.6vh; min-height: 32px; border: 2px solid #111; background: #111; color: #ffd21f; vertical-align: middle; }
+  #scSkip[aria-pressed="true"] { background: rgba(17,17,17,0.35); color: #111; }
   .strat { margin-top: 6px; padding: 4px 8px; background: rgba(10, 26, 84, 0.72); border: 2px solid #111; font-family: var(--mono, monospace); font-size: 11px; line-height: 1.45; color: #fff; text-transform: uppercase; letter-spacing: 0.04em; max-width: 210px; }
   .strat .label { color: var(--warn); font-size: 10px; }
   .strat b { font-weight: 800; }
@@ -880,6 +882,7 @@
   .lobby-list li .pn { color: var(--gold); }
   .lobby-list li span:last-child { font-size: clamp(7px, 2.6vh, 15px); color: #45f06e; }
   .lobby-list li span.host { color: var(--gold); }
+  .lobby-list li span.old { color: #ffb347; }
   .lobby-list li.empty { opacity: 1; }
   .lobby-list li.empty span:nth-of-type(1) { color: rgba(255, 255, 255, 0.55); }
   #lobbyStart { font-size: clamp(20px, 9.4vh, 60px); padding: clamp(4px, 2vh, 14px) clamp(40px, 18vh, 120px); letter-spacing: 0; background: var(--red); clip-path: none; border: 3px solid #111; transform: skewX(-12deg); box-shadow: 3px 4px 0 #111; color: var(--gold); text-shadow: var(--ol); text-transform: uppercase; }
@@ -911,7 +914,14 @@
   #scr-lobby .scr-head h2 { font-size: clamp(24px, 9vh, 60px); }
   #scr-lobby .room-tag { margin-left: 3vh; }
   #scr-lobby .lob-modes button { font-size: clamp(10px, 3.7vh, 25px); }
-  .lob-set .seg-wrap:has(#lobTrackName) { order: 1; } .lob-set .seg-wrap:has(#lobLaps) { order: 2; } .lob-set .seg-wrap:has(#lobWear) { order: 3; }
+  .lob-set .seg-wrap:has(#lobTrackName) { order: 1; }
+  .lobby-list li.lob-map { display: flex !important; flex-direction: row; align-items: center; gap: 12px; height: auto !important; padding: 4px 0 0 !important; background: transparent !important; border: 0 !important; clip-path: none !important; }
+  .lobby-list li.lob-map::before { display: none; }
+  .lob-map canvas { flex: 0 0 auto; width: clamp(90px, 30vh, 190px); height: clamp(46px, 16vh, 96px); display: block; background: rgba(8, 20, 70, 0.55); border: 2px solid rgba(160, 190, 255, 0.35); }
+  .lobby-list li.lob-map span { display: flex; flex-direction: column; gap: 2px; font-size: clamp(9px, 3vh, 15px); color: #fff; text-transform: none; }
+  .lobby-list li.lob-map span b { font-family: var(--display); font-style: italic; font-weight: 900; text-transform: uppercase; color: var(--gold, #ffd21f); }
+  .lobby-list li.lob-map span em { font-style: normal; font-weight: 600; color: rgba(255,255,255,0.75); }
+  .lobby-list .old { color: #ffb347; } .lob-set .seg-wrap:has(#lobLaps) { order: 2; } .lob-set .seg-wrap:has(#lobWear) { order: 3; }
   .lob-set .seg-wrap:has(#lobTwo) { order: 4; } .lob-set .seg-wrap:has(#lobCt) { order: 5; } .lob-set .seg-wrap:has(#lobQ) { order: 6; }
   .lob-set .seg-wrap:has(#lobSc) { order: 7; } .lob-set .seg-wrap:has(#lobTyre) { order: 8; } .lob-set .seg-wrap:has(#lobCarName) { order: 8; } .lob-set .seg-wrap:has(#lobLivery) { order: 9; }
   #scr-main { padding-top: 2vh; }
@@ -1051,7 +1061,7 @@
   <div id="toast"></div>
   <div id="corner" aria-live="off"></div>
   <div class="drs" id="drsTag" hidden><span id="aeroTxt">CORNER</span><i class="bat"><b id="batBar"></b></i><span class="ot" id="otTxt" hidden>OT</span></div>
-  <div class="drs sc" id="scTag" hidden>SAFETY CAR</div>
+  <div class="drs sc" id="scTag" hidden><span id="scTxt">SAFETY CAR</span><button type="button" id="scSkip" hidden>SKIP</button></div>
   <div class="pit-panel" id="pitPanel" hidden>
     <h2>PIT STOP</h2>
     <div class="gauge" id="pitFuelG"><span class="label">Fuel</span><div class="gbar"><i id="pitFuelBar"></i></div><b id="pitFuelPct">0%</b></div>
@@ -2059,6 +2069,7 @@ window.__apexBoot = function () {
       hills: [[0.12,0],[0.2,16],[0.3,5],[0.42,22],[0.55,8],[0.66,18],[0.8,6],[0.92,0]], ramps: [0.36, 0.72] }
   ];
   var NTRACK = TRACKS.filter(function (t) { return !t.party; }).length; // tracks you can pick yourself
+  var GAME_VER = 51; // sent to the room, so the lobby can warn when friends run an older copy of the game
   function trackById(id) { for (var i = 0; i < TRACKS.length; i++) if (TRACKS[i].id === id) return i; return 0; }
   var THEMES = {
     neon: { hor: 0x7a3a8c, zen: 0x0e0b26, fog: 0x4a2a6a, sun: 0xff9ad5, sunDir: [-0.5, 0.12, -0.85], hill: 0x1d1740,
@@ -5592,6 +5603,7 @@ window.__apexBoot = function () {
   function setCam(v) {
     camMode = v === 'tcam' || v === 'eye' ? v : 'chase'; store('apex-dusk.cam', camMode); paintSeg('camSeg', camMode); camSnap = true;
     var b = document.getElementById('camBtn'); if (b) b.setAttribute('aria-pressed', camMode !== 'chase' ? 'true' : 'false');
+    camLabel();
   }
   // the driver's eye only exists in a car that has a cockpit view (the Formula car); the others go chase, over the head
   function eyeOk() { return !!(carObj && carObj.eye && carObj.head); }
@@ -5601,8 +5613,12 @@ window.__apexBoot = function () {
   }
   wireSeg('camSeg', setCam); setCam(camMode);
   $('camBtn').addEventListener('click', toggleCam);
+  $('scSkip').addEventListener('click', function (e) { e.stopPropagation(); scSkipPress(); });
+  // the pause menu's button names the camera in use, so a press there shows what it switched to
+  function camName() { return camMode === 'tcam' ? 'Over the head' : camMode === 'eye' ? "Driver's eye" : 'Chase'; }
+  function camLabel() { var b = document.getElementById('camBtn'); if (b && b.classList.contains('back-like')) { b.textContent = 'Camera: ' + camName(); b.setAttribute('aria-label', 'Switch camera, now ' + camName()); } }
   // the camera button lives in the pause menu
-  (function () { var pb = document.querySelector('#pause .pause-btns'), b = $('camBtn'); b.classList.remove('cam-btn'); b.classList.add('back-like'); b.textContent = 'Switch camera'; pb.insertBefore(b, $('pQuit')); })();
+  (function () { var pb = document.querySelector('#pause .pause-btns'), b = $('camBtn'); b.classList.remove('cam-btn'); b.classList.add('back-like'); pb.insertBefore(b, $('pQuit')); camLabel(); })();
   function setMapPref(v) { store('apex-dusk.map2', v); paintSeg('mapSeg', v); $('map').hidden = v !== 'on'; }
   wireSeg('mapSeg', setMapPref); setMapPref(recall('apex-dusk.map2') === 'off' ? 'off' : 'on');
   var wheelAng = 0, near = { i: 0, d: 0 };
@@ -6164,7 +6180,8 @@ window.__apexBoot = function () {
     if (sc.obj) { scene.remove(sc.obj.group); disposeGroup(sc.obj.group); sc.obj = null; }
     sc.on = false; sc.used = false; sc.ph = ''; sc.t = 0; sc.clearT = 0; sc.stopT = 0; sc.cap = Infinity; sc.pen = 0; sc.inc = null; sc.ahead = null; sc.passed = null; sc.net = false;
     net.scs = null; net.scSeen = null; net.scEnd = -99; rivals.forEach(function (r) { r.stopT = 0; });
-    var tg = document.getElementById('scTag'); if (tg) tg.textContent = 'SAFETY CAR';
+    var tg = document.getElementById('scTxt'); if (tg) tg.textContent = 'SAFETY CAR';
+    net.scVote = 0; net.scYes = 0; net.scAll = 0; net.scSeq = 0; sc.skip = false; var sb = document.getElementById('scSkip'); if (sb) { sb.hidden = true; sb.setAttribute('aria-pressed', 'false'); }
     var tag = document.getElementById('scTag'); if (tag) tag.hidden = true;
   }
   function scMakeCar() {
@@ -6234,6 +6251,8 @@ window.__apexBoot = function () {
     if (!sc.on) { sc.cap = Infinity; if (!tag.hidden) tag.hidden = true; return; }
     sc.t += dt;
     if (tag.hidden) tag.hidden = false;
+    setText('scTxt', sc.ph === 'in' ? 'SC IN THIS LAP' : 'SAFETY CAR');
+    scSkipPaint();
     // the safety car drives round at a steady pace, and waits for the leader if it is far behind
     var lead = scLeaderProg(), gl = (sc.p - lead) * step, i = Math.floor(((sc.p % N) + N) % N);
     var want = sc.ph === 'in' ? SCV * 1.6 : gl > 70 ? SCV * 0.5 : gl < 25 ? SCV * 1.2 : SCV;
@@ -6248,7 +6267,7 @@ window.__apexBoot = function () {
     }
     if (sc.ph === 'out') {
       if (scCauseClear()) sc.clearT += dt; else sc.clearT = 0;
-      if (sc.t > 20 && sc.clearT > 8 && (scBunched() || sc.t > 90)) { sc.ph = 'in'; sc.inAt = sc.p; toast('Safety car in', 'It leaves the track. Race on at the green flag.'); }
+      if ((sc.t > 20 && sc.clearT > 8 && (scBunched() || sc.t > 90)) || sc.skip) { sc.ph = 'in'; sc.inAt = sc.p; sc.skip = false; scInCall(); }
     } else if (sc.ph === 'in' && (sc.p - sc.inAt) * step > Math.min(600, LEN * 0.4)) {
       sc.on = false; sc.ph = 'gone'; if (sc.obj) sc.obj.group.visible = false;
       sc.cap = Infinity; tag.hidden = true;
@@ -6282,6 +6301,40 @@ window.__apexBoot = function () {
   // ----- online safety car, broadcast style: the game drives every car behind it for a lap or two, then the race goes on -----
   // the host decides when it comes out and when it goes in; every copy of the game drives its own car behind it
   var SCN_GAP = 20;
+  // skipping the safety car: offline it goes in at once; online every player still racing has to agree
+  function netScVotes(seq) {
+    var yes = !finished && net.scVote === seq ? 1 : 0, all = finished ? 0 : 1;
+    rivals.forEach(function (r) { if (r.remote && r.finish == null) { all++; if (r.skipK === seq) yes++; } });
+    return [yes, all];
+  }
+  function scSkipPaint() {
+    var b = $('scSkip'), show = sc.on && sc.ph === 'out' && state === 'racing' && !finished;
+    setHidden('scSkip', !show);
+    if (!show) return;
+    var txt;
+    if (sc.net) {
+      var mine = !!(net.scSeq && net.scVote === net.scSeq);
+      txt = (mine ? 'SKIP VOTED ' : 'SKIP ') + (net.scYes || 0) + '/' + (net.scAll || (1 + rivals.filter(function (r) { return r.remote && r.finish == null; }).length));
+      if (b.getAttribute('aria-pressed') !== String(mine)) b.setAttribute('aria-pressed', String(mine));
+    } else txt = 'SKIP';
+    if (b.textContent !== txt) b.textContent = txt;
+  }
+  function scSkipPress() {
+    if (!sc.on || sc.ph !== 'out' || state !== 'racing' || finished) return;
+    if (!sc.net) { sc.skip = true; return; }
+    if (!net.scSeq) return;
+    var seq = net.scSeq;
+    net.scVote = net.scVote === seq ? 0 : seq; // a second press takes the vote back
+    if (!net.host) net.scYes = Math.max(0, (net.scYes || 0) + (net.scVote ? 1 : -1));
+    net.sendT = 0; scSkipPaint();
+  }
+  // the race engineer warns before the restart, so the green flag never comes out of nowhere
+  function scInCall() {
+    toast('Safety car in this lap', 'Get ready for the restart');
+    boxS.rt = 6;
+    setText('boxCallMain', 'Safety car in this lap.'); setText('boxCallSub', 'Green flag soon \u00b7 no overtaking until the line');
+    setHidden('boxCall', false); radioSay('Safety car in this lap. Get ready for the restart.');
+  }
   function netLeader() {
     var best = state === 'racing' || state === 'finished' ? pProg : -1e9;
     rivals.forEach(function (r) { if (r.remote && r.finish == null) best = Math.max(best, r.prog); });
@@ -6294,6 +6347,9 @@ window.__apexBoot = function () {
   }
   function netScApply(v) {
     if (!Array.isArray(v) || v.length < 3 || !num(v[0], 1e6) || !num(v[1], 3) || !num(v[2], 1e7)) return;
+    // how many players want to skip it, sent by the host with every update
+    if (num(v[3], 9) && num(v[4], 9)) { net.scYes = v[3] | 0; net.scAll = v[4] | 0; }
+    net.scSeq = v[0];
     if (net.scSeen && net.scSeen[0] === v[0] && net.scSeen[1] === v[1]) return;
     net.scSeen = [v[0], v[1]];
     var ph = v[1] | 0, step = LEN / N;
@@ -6305,7 +6361,8 @@ window.__apexBoot = function () {
         if (!sc.obj) { sc.obj = scMakeCar(); scene.add(sc.obj.group); }
         sc.obj.group.visible = true;
         toast('SAFETY CAR', 'The game drives for you until the green flag');
-      } else if (ph === 2) toast('Safety car in this lap', 'Get ready for the restart');
+      }
+      if (ph === 2) scInCall();
     } else if (ph === 3 && sc.on) {
       sc.on = false; sc.net = false; sc.ph = 'gone'; if (sc.obj) sc.obj.group.visible = false;
       $('scTag').hidden = true; toast('GREEN FLAG', 'Race on!');
@@ -6333,8 +6390,16 @@ window.__apexBoot = function () {
           net.scs = [((cur && cur[0]) || 0) + 1, 1, (Math.floor(lead / N) + 2) * N];
           logEv('online safety car out: ' + stopped); netScSend(); netScApply(net.scs);
         }
-      } else if (cur[1] === 1 && lead >= cur[2] - N * 0.5) {
-        net.scs = [cur[0], 2, cur[2]]; netScSend(); netScApply(net.scs);
+      } else if (cur[1] === 1) {
+        // everyone racing agreed to skip: the safety car comes in at once, with the usual warning
+        var votes = netScVotes(cur[0]);
+        if (votes[0] !== cur[3] || votes[1] !== cur[4]) { cur = net.scs = [cur[0], 1, cur[2], votes[0], votes[1]]; netScSend(); netScApply(net.scs); }
+        var skip = votes[1] > 0 && votes[0] >= votes[1];
+        if (skip) logEv('online safety car skipped by vote ' + votes[0] + '/' + votes[1]);
+        if (skip || lead >= cur[2] - N * 0.5) {
+          var end = skip ? Math.min(cur[2], lead + Math.max(300, Math.min(600, LEN * 0.4)) / step) : cur[2];
+          net.scs = [cur[0], 2, end, votes[0], votes[1]]; netScSend(); netScApply(net.scs);
+        }
       } else if (cur[1] === 2 && lead >= cur[2]) {
         net.scs = [cur[0], 3, cur[2]]; net.scEnd = raceTime; netScSend(); netScApply(net.scs);
       }
@@ -6342,7 +6407,8 @@ window.__apexBoot = function () {
     if (!sc.on || !sc.net) return;
     sc.t += dt;
     if (tag.hidden) tag.hidden = false;
-    if (tag.textContent !== 'SAFETY CAR \u00B7 AUTO') tag.textContent = 'SAFETY CAR \u00B7 AUTO';
+    setText('scTxt', sc.ph === 'in' ? 'SC IN THIS LAP' : 'SAFETY CAR \u00B7 AUTO');
+    scSkipPaint();
     // the safety car itself, ahead of the leader
     var lead2 = netLeader(), gl = (sc.p - lead2) * step, i = Math.floor(((sc.p % N) + N) % N);
     var want = sc.ph === 'in' ? SCV * 1.3 : gl > 70 ? SCV * 0.5 : gl < 30 ? SCV * 1.2 : SCV;
@@ -6519,11 +6585,18 @@ window.__apexBoot = function () {
     if (bench.on) return;
     var u = pitU(car.idx), lat = PS * lateral(car.idx, car.x, car.z);
     if (!pitAuto.on) {
-      var into = (u >= P0 && u <= P0 + PTAP && lat < -(W + K) + 0.3) || (wallOn(u) && lat < wallLat(u));
+      // the limiter and the drive to your box take over only once you are behind the pit wall: until its nose you can still
+      // steer back onto the track
+      var into = wallOn(u) && lat < wallLat(u) - 0.8;
       if (into) { pitAuto.on = true; pitAuto.ph = u < PB ? 'in' : 'out'; toast('PIT LANE', 'Limiter on: 80 km/h' + (fm.on ? ' · ' + CMP[tyreSt.pick].name + ' tyres ready' : '')); }
       return;
     }
     if (pitAuto.ph === 'stop' && !pit.active) pitAuto.ph = 'out';
+    if (pitAuto.ph === 'in') {
+      var past = (u - PB) * (LEN / N), slow = (info.speed || 0) < 1;
+      pitAuto.stuckT = slow && !pit.active ? (pitAuto.stuckT || 0) + dt : 0;
+      if (past > 3 || pitAuto.stuckT > 1.5) { pitAuto.ph = 'out'; pitAuto.stuckT = 0; toast('Missed your box', 'Drive on to the pit exit'); }
+    }
     if (u >= P1 - 1 || u < P0 - 4) { pitAuto.on = false; pitAuto.ph = ''; }
     // the limiter: never faster than 80 km/h between the boards
     var spd = info.speed || 0;
@@ -7437,7 +7510,7 @@ window.__apexBoot = function () {
       var id = p.id | 0;
       if (id < 0 || id >= MAX_PLAYERS || seen[id]) return;
       seen[id] = true;
-      out.push({ id: id, name: cleanName(p.name), car: carIdx(p.car), lv: cleanLiv(p.lv), peer: typeof p.peer === 'string' ? p.peer.slice(0, 64) : '' });
+      out.push({ id: id, name: cleanName(p.name), car: carIdx(p.car), lv: cleanLiv(p.lv), peer: typeof p.peer === 'string' ? p.peer.slice(0, 64) : '', ver: num(p.ver, 1e4) ? p.ver : 0 });
     });
     return out;
   }
@@ -7512,7 +7585,7 @@ window.__apexBoot = function () {
   }
   function stateOf(s, id) {
     if (!s || typeof s !== 'object') return null;
-    return { id: id, x: s.x, z: s.z, h: s.h, vx: s.vx, vz: s.vz, st: s.st, p: s.p, f: s.f, q: s.q, b: s.b, a: s.a };
+    return { id: id, x: s.x, z: s.z, h: s.h, vx: s.vx, vz: s.vz, st: s.st, p: s.p, f: s.f, q: s.q, b: s.b, a: s.a, k: s.k };
   }
   // host: hand out seats by each guest's peer label, and keep the lobby in the host's own presence
   function pushHost() {
@@ -7526,7 +7599,7 @@ window.__apexBoot = function () {
       if (tok !== net.tok) { R.leave(); return; }
       net.R = R; net.code = code; net.seen = {};
       net.busy = false; net.on = true; net.host = true; net.id = 0; net.start = 0; net.deny = {};
-      net.players = [{ id: 0, name: myName, car: sel, lv: myLiv, peer: '' }]; net.track = tsel;
+      net.players = [{ id: 0, name: myName, car: sel, lv: myLiv, peer: '', ver: GAME_VER }]; net.track = tsel;
       logEv('online: room ' + code + ' opened in the Claude live room');
       netMsg('');
       mode = 'online';
@@ -7545,7 +7618,8 @@ window.__apexBoot = function () {
       if (q) {
         if (q.miss) { logEv('online: player ' + (q.id + 1) + ' back'); q.miss = 0; }
         var nm = cleanName(p.presence.name), cr = carIdx(p.presence.car), lv = cleanLiv(p.presence.lv);
-        if (q.name !== nm || q.car !== cr || JSON.stringify(q.lv) !== JSON.stringify(lv)) { q.name = nm; q.car = cr; q.lv = lv; changed = true; }
+        var vr = num(p.presence.ver, 1e4) ? p.presence.ver : 0;
+        if (q.name !== nm || q.car !== cr || q.ver !== vr || JSON.stringify(q.lv) !== JSON.stringify(lv)) { q.name = nm; q.car = cr; q.lv = lv; q.ver = vr; changed = true; }
         if (p.presence.s !== net.seen[p.peer]) { net.seen[p.peer] = p.presence.s; var m = stateOf(p.presence.s, q.id); if (m) onState(m); }
         return;
       }
@@ -7554,7 +7628,7 @@ window.__apexBoot = function () {
       if (net.players.length >= MAX_PLAYERS || net.racing) { net.deny[p.peer] = net.racing ? 'racing' : 'full'; changed = true; return; }
       var id = 1;
       while (net.players.some(function (o) { return o.id === id; })) id++;
-      net.players.push({ id: id, name: cleanName(p.presence.name), car: carIdx(p.presence.car), lv: cleanLiv(p.presence.lv), peer: p.peer });
+      net.players.push({ id: id, name: cleanName(p.presence.name), car: carIdx(p.presence.car), lv: cleanLiv(p.presence.lv), peer: p.peer, ver: num(p.presence.ver, 1e4) ? p.presence.ver : 0 });
       changed = true;
     });
     net.players.slice().forEach(function (q) {
@@ -7581,7 +7655,7 @@ window.__apexBoot = function () {
       if (tok !== net.tok) { R.leave(); return; }
       net.R = R; net.code = code; net.seen = {}; net.hostPeer = ''; net.lastHost = null;
       net.stage = 'looking for the host';
-      R.presence({ app: 'apex', code: code, role: 'guest', name: myName, car: sel, lv: myLiv });
+      R.presence({ app: 'apex', code: code, role: 'guest', name: myName, car: sel, lv: myLiv, ver: GAME_VER });
       net.timer = setTimeout(function () {
         if (tok !== net.tok || net.on) return;
         netFail(net.stage === 'looking for the host'
@@ -7739,7 +7813,7 @@ window.__apexBoot = function () {
       if (tok !== net.tok) return;
       clearTimeout(net.timer); net.timer = 0;
       net.busy = false; net.on = true; net.host = true; net.id = 0; net.code = code;
-      net.players = [{ id: 0, name: myName, car: sel, lv: myLiv }]; net.track = tsel;
+      net.players = [{ id: 0, name: myName, car: sel, lv: myLiv, ver: GAME_VER }]; net.track = tsel;
       logEv('online: room ' + code + ' opened as host');
       mode = 'online';
       showLobby();
@@ -7816,7 +7890,7 @@ window.__apexBoot = function () {
     var me = null;
     net.players.forEach(function (p) { if (p.id === c.apexId) me = p; });
     if (!me) return;
-    if (m.t === 'hi') { me.name = cleanName(m.name); me.car = carIdx(m.car); me.lv = cleanLiv(m.lv); sendLobby(); }
+    if (m.t === 'hi') { me.name = cleanName(m.name); me.car = carIdx(m.car); me.lv = cleanLiv(m.lv); me.ver = num(m.ver, 1e4) ? m.ver : 0; sendLobby(); }
     else if (m.t === 'car') { me.car = carIdx(m.car); if (m.lv) me.lv = cleanLiv(m.lv); sendLobby(); }
     else if (m.t === 'bests' && m.e) {
       mergeFriends([m.e]);
@@ -7857,7 +7931,7 @@ window.__apexBoot = function () {
       net.hostConn = c;
       watchLink(c, tok, true);
       var hi = false;
-      function sayHi() { if (!hi && tok === net.tok) { hi = true; try { c.send({ t: 'hi', name: myName, car: sel, lv: myLiv }); } catch (e) {} } }
+      function sayHi() { if (!hi && tok === net.tok) { hi = true; try { c.send({ t: 'hi', name: myName, car: sel, lv: myLiv, ver: GAME_VER }); } catch (e) {} } }
       c.on('open', sayHi);
       if (c.open) sayHi();
       c.on('data', function (m) { if (tok === net.tok) guestData(m, code); });
@@ -7921,7 +7995,7 @@ window.__apexBoot = function () {
   // ----- shared: lobby, start, and the other players' cars -----
   function netSend(msg) {
     if (net.R) {
-      if (msg.t === 's') net.R.presence({ s: { x: msg.x, z: msg.z, h: msg.h, vx: msg.vx, vz: msg.vz, st: msg.st, p: msg.p, f: msg.f, q: msg.q, b: msg.b, a: msg.a } });
+      if (msg.t === 's') net.R.presence({ s: { x: msg.x, z: msg.z, h: msg.h, vx: msg.vx, vz: msg.vz, st: msg.st, p: msg.p, f: msg.f, q: msg.q, b: msg.b, a: msg.a, k: msg.k } });
       else if (msg.t === 'car') net.R.presence({ car: msg.car, lv: msg.lv || myLiv });
       return;
     }
@@ -7941,8 +8015,9 @@ window.__apexBoot = function () {
       sw.style.background = p.lv && p.lv.c ? '#' + p.lv.c : SLOT_LOOK[p.id % SLOT_LOOK.length].css;
       pn.textContent = 'P' + (ol.children.length + 1); pn.className = 'pn';
       a.textContent = p.name + (p.id === net.id ? ' (you)' : '');
-      b.textContent = p.id === 0 ? '\u2605 Host' : 'Ready';
-      if (p.id === 0) b.className = 'host';
+      var oldV = p.id !== net.id && p.ver !== GAME_VER;
+      b.textContent = oldV ? 'Old version' : p.id === 0 ? '\u2605 Host' : 'Ready';
+      if (oldV) b.className = 'old'; else if (p.id === 0) b.className = 'host';
       li.appendChild(sw); li.appendChild(pn); li.appendChild(a); li.appendChild(b); ol.appendChild(li);
     });
     for (var k = net.players.length; k < MAX_PLAYERS; k++) {
@@ -7951,7 +8026,14 @@ window.__apexBoot = function () {
       txt.textContent = 'Open slot'; pe.textContent = 'P' + (k + 1); pe.className = 'pn';
       e.appendChild(gap); e.appendChild(pe); e.appendChild(txt); e.appendChild(document.createElement('span')); ol.appendChild(e);
     }
-    $('lobTrackName').textContent = TRACKS[trackIdx(net.track)].name;
+    // the layout of the circuit in play, under the players, so nobody has to know the circuits by name
+    var lt = TRACKS[trackIdx(net.track)], ml = document.createElement('li'), mc = document.createElement('canvas'), mt = document.createElement('span');
+    var mb = document.createElement('b'), me2 = document.createElement('em');
+    ml.className = 'lob-map'; ml.setAttribute('aria-label', 'Track layout: ' + lt.name); mc.setAttribute('aria-hidden', 'true');
+    mb.textContent = lt.name; me2.textContent = lt.tag + ' \u00B7 ' + (outlineLength(lt.pts) / 1000).toFixed(2) + ' km';
+    mt.appendChild(mb); mt.appendChild(me2); ml.appendChild(mc); ml.appendChild(mt); ol.appendChild(ml);
+    drawOutline(mc, lt);
+    $('lobTrackName').textContent = lt.name;
     $('lobTrackPrev').disabled = $('lobTrackNext').disabled = !net.host;
     $('lobTrackWho').textContent = net.host ? '' : '(the host picks)';
     $('lobCarName').textContent = CARS[sel].name;
@@ -7983,7 +8065,11 @@ window.__apexBoot = function () {
     }
     $('lobbyStart').hidden = !net.host;
     $('lobReady').textContent = net.players.length + '/' + MAX_PLAYERS + ' ready';
-    $('lobbyMsg').textContent = !net.host ? 'Waiting for the host to start the race.'
+    var stale = net.players.filter(function (p) { return p.id !== net.id && p.ver !== GAME_VER; });
+    var newer = stale.filter(function (p) { return p.ver > GAME_VER; }), older = stale.filter(function (p) { return !(p.ver > GAME_VER); });
+    $('lobbyMsg').textContent = newer.length ? 'Your copy of the game is older than ' + newer[0].name + '\u2019s. Reload this page, then join again.'
+      : older.length ? older.map(function (p) { return p.name; }).join(', ') + (older.length > 1 ? ' have' : ' has') + ' an older version of the game. Reload the page and join again, so everyone races the same cars.'
+      : !net.host ? 'Waiting for the host to start the race.'
       : net.players.length < 2 ? 'Share the code. Your friends pick Online race, type it, and press Join room.'
       : f ? 'Start when everyone is in. Formula rules, ' + R.laps + ' laps, everyone in the Formula car.'
       : 'Start when everyone is in. Three laps.';
@@ -8063,6 +8149,7 @@ window.__apexBoot = function () {
     r.steer = num(m.st, 1) ? m.st : 0;
     r.prog = m.p;
     var am = num(m.a, 3) ? m.a | 0 : 0; r.drsOpen = !!(am & 1); r.boost = !!(am & 2);
+    r.skipK = num(m.k, 1e6) ? m.k : 0;
     if (num(m.b, 3600) && m.b > 5 && r.best !== m.b) { r.best = m.b; if (finished && net.rules.tt) renderResult(); }
     if (r.finish == null && num(m.f, 36000) && m.f > 0) { r.finish = m.f; if (finished) renderResult(); }
   }
@@ -8133,7 +8220,7 @@ window.__apexBoot = function () {
     netSend({ t: 's', id: net.id, x: r2(car.x), z: r2(car.z), h: Math.round(car.h * 1000) / 1000, vx: r2(car.vx), vz: r2(car.vz),
               st: r2(car.steer), p: r2(pProg), f: finished ? Math.round(finished.time * 1000) / 1000 : null,
               q: quali.on && quali.best != null ? Math.round(quali.best * 1000) / 1000 : null,
-              b: hudL.best != null ? Math.round(hudL.best * 1000) / 1000 : null, a: (drs.open ? 1 : 0) + (drs.boost ? 2 : 0) });
+              b: hudL.best != null ? Math.round(hudL.best * 1000) / 1000 : null, a: (drs.open ? 1 : 0) + (drs.boost ? 2 : 0), k: net.scVote || 0 });
   }
 
   $('netCreate').addEventListener('click', function () { netOpen(true); });
@@ -8808,7 +8895,7 @@ window.__apexBoot = function () {
           pit.active = false; pit.cool = true; $('pitPanel').hidden = true;
           toast('Pit stop ' + pit.t.toFixed(1) + ' s', 'Full tank and new tires. Go!');
         }
-      } else if (!pit.cool && bd < 2.8 && info.speed < 2.2) {
+      } else if (!pit.cool && bd < (pitAuto.on && pitAuto.ph === 'in' ? 5 : 2.8) && info.speed < 2.2) {
         pit.active = true; pit.t = 0; car.vx = car.vz = 0; $('pitPanel').hidden = false;
         if (fm.on) { if (!tyreSt.chosen) tyreSt.pick = fSuggest(); paintPitCmp(); }
         pitAuto.on = true; pitAuto.ph = 'stop';
