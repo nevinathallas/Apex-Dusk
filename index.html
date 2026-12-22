@@ -4018,325 +4018,713 @@ window.__apexBoot = function () {
     if (obj.glows) obj.glows.forEach(function (g) { g.visible = on; });
   }
   function makeOpenCar(def, num) {
-    // A modern single-seater, generic: proportions of a current grand-prix car (5.0 m long here, 1.95 m wide,
-    // 3.2 m wheelbase, 0.72 m tyres on low-profile rims), with no real team's shapes or markings.
+    // A 2026-rules single-seater, generic: 3.4 m wheelbase, 1.9 m wide, 18-inch rims, 280/375 tyres, no beam wing, no
+    // wheel arches, wake boards behind the front tyres, active flaps front and rear. No real team's shapes or markings.
+    // +z is the nose, +y up. Uses only the helpers around it: curve, mergeGeos, rbox, carMats, wordImg, putWord...
     var group = new THREE.Group(), body = new THREE.Group();
     group.rotation.order = 'YXZ'; group.add(body);
-    var L = def.len, Wd = def.wid, h = L / 2;
-    var paint = new THREE.Color(def.color), dark = new THREE.Color(0x111114), carbon = new THREE.Color(0x1c1d22), carbon2 = new THREE.Color(0x2a2b32),
-        white = new THREE.Color(0xf1ece3), helmetC = new THREE.Color(def.accent || '#f2b233');
-    var light = lum(paint) > 0.5, accentHex = def.accent || (light ? '#16161b' : '#f4f1ea'), accentC = new THREE.Color(accentHex);
-    var paint2 = paint.clone().multiplyScalar(0.8), darkTone = paint.clone().multiplyScalar(0.35).lerp(new THREE.Color(0x15161c), 0.35);
-    var ZF = 1.5, ZR = -1.7, RW = 0.36, TWF = 0.34, TWR = 0.42;                // axles, tyre radius and widths
-    var XF = Wd / 2 - TWF / 2, XR = Wd / 2 - TWR / 2;                          // wheel centre lines
-    var parts = [], cols = [];
-    function add(g, c, x, y, z) { if (x || y || z) g.translate(x || 0, y || 0, z || 0); parts.push(g); cols.push(c); }
-    function strut(a, b, t, c) {
-      var dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], len = Math.sqrt(dx * dx + dy * dy + dz * dz);
-      var g = new THREE.CylinderGeometry(t / 2, t / 2, len, 6);
-      var q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(dx / len, dy / len, dz / len));
-      g.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(q)); g.translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2); parts.push(g); cols.push(c);
-    }
-    function plate(pts, t, x, c) { var g = sideShape(pts, t, Math.min(0.006, t * 0.3)); g.translate(x, 0, 0); parts.push(g); cols.push(c); }
-    // a wing swept along a path of leading-edge points: the section is a thin cambered foil whose chord runs back
-    // (and up by aoa); the thickness always stands square to the path, so a tip that turns down becomes an end plate
-    function sweep(path, chord, thick, camber, aoa, c, closeEnds) {
-      var n = 7, sec = [];
-      for (var k = 0; k <= n; k++) {
-        var xx = 0.5 - 0.5 * Math.cos(Math.PI * k / n), yt = 5 * thick * (0.2969 * Math.sqrt(xx) - 0.126 * xx - 0.3516 * xx * xx + 0.2843 * xx * xx * xx - 0.1036 * xx * xx * xx * xx), yc = camber * 4 * xx * (1 - xx);
-        sec.push([xx, yc, yt]);
-      }
-      var pos = [], idx = [], M = path.length, S = 2 * n; // ring: upper surface LE->TE, lower TE->LE (TE shared once)
-      var ch = typeof chord === 'function' ? chord : function () { return chord; }, ao = typeof aoa === 'function' ? aoa : function () { return aoa; };
-      for (var i = 0; i < M; i++) {
-        var p = path[i], pa = path[Math.max(0, i - 1)], pb = path[Math.min(M - 1, i + 1)];
-        var tx = pb[0] - pa[0], ty = pb[1] - pa[1], tz = pb[2] - pa[2], tl = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1; tx /= tl; ty /= tl; tz /= tl;
-        var a = ao(i / (M - 1)), dx = 0, dy = Math.sin(a), dz = -Math.cos(a);
-        // n = t x d, then d made square to t
-        var nx = ty * dz - tz * dy, ny = tz * dx - tx * dz, nz = tx * dy - ty * dx, nl = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; nx /= nl; ny /= nl; nz /= nl;
-        if (ny < 0 || (Math.abs(ny) < 1e-3 && nx * (p[0] >= 0 ? 1 : -1) < 0)) { nx = -nx; ny = -ny; nz = -nz; }
-        var cl = ch(i / (M - 1));
-        for (k = 0; k <= n; k++) { var s = sec[k]; pos.push(p[0] + cl * (s[0] * dx + (s[1] + s[2]) * nx), p[1] + cl * (s[0] * dy + (s[1] + s[2]) * ny), p[2] + cl * (s[0] * dz + (s[1] + s[2]) * nz)); }
-        for (k = n - 1; k >= 1; k--) { s = sec[k]; pos.push(p[0] + cl * (s[0] * dx + (s[1] - s[2]) * nx), p[1] + cl * (s[0] * dy + (s[1] - s[2]) * ny), p[2] + cl * (s[0] * dz + (s[1] - s[2]) * nz)); }
-      }
-      for (i = 0; i < M - 1; i++) for (k = 0; k < S; k++) {
-        var a0 = i * S + k, b0 = i * S + (k + 1) % S, c0 = (i + 1) * S + k, d0 = (i + 1) * S + (k + 1) % S;
-        idx.push(a0, c0, b0, b0, c0, d0);
-      }
-      if (closeEnds !== false) [0, M - 1].forEach(function (e) { for (k = 1; k < S - 1; k++) { if (e === 0) idx.push(e * S, e * S + k + 1, e * S + k); else idx.push(e * S, e * S + k, e * S + k + 1); } });
-      var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx);
-      g = g.toNonIndexed(); g.computeVertexNormals(); parts.push(g); cols.push(c);
-      return g;
-    }
-    // path helpers: a span with its outer parts rising and swept back
-    function span(x0, x1, nseg, fy, fz) { var r = []; for (var k = 0; k <= nseg; k++) { var x = x0 + (x1 - x0) * k / nseg; r.push([x, fy(Math.abs(x)), fz(Math.abs(x))]); } return r; }
+    var paint = new THREE.Color(def.color), light = lum(paint) > 0.5;
+    var accentHex = def.accent || (light ? '#16161b' : '#f4f1ea');
+    var dark = new THREE.Color(0x08080a), carbon = new THREE.Color(0x1f2025), carbon2 = new THREE.Color(0x2f3138), metalC = new THREE.Color(0x8d9098);
+    var darkTone = paint.clone().multiplyScalar(0.22).lerp(new THREE.Color(0x101116), 0.78);
+    var ZF = 1.68, ZR = -1.72, RW = 0.355, TWF = 0.3, TWR = 0.39, HALF = 0.95;  // axles, tyre radius and widths, half the car's width
+    var XF = HALF - TWF / 2, XR = HALF - TWR / 2;
     function smooth(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
 
-    // ---------------- the spine: nose, cockpit, airbox and engine cover in one loft ----------------
-    // stations along z (nose to tail): bottom y, lower half width, shoulder y, top half width, top y, cockpit dip
-    var ST = [
-      [2.36, 0.13, 0.075, 0.2, 0.06, 0.27, 0],
-      [2.2, 0.13, 0.09, 0.23, 0.07, 0.31, 0],
-      [1.9, 0.14, 0.11, 0.28, 0.085, 0.38, 0],
-      [1.55, 0.15, 0.13, 0.33, 0.1, 0.44, 0],
-      [1.2, 0.13, 0.15, 0.37, 0.115, 0.48, 0],
-      [0.85, 0.1, 0.2, 0.45, 0.15, 0.57, 0],
-      [0.55, 0.09, 0.235, 0.52, 0.17, 0.63, 0],
-      [0.44, 0.09, 0.25, 0.56, 0.18, 0.645, 1],
-      [0.15, 0.09, 0.27, 0.58, 0.19, 0.65, 1],
-      [-0.1, 0.09, 0.28, 0.6, 0.19, 0.655, 1],
-      [-0.22, 0.09, 0.285, 0.62, 0.14, 0.8, 0],
-      [-0.36, 0.09, 0.285, 0.62, 0.105, 0.93, 0],
-      [-0.56, 0.09, 0.28, 0.6, 0.095, 0.89, 0],
-      [-0.82, 0.09, 0.26, 0.56, 0.085, 0.79, 0],
-      [-1.12, 0.1, 0.23, 0.5, 0.075, 0.67, 0],
-      [-1.42, 0.12, 0.19, 0.44, 0.07, 0.56, 0],
-      [-1.68, 0.15, 0.15, 0.4, 0.07, 0.49, 0],
-      [-1.9, 0.2, 0.12, 0.38, 0.07, 0.44, 0],
-      [-2.1, 0.24, 0.09, 0.36, 0.06, 0.4, 0],
-      [-2.3, 0.27, 0.06, 0.35, 0.045, 0.37, 0]
-    ];
-    var stC = [1, 2, 3, 4, 5].map(function (k) { return curve(ST.slice().reverse().map(function (r) { return [r[0], r[k]]; })); });
-    function lerpST(z) {
-      var r = [z]; stC.forEach(function (f) { r.push(f(z)); });
-      var dip = 0; for (var i = 0; i < ST.length - 1; i++) if (z <= ST[i][0] && z >= ST[i + 1][0]) dip = (ST[i][6] && ST[i + 1][6]) ? 1 : 0;
-      r.push(dip); return r;
+    // ---------------- one picture holds the whole livery ----------------
+    // rows 0-440: chassis and engine cover (v runs round from the belly, up the +x side, over the top and down); 440-700 and
+    // 700-960: the +x and -x sidepods; 960-1024: plain swatches; 1024-1280: rear end plates, the top flap's underside, helmet
+    var TW = 1536, TH = 1280, Z0 = -2.15, ZL = 4.9;
+    var SW = { paint: 0, accent: 1, dark: 2, helmet: 3, shade: 4, white: 5 };  // the six swatches, left to right
+    function uOf(z) { return (z - Z0) / ZL; }
+    function rowV(row) { return 1 - row / TH; }
+    var pg = [], cg = [], cc = [];   // painted parts (with uv), carbon and other plain parts (with colours)
+    function carb(g, c, x, y, z) { if (x || y || z) g.translate(x || 0, y || 0, z || 0); cg.push(g); cc.push(c); return g; }
+    function painted(g, sw, x, y, z) {
+      if (x || y || z) g.translate(x || 0, y || 0, z || 0);
+      var n = g.attributes.position.count, uv = new Float32Array(n * 2);
+      for (var i = 0; i < n; i++) { uv[i * 2] = (SW[sw] + 0.5) / 6; uv[i * 2 + 1] = rowV(992); }
+      g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); pg.push(g); return g;
     }
-    var PAINT = { b: 'paint', c: paint }, CARB = { b: 'trim', c: carbon }, HOLE = { b: 'trim', c: dark };
-    var NR = 64, rings = [];
-    for (var ri = 0; ri <= NR; ri++) {
-      var z = ST[ST.length - 1][0] + (ST[0][0] - ST[ST.length - 1][0]) * ri / NR, s = lerpST(z);
-      var yb = s[1], w = s[2], ys = s[3], wt = s[4], yt = s[5], dip = s[6] > 0.5;
-      var pts;
-      if (dip) {
-        // the cockpit: the sides come up to a rim, and inside it drops to the seat
-        pts = [[0, yb], [w * 0.7, yb], [w * 0.97, yb + (ys - yb) * 0.35], [w, ys], [w * 0.93, yt - 0.015], [w * 0.62, yt], [w * 0.5, yt - 0.09], [w * 0.2, yt - 0.2], [0, yt - 0.22]];
-      } else {
-        var mid = Math.min(yt - 0.03, ys + (yt - ys) * 0.55), wm = wt + (w - wt) * 0.35;
-        pts = [[0, yb], [w * 0.7, yb], [w * 0.97, yb + (ys - yb) * 0.35], [w, ys], [wm, mid], [wt, yt - Math.min(0.06, (yt - ys) * 0.3)], [wt * 0.72, yt - 0.012], [wt * 0.35, yt], [0, yt]];
+    // give flat-faced parts a place in the picture: where(x, y, z, nx, ny) returns [column, row], or null to keep the plain colour
+    function mapTo(g, where) {
+      var P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv;
+      for (var i = 0; i < P.count; i += 3) for (var ok = true, v = 0, nx = 0, ny = 0; v < 6; v++) {
+        if (v < 3) { nx += N.getX(i + v); ny += N.getY(i + v); continue; }
+        var q = i + v - 3, w = where(P.getX(q), P.getY(q), P.getZ(q), nx / 3, ny / 3); if (w) U.setXY(q, w[0] / TW, rowV(w[1]));
       }
-      rings.push({ z: z, u: ri / NR, pts: pts, dip: dip });
+      return g;
     }
-    var spine = loft(rings, function (seg, i) {
-      var rg = rings[i], rg2 = rings[i + 1];
-      if (seg <= 1) return CARB;
-      if (rg.dip && rg2.dip && seg >= 5) return HOLE;
-      return PAINT;
-    }, function () { return CARB; });
-
-    // ---------------- sidepods: letterbox inlets up front, an undercut beneath, a downwash ramp toward the gearbox ----------------
-    var SP = [ // z, bottom y, half width, top y
-      [0.42, 0.36, 0.56, 0.6],
-      [0.32, 0.26, 0.67, 0.615],
-      [0.12, 0.17, 0.73, 0.615],
-      [-0.15, 0.13, 0.73, 0.59],
-      [-0.45, 0.12, 0.67, 0.53],
-      [-0.75, 0.12, 0.56, 0.46],
-      [-1.05, 0.13, 0.43, 0.39],
-      [-1.35, 0.15, 0.3, 0.32]
-    ];
-    var spC = [1, 2, 3].map(function (k) { return curve(SP.slice().reverse().map(function (r) { return [r[0], r[k]]; })); });
-    function lerpSP(z) { return [z, spC[0](z), spC[1](z), spC[2](z)]; }
-    var prings = [];
-    for (ri = 0; ri <= 34; ri++) {
-      z = SP[SP.length - 1][0] + (SP[0][0] - SP[SP.length - 1][0]) * ri / 34; s = lerpSP(z);
-      var b0 = s[1], w0 = s[2], t0 = s[3], hh = t0 - b0;
-      prings.push({ z: z, pts: [[0, b0], [w0 * 0.5, b0], [w0 * 0.72, b0 + hh * 0.22], [w0 * 0.93, b0 + hh * 0.55], [w0, b0 + hh * 0.72], [w0 * 0.96, b0 + hh * 0.8], [w0 * 0.8, t0 - 0.03], [0.18, t0 + 0.02]] });
+    // turn a closed (or nearly closed) mesh the right way out
+    function faceOut(pos, idx) {
+      var v = 0, cx = 0, cy = 0, cz = 0, n = pos.length / 3, i;
+      for (i = 0; i < n; i++) { cx += pos[i * 3] / n; cy += pos[i * 3 + 1] / n; cz += pos[i * 3 + 2] / n; }
+      function P(q) { return [pos[q * 3] - cx, pos[q * 3 + 1] - cy, pos[q * 3 + 2] - cz]; }
+      for (i = 0; i < idx.length; i += 3) { var a = P(idx[i]), b = P(idx[i + 1]), c = P(idx[i + 2]);
+        v += a[0] * (b[1] * c[2] - b[2] * c[1]) + a[1] * (b[2] * c[0] - b[0] * c[2]) + a[2] * (b[0] * c[1] - b[1] * c[0]); }
+      if (v < 0) for (i = 0; i < idx.length; i += 3) { var t = idx[i]; idx[i] = idx[i + 1]; idx[i + 1] = t; }
     }
-    var DARKP = { b: 'trim', c: darkTone };
-    var pods = loft(prings, function (seg, i) { if (seg <= 2) return CARB; var zz = prings[i].z; return zz < -0.5 ? DARKP : PAINT; }, function () { return HOLE; });
-    // ---------------- floor, its edge, and the diffuser ----------------
-    var fl = new THREE.Shape(), fw = 0.82, fz0 = 1.12, fz1 = -1.42;
-    fl.moveTo(-0.2, fz0); fl.lineTo(0.2, fz0); fl.quadraticCurveTo(0.55, fz0 - 0.02, 0.6, fz0 - 0.2); fl.quadraticCurveTo(fw, 0.75, fw, 0.5);
-    fl.lineTo(fw, -1.0); fl.quadraticCurveTo(fw, -1.3, 0.56, fz1); fl.lineTo(0.5, -2.2); fl.lineTo(-0.5, -2.2); fl.lineTo(-0.56, fz1);
-    fl.quadraticCurveTo(-fw, -1.3, -fw, -1.0); fl.lineTo(-fw, 0.5); fl.quadraticCurveTo(-fw, 0.75, -0.6, fz0 - 0.2); fl.quadraticCurveTo(-0.55, fz0 - 0.02, -0.2, fz0);
-    var flg = new THREE.ExtrudeGeometry(fl, { depth: 0.025, bevelEnabled: false, curveSegments: 6 }); flg.rotateX(Math.PI / 2); flg.scale(1, 1, -1); flg.translate(0, 0.085, 0);
-    add(flg, carbon);
-    [-1, 1].forEach(function (sd) {
-      // the edge: a lip that curls up along the floor's side, and the edge wing ahead of the rear tyre
-      sweep(span(0, 1, 6, function () { return 0; }, function () { return 0; }).map(function (p, k) { return [sd * (fw - 0.02), 0.09, 0.45 - k * (1.4 / 6)]; }), 0.035, 0.3, 0, -1.4, carbon2);
-      sweep([[sd * 0.6, 0.16, -1.2], [sd * 0.75, 0.17, -1.26], [sd * 0.82, 0.2, -1.3]], 0.16, 0.12, 0.06, 0.25, carbon);
-      // floor fences under the sidepod's leading edge
-      plate([[1.05, 0.085], [0.65, 0.085], [0.7, 0.2], [1.0, 0.13]], 0.012, sd * 0.42, carbon2);
-      plate([[1.05, 0.085], [0.6, 0.085], [0.66, 0.17], [1.0, 0.12]], 0.012, sd * 0.52, carbon2);
-    });
-    [-1, 1].forEach(function (sd) { add(new THREE.BoxGeometry(0.03, 0.035, 1.75), carbon2, sd * (fw - 0.005), 0.1, -0.35); });
-    var dif = new THREE.Shape(); dif.moveTo(-1.45, 0.085); dif.lineTo(-2.25, 0.36); dif.lineTo(-2.25, 0.38); dif.lineTo(-1.45, 0.11);
-    var difg = new THREE.ExtrudeGeometry(dif, { depth: 1.0, bevelEnabled: false }); difg.rotateY(-Math.PI / 2); difg.translate(0.5, 0, 0); add(difg, carbon);
-    [-0.5, -0.25, 0, 0.25, 0.5].forEach(function (f) { plate([[-1.45, 0.085], [-2.25, 0.085], [-2.25, 0.37], [-1.45, 0.1]], 0.012, f * 0.98, carbon2); });
-
-    // ---------------- front wing: four elements that sweep up and back toward rounded end plates ----------------
-    var FW = Wd / 2 - 0.03;
-    function rise(ax, k) { return 0.055 + k * 0.032 + 0.1 * Math.pow(smooth((ax - 0.22) / (FW - 0.22)), 1.4) * (0.55 + k * 0.18); }
-    function back(ax, k) { return 2.47 - k * 0.09 - 0.12 * smooth((ax - 0.35) / (FW - 0.35)) * (0.5 + k * 0.25); }
-    var fe = [[0.3, 0.1, 0.07, 0.06, carbon], [0.18, 0.1, 0.09, 0.32, paint], [0.15, 0.1, 0.09, 0.55, paint], [0.13, 0.1, 0.09, 0.8, accentC]];
-    fe.forEach(function (e, k) {
-      [-1, 1].forEach(function (sd) {
-        var x0 = k === 0 ? 0 : 0.2, pth = span(sd * x0, sd * FW, 14, function (ax) { return rise(ax, k); }, function (ax) { return back(ax, k); });
-        if (sd < 0) pth.reverse();
-        sweep(pth, e[0], e[1], e[2], function (t) { return e[3] + 0.25 * smooth(sd < 0 ? 1 - t : t); }, e[4]);
+    // an outline with its corners rounded: every corner becomes three points, so all sections share one layout
+    function round(pts, r) {
+      var out = [pts[0].slice()];
+      for (var i = 1; i < pts.length - 1; i++) {
+        var p = pts[i], a = pts[i - 1], b = pts[i + 1], rr = (p[2] || r);
+        var la = Math.hypot(a[0] - p[0], a[1] - p[1]) || 1e-4, lb = Math.hypot(b[0] - p[0], b[1] - p[1]) || 1e-4;
+        var ta = Math.min(rr, la * 0.45) / la, tb = Math.min(rr, lb * 0.45) / lb;
+        var A = [p[0] + (a[0] - p[0]) * ta, p[1] + (a[1] - p[1]) * ta], B = [p[0] + (b[0] - p[0]) * tb, p[1] + (b[1] - p[1]) * tb];
+        out.push(A, [(A[0] + B[0] + 2 * p[0]) / 4, (A[1] + B[1] + 2 * p[1]) / 4], B);
+      }
+      out.push(pts[pts.length - 1].slice()); return out;
+    }
+    // a skin through rings [{ z, pts, rows }]; kind(j, i) gives null for paint or a colour for a plain strip. closed joins the ring's ends
+    function skin(rings, closed, kind, caps) {
+      var R = rings[0].pts.length, S = rings.length, pos = [], idx = [], tag = [], uv = [], i, j, J = closed ? R : R - 1;
+      rings.forEach(function (rg) { rg.pts.forEach(function (p, q) { pos.push(p[0], p[1], rg.z); uv.push(uOf(rg.z), rowV(rg.rows ? rg.rows[q] : 992)); }); });
+      for (i = 0; i < S - 1; i++) for (j = 0; j < J; j++) {
+        var a = i * R + j, b = i * R + (j + 1) % R, c = a + R, d = b + R, k = kind(j, i);
+        idx.push(a, b, d, a, d, c); tag.push(k, k);
+      }
+      if (caps) [0, S - 1].forEach(function (e) {
+        var ce = pos.length / 3, x = 0, y = 0; rings[e].pts.forEach(function (p) { x += p[0] / R; y += p[1] / R; });
+        pos.push(x, y, rings[e].z); uv.push(uOf(rings[e].z), rowV(220));
+        for (j = 0; j < R; j++) { var p = e * R + j, q = e * R + (j + 1) % R; if (e) idx.push(p, q, ce); else idx.push(q, p, ce); tag.push(caps[e ? 1 : 0]); }
       });
-    });
-    [-1, 1].forEach(function (sd) {
-      // end plate: low at the front, rounded over the top, swept back to the tyre
-      var ex = sd * (FW + 0.005);
-      plate([[2.46, 0.04], [2.02, 0.04], [1.98, 0.1], [2.02, 0.2], [2.1, 0.25], [2.2, 0.255], [2.24, 0.2], [2.3, 0.17], [2.4, 0.12], [2.46, 0.08]], 0.01, ex, paint2);
-      add(rbox(0.06, 0.01, 0.46, 0.004), carbon, ex - sd * 0.02, 0.04, 2.24);
-      // the nose sits on the second element on two short pylons
-      plate([[2.32, 0.1], [2.05, 0.12], [2.08, 0.2], [2.3, 0.2]], 0.014, sd * 0.06, carbon);
-    });
-
-    // ---------------- cockpit, driver and halo ----------------
-    var zd = 0.03, dy = 0.52;
-    add(rbox(0.38, 0.16, 0.3, 0.06), new THREE.Color(0x2a2c36), 0, dy, zd - 0.05);           // shoulders
-    var helmet = new THREE.SphereGeometry(0.13, 20, 14); helmet.scale(1, 1, 1.12); add(helmet, helmetC, 0, dy + 0.18, zd);
-    var visor = new THREE.SphereGeometry(0.132, 16, 6, -0.95, 1.9, 1.15, 0.5); add(visor, dark, 0, dy + 0.18, zd + 0.004);
-    add(rbox(0.05, 0.02, 0.3, 0.008), white, 0, dy + 0.31, zd - 0.02);
-    // headrest pads either side of the helmet
-    [-1, 1].forEach(function (sd) { add(rbox(0.08, 0.1, 0.32, 0.03), carbon2, sd * 0.2, 0.64, -0.08); });
-    var hy = 0.86;
-    var haloPath = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.27, 0.64, -0.21), new THREE.Vector3(-0.28, 0.78, -0.13), new THREE.Vector3(-0.24, hy - 0.01, 0.09),
-      new THREE.Vector3(-0.12, hy + 0.01, 0.29), new THREE.Vector3(0, hy + 0.015, 0.35), new THREE.Vector3(0.12, hy + 0.01, 0.29),
-      new THREE.Vector3(0.24, hy - 0.01, 0.09), new THREE.Vector3(0.28, 0.78, -0.13), new THREE.Vector3(0.27, 0.64, -0.21)]);
-    var haloG = new THREE.TubeGeometry(haloPath, 36, 0.03, 8, false); add(haloG, carbon);
-    strut([0, hy + 0.01, 0.35], [0, 0.6, 0.57], 0.055, carbon);                                   // the centre pillar
-    // the airbox: a rounded intake over the driver's head, a camera pod on top, the roll hoop behind
-    var ab = new THREE.Shape(); ab.moveTo(-0.1, 0.72); ab.lineTo(0.1, 0.72); ab.quadraticCurveTo(0.12, 0.88, 0, 0.92); ab.quadraticCurveTo(-0.12, 0.88, -0.1, 0.72);
-    var abg = new THREE.ShapeGeometry(ab, 6); abg.translate(0, 0, -0.225); add(abg, dark);
-    add(rbox(0.07, 0.05, 0.14, 0.02), carbon, 0, 0.955, -0.4);
-    add(rbox(0.16, 0.035, 0.06, 0.012), white, 0, 0.945, -0.3);
-    // a small fin along the engine cover
-    plate([[-0.5, 0.9], [-0.5, 0.86], [-1.65, 0.48], [-1.82, 0.6], [-1.42, 0.68], [-0.85, 0.82]], 0.012, 0, darkTone);
-    // mirrors on stalks from the cockpit sides
-    [-1, 1].forEach(function (sd) {
-      var mx = sd * 0.42, my = 0.69, mz = 0.38;
-      var mh = new THREE.SphereGeometry(0.07, 12, 8); mh.scale(1.5, 0.62, 0.6); add(mh, paint, mx, my, mz);
-      add(rbox(0.17, 0.065, 0.01, 0.004), new THREE.Color(0x9fb4c8), mx, my, mz - 0.034);
-      plate([[mz + 0.03, 0.6], [mz - 0.1, 0.6], [mz - 0.04, my - 0.02], [mz + 0.04, my - 0.02]], 0.022, mx, carbon);   // stalk down to the sidepod
-      strut([sd * 0.25, 0.64, mz + 0.02], [mx - sd * 0.08, my, mz], 0.018, carbon);
-    });
-    // cooling outlet at the back of the engine cover, gearbox and crash structure
-    add(rbox(0.13, 0.06, 0.12, 0.02), dark, 0, 0.42, -2.18);
-    add(rbox(0.12, 0.1, 0.36, 0.03), carbon, 0, 0.33, -2.3);
-
-    // ---------------- rear wing: main plane and flap whose tips curl down into the end plates ----------------
-    var rww = 0.53, rwy = 0.86;
-    function uPath(half, y, dropTo, rad, z, n) {
-      var r = [], k, seg = n || 10;
-      // left tip going up, across the top, down the right tip
-      for (k = 0; k <= 3; k++) r.push([-half, dropTo + (y - rad - dropTo) * k / 3, z]);
-      for (k = 1; k <= 5; k++) { var a = Math.PI - k * Math.PI / 10; r.push([-half + rad + rad * Math.cos(a), y - rad + rad * Math.sin(a), z]); }
-      for (k = 1; k < seg; k++) r.push([-half + rad + (2 * (half - rad)) * k / seg, y, z]);
-      for (k = 0; k <= 4; k++) { a = Math.PI / 2 - k * Math.PI / 10; r.push([half - rad + rad * Math.cos(a), y - rad + rad * Math.sin(a), z]); }
-      for (k = 1; k <= 3; k++) r.push([half, y - rad - (y - rad - dropTo) * k / 3, z]);
-      return r;
-    }
-    sweep(uPath(rww, rwy, 0.5, 0.12, -2.0), function (t) { var e = Math.min(t, 1 - t); return 0.24 + 0.14 * smooth(e / 0.25); }, 0.09, 0.07, 0.12, paint);
-    // the swan-neck pylon up to the main plane, and the beam wing below
-    [-1, 1].forEach(function (sd) {
-      plate([[-1.85, 0.36], [-2.0, 0.46], [-2.05, 0.66], [-2.02, 0.85], [-2.12, 0.85], [-2.14, 0.62], [-2.08, 0.36]], 0.02, sd * 0.05, carbon);
-    });
-    sweep(span(-0.46, 0.46, 8, function () { return 0.4; }, function () { return -1.98; }), 0.18, 0.11, 0.07, 0.18, paint2);
-    sweep(span(-0.46, 0.46, 8, function () { return 0.47; }, function () { return -2.13; }), 0.14, 0.11, 0.07, 0.42, carbon);
-    // the upper flap on its own group, so it can lie flat when DRS opens
-    var flapG = new THREE.Group(); flapG.position.set(0, rwy + 0.06, -2.28);
-    var save = parts.length;
-    sweep(uPath(rww - 0.02, 0.0, -0.06, 0.06, 0.0, 8), 0.22, 0.08, 0.07, 0.0, darkTone);
-    var flapGeo = parts.pop(); cols.pop();
-    add(rbox(0.03, 0.06, 0.03, 0.008), carbon, 0, rwy + 0.06, -2.26);                       // the DRS actuator pod
-
-    // ---------------- suspension: wishbones and push rods, out to each upright ----------------
-    // every inner pick-up point sits on the chassis surface itself (nose at the front, gearbox at the back)
-    function chassisX(z, y) {
-      var st = lerpST(z), yb = st[1], w = st[2], ys = st[3], wt = st[4], yt = st[5];
-      y = Math.max(yb + 0.02, Math.min(yt - 0.02, y));
-      var hw = y <= ys ? w * (0.9 + 0.1 * Math.min(1, (y - yb) / Math.max(0.01, (ys - yb) * 0.35))) : w + (wt - w) * (y - ys) / Math.max(0.01, yt - ys);
-      return [Math.max(0.03, hw - 0.012), y];
-    }
-    [[ZF, XF - TWF / 2 + 0.02, 0.21, 0.35, 0.25, 0.44], [ZR, XR - TWR / 2 + 0.02, 0.25, 0.41, 0.25, 0.45]].forEach(function (w) {
-      [-1, 1].forEach(function (sd) {
-        var hub = sd * w[1];
-        [[w[2], w[4]], [w[3], w[5]]].forEach(function (y) {
-          [0.2, -0.2].forEach(function (dz) {
-            var c = chassisX(w[0] + dz, y[0]);
-            strut([sd * c[0], c[1], w[0] + dz], [hub, y[1], w[0]], 0.026, carbon);
-          });
+      faceOut(pos, idx);
+      var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+      var nr = g.attributes.normal.array;
+      if (closed && rings[0].seam !== undefined) for (i = 0; i < S; i++) nr[i * R * 3] = 0;
+      // split into the painted part and the plain part, both keeping the shared normals
+      function part(want) {
+        var P = [], N = [], U = [], C = [], map = {}, I = [];
+        tag.forEach(function (tg, t) {
+          if ((tg === null) !== want) return;
+          for (var v = 0; v < 3; v++) {
+            var q = idx[t * 3 + v], key = want ? q : q + '_' + tg.getHex();
+            if (map[key] === undefined) { map[key] = P.length / 3; P.push(pos[q * 3], pos[q * 3 + 1], pos[q * 3 + 2]); N.push(nr[q * 3], nr[q * 3 + 1], nr[q * 3 + 2]); U.push(uv[q * 2], uv[q * 2 + 1]); if (!want) C.push(tg.r, tg.g, tg.b); }
+            I.push(map[key]);
+          }
         });
-        var pr = chassisX(w[0] + 0.14, w[3] + 0.06);
-        strut([hub * 0.95, 0.27, w[0] - 0.02], [sd * pr[0], pr[1], w[0] + 0.14], 0.022, carbon2);            // push rod
-        var tr = chassisX(w[0] - 0.08, (w[2] + w[3]) / 2);
-        strut([sd * tr[0], tr[1], w[0] - 0.08], [hub, 0.34, w[0] - 0.08], 0.02, carbon2);                     // track rod
+        if (!I.length) return;
+        var o = new THREE.BufferGeometry(); o.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); o.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); o.setIndex(I);
+        if (want) { o.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); pg.push(o); } else { o.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); cg.push(o); cc.push(null); }
+      }
+      part(true); part(false); g.dispose();
+    }
+    // a half outline (belly to top) mirrored into a full ring; vs gives each point its place round the livery, 0 to 0.5
+    function mirror(half, vs, z) {
+      var pts = [], rows = [], n = half.length, i;
+      for (i = 0; i < n; i++) { pts.push([half[i][0], half[i][1]]); rows.push(vs[i] * 440); }
+      for (i = n - 2; i >= 0; i--) { pts.push([-half[i][0], half[i][1]]); rows.push((1 - vs[i]) * 440); }
+      return { z: z, pts: pts, rows: rows };
+    }
+    function table(rows) { var c = []; for (var k = 1; k < rows[0].length; k++) c.push(curve(rows.map(function (r) { return [r[0], r[k]]; }).reverse())); return function (z) { return c.map(function (f) { return f(z); }); }; }
+    // aerofoil wing along a path of leading-edge points; the chord runs back, tilted up by aoa
+    function wing(path, chord, thick, camber, aoa) {
+      var n = 5, sec = [], pos = [], idx = [], M = path.length, S = 2 * n, i, k;
+      for (k = 0; k <= n; k++) { var xx = 0.5 - 0.5 * Math.cos(Math.PI * k / n); sec.push([xx, camber * 4 * xx * (1 - xx), 5 * thick * (0.2969 * Math.sqrt(xx) - 0.126 * xx - 0.3516 * xx * xx + 0.2843 * xx * xx * xx - 0.1015 * xx * xx * xx * xx)]); }
+      for (i = 0; i < M; i++) {
+        var p = path[i], t = i / (M - 1), cl = typeof chord === 'function' ? chord(t) : chord, a = typeof aoa === 'function' ? aoa(t) : aoa;
+        var dy = Math.sin(a), dz = -Math.cos(a), ny = Math.cos(a), nz = Math.sin(a);
+        function put(s, sg) { var h = -s[1] + sg * s[2]; pos.push(p[0], p[1] + cl * (s[0] * dy + h * ny), p[2] + cl * (s[0] * dz + h * nz)); }
+        for (k = 0; k <= n; k++) put(sec[k], 1);
+        for (k = n - 1; k >= 1; k--) put(sec[k], -1);
+      }
+      for (i = 0; i < M - 1; i++) for (k = 0; k < S; k++) { var a0 = i * S + k, b0 = i * S + (k + 1) % S; idx.push(a0, b0, b0 + S, a0, b0 + S, a0 + S); }
+      for (k = 1; k < S - 1; k++) { idx.push(0, k + 1, k); var e = (M - 1) * S; idx.push(e, e + k, e + k + 1); }
+      faceOut(pos, idx);
+      var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+    }
+    // a box with chamfered edges, about a quarter of rbox's triangles
+    function cbox(w, h, d, r) {
+      r = Math.min(r, w * 0.35, h * 0.35, d * 0.35); var a = w / 2 - r, b = h / 2 - r, q = Math.min(a, b) * 0.35, sh = new THREE.Shape();
+      sh.moveTo(-a + q, -b); sh.lineTo(a - q, -b); sh.lineTo(a, -b + q); sh.lineTo(a, b - q); sh.lineTo(a - q, b); sh.lineTo(-a + q, b); sh.lineTo(-a, b - q); sh.lineTo(-a, -b + q);
+      var g = new THREE.ExtrudeGeometry(sh, { depth: d - 2 * r, bevelEnabled: true, bevelThickness: r, bevelSize: r, bevelSegments: 1 }); g.translate(0, 0, r - d / 2); return g;
+    }
+    function across(x0, x1, n, f) { var r = []; for (var k = 0; k <= n; k++) { var x = x0 + (x1 - x0) * k / n, q = f(Math.abs(x)); r.push([x, q[0], q[1]]); } return r; }
+    function plate(pts, t, x, yaw, hole) { var sh = new THREE.Shape(); pts.forEach(function (p, i) { if (i) sh.lineTo(p[0], p[1]); else sh.moveTo(p[0], p[1]); }); if (hole) { var hp = new THREE.Path(); hole.forEach(function (p, i) { if (i) hp.lineTo(p[0], p[1]); else hp.moveTo(p[0], p[1]); }); hp.closePath(); sh.holes.push(hp); } var g = new THREE.ExtrudeGeometry(sh, { depth: t, bevelEnabled: false }); g.translate(0, 0, -t / 2); g.rotateY(-Math.PI / 2); if (yaw) { var z = pts[0][0]; g.translate(0, 0, -z); g.rotateY(yaw); g.translate(0, 0, z); } g.translate(x, 0, 0); return g; }
+    // a thin curved panel: at(i / ni, j / nj) gives points on its middle surface, t is its thickness
+    function sheet(ni, nj, at, t) {
+      if (quality === 'low') { ni = Math.ceil(ni / 2); nj = Math.ceil(nj / 2); }
+      var G = [], i, j, pos = [], idx = [];
+      for (i = 0; i <= ni; i++) { G.push([]); for (j = 0; j <= nj; j++) G[i].push(new THREE.Vector3().fromArray(at(i / ni, j / nj))); }
+      function off(i, j, sg) { var a = G[Math.min(ni, i + 1)][j].clone().sub(G[Math.max(0, i - 1)][j]), b = G[i][Math.min(nj, j + 1)].clone().sub(G[i][Math.max(0, j - 1)]); return G[i][j].clone().addScaledVector(a.cross(b).normalize(), sg * t / 2); }
+      function push(v) { pos.push(v.x, v.y, v.z); return pos.length / 3 - 1; }
+      [1, -1].forEach(function (sg) {
+        var b = pos.length / 3; for (i = 0; i <= ni; i++) for (j = 0; j <= nj; j++) push(off(i, j, sg));
+        for (i = 0; i < ni; i++) for (j = 0; j < nj; j++) { var a = b + i * (nj + 1) + j, c = a + nj + 1; if (sg > 0) idx.push(a, c, c + 1, a, c + 1, a + 1); else idx.push(a, c + 1, c, a, a + 1, c + 1); }
+      });
+      var rim = []; for (i = 0; i < ni; i++) rim.push([i, 0]); for (j = 0; j < nj; j++) rim.push([ni, j]); for (i = ni; i > 0; i--) rim.push([i, nj]); for (j = nj; j > 0; j--) rim.push([0, j]);
+      rim.forEach(function (q, k) { var n = rim[(k + 1) % rim.length], a = push(off(q[0], q[1], 1)), b = push(off(q[0], q[1], -1)), c = push(off(n[0], n[1], 1)), d = push(off(n[0], n[1], -1)); idx.push(a, b, d, a, d, c); });
+      faceOut(pos, idx); var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+    }
+    // a suspension arm or stay: a flattened tube, its long side along the car
+    function arm(a, b, chord, t, c) {
+      var d = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]), len = d.length(); d.normalize();
+      var g = new THREE.CylinderGeometry(0.5, 0.5, len, 8, 1, true), X = new THREE.Vector3(0, 0, 1).cross(d);
+      if (X.length() < 0.2) X.set(1, 0, 0); X.normalize();
+      var Z = X.clone().cross(d); g.scale(t, 1, chord); g.applyMatrix4(new THREE.Matrix4().makeBasis(X, d, Z));
+      carb(g, c, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2);
+    }
+
+    // ---------------- nose and survival cell ----------------
+    // z, belly y, belly half width, widest y, widest half width, deck y, deck half width
+    var tub = table([
+      [2.675, 0.128, 0.058, 0.142, 0.076, 0.156, 0.058],
+      [2.65, 0.114, 0.084, 0.148, 0.108, 0.178, 0.086],
+      [2.56, 0.108, 0.098, 0.156, 0.130, 0.212, 0.106],
+      [2.40, 0.114, 0.104, 0.180, 0.142, 0.268, 0.116],
+      [2.10, 0.145, 0.100, 0.250, 0.142, 0.372, 0.114],
+      [1.68, 0.185, 0.110, 0.330, 0.165, 0.480, 0.134],
+      [1.30, 0.180, 0.125, 0.390, 0.196, 0.556, 0.158],
+      [0.95, 0.130, 0.160, 0.440, 0.240, 0.612, 0.192],
+      [0.65, 0.085, 0.210, 0.470, 0.282, 0.648, 0.228],
+      [0.30, 0.070, 0.250, 0.490, 0.305, 0.668, 0.252],
+      [-0.30, 0.070, 0.270, 0.500, 0.315, 0.680, 0.258]
+    ]);
+    var openW = curve([[-0.3, 0.2], [0.2, 0.2], [0.4, 0.17], [0.55, 0.1], [0.62, 0.05]]);
+    var tubV = [0, 0.07, 0.09, 0.11, 0.19, 0.21, 0.23, 0.345, 0.36, 0.375, 0.41, 0.42, 0.43, 0.45, 0.46, 0.47, 0.5];
+    function tubRing(z, open) {
+      var s = tub(z), h = [[0, s[0]], [s[1], s[0], 0.03], [s[3], s[2], 0.09], [s[5], s[4], 0.028]], w = openW(z);
+      if (open) h.push([w + 0.014, s[4] + 0.012, 0.014], [w, s[4] - 0.3, 0.05], [0, s[4] - 0.35]);
+      else h.push([s[5] * 0.6, s[4] + 0.008, 0.02], [s[5] * 0.3, s[4] + 0.013, 0.02], [0, s[4] + 0.014]);
+      return mirror(round(h, 0.03), tubV, z);
+    }
+    var tz = [2.675, 2.666, 2.65, 2.61, 2.56, 2.48, 2.4, 2.25, 2.1, 1.9, 1.68, 1.5, 1.3, 1.12, 0.95, 0.8, 0.7, 0.62], rings = tz.map(function (z) { return tubRing(z, false); });
+    var nClosed = rings.length;
+    [0.62, 0.58, 0.54, 0.48, 0.4, 0.3, 0.1, -0.1, -0.26].forEach(function (z) { rings.push(tubRing(z, true)); });
+    skin(rings, true, function (j, i) {
+      var m = Math.min(j, 31 - j);                       // 0 at the belly, 15 at the top
+      if (m <= 1 && rings[i].z < 1.35) return carbon;
+      if (i >= nClosed - 1 && m >= 11) return m >= 14 ? dark : carbon;
+      return null;
+    }, [null, carbon]);
+
+    // ---------------- engine cover: stays high from the airbox, then falls to a thin tail between the rear wheels ----------------
+    // z, belly y, belly w, widest y, widest w, shoulder y, shoulder w, top y, top w
+    var cov = table([
+      [-0.20, 0.07, 0.27, 0.50, 0.315, 0.69, 0.235, 0.930, 0.094],
+      [-0.42, 0.07, 0.27, 0.48, 0.310, 0.70, 0.205, 0.958, 0.090],
+      [-0.75, 0.08, 0.25, 0.46, 0.285, 0.69, 0.165, 0.922, 0.056],
+      [-1.10, 0.10, 0.21, 0.44, 0.240, 0.65, 0.128, 0.858, 0.040],
+      [-1.45, 0.13, 0.17, 0.41, 0.190, 0.59, 0.098, 0.768, 0.030],
+      [-1.75, 0.18, 0.13, 0.38, 0.145, 0.52, 0.080, 0.655, 0.026],
+      [-1.98, 0.23, 0.10, 0.36, 0.115, 0.45, 0.072, 0.520, 0.034],
+      [-2.08, 0.26, 0.09, 0.36, 0.100, 0.43, 0.070, 0.470, 0.040]
+    ]);
+    var covV = [0, 0.05, 0.07, 0.09, 0.15, 0.17, 0.19, 0.27, 0.29, 0.31, 0.45, 0.465, 0.48, 0.5];
+    var crings = [-0.2, -0.3, -0.42, -0.58, -0.75, -0.92, -1.1, -1.28, -1.45, -1.6, -1.75, -1.87, -1.98, -2.08].map(function (z) {
+      var s = cov(z); return mirror(round([[0, s[0]], [s[1], s[0], 0.04], [s[3], s[2], 0.1], [s[5], s[4], 0.1], [s[7], s[6], 0.035], [0, s[6] + 0.012]], 0.04), covV, z);
+    });
+    skin(crings, true, function (j) { return Math.min(j, 25 - j) <= 2 ? carbon : null; }, [dark, null]);
+    // the airbox: a lip round a real opening, let into the front of the cover
+    function mouth(z, k, y, ky) { var p = [], r = []; for (var q = 0; q < 20; q++) { var a = q / 20 * Math.PI * 2, s = Math.sin(a), c = Math.cos(a); p.push([0.112 * k * c * (1 - 0.22 * s), y + 0.098 * (ky || k) * s]); r.push(992); } return { z: z, pts: p, rows: r }; }
+    var airbox = [mouth(-0.34, 0.6, 0.85), mouth(-0.17, 0.8, 0.855), mouth(-0.145, 0.86, 0.857), mouth(-0.14, 0.93, 0.858), mouth(-0.155, 1.0, 0.858), mouth(-0.185, 1.1, 0.858, 1.02), mouth(-0.25, 1.14, 0.858, 1.03), mouth(-0.34, 1.0, 0.856, 0.95), mouth(-0.44, 0.8, 0.85, 0.7)];
+    var before = pg.length; skin(airbox, true, function (j, i) { return i < 2 ? dark : null; }, [dark, dark]);
+    painted(pg[before], 'paint');
+    carb(new THREE.BoxGeometry(0.012, 0.15, 0.05), carbon2, 0, 0.855, -0.2);
+    [0.035, -0.035].forEach(function (x) { carb(new THREE.BoxGeometry(0.006, 0.13, 0.04), carbon2, x * 1.4, 0.85, -0.21); });
+    [-1, 1].forEach(function (sd) {
+      // the camera pod's stay and the aerials ahead of the cockpit
+      carb(new THREE.BoxGeometry(0.004, 0.07, 0.014), carbon, sd * 0.05, 0.675, 0.98 + sd * 0.05);
+    });
+    // the fin along the spine, then the camera pod
+    painted(plate([[-0.8, 0.9], [-1.45, 0.75], [-1.88, 0.56], [-1.9, 0.735], [-1.55, 0.825], [-1.1, 0.895]], 0.012, 0), 'dark');
+    carb(cbox(0.03, 0.075, 0.09, 0.01), carbon, 0, 0.985, -0.36);
+    painted(cbox(0.2, 0.026, 0.055, 0.01), 'accent', 0, 1.022, -0.36);
+    carb(cbox(0.05, 0.034, 0.07, 0.01), dark, 0, 1.022, -0.35);
+
+    // ---------------- sidepods: a high letterbox inlet, a deep undercut, and a deck that runs down to the rear wheels ----------------
+    // z, belly y, belly outer x, widest y, widest x, deck y, deck outer x, inner x, deck y at the chassis
+    var pod = table([
+      [0.62, 0.430, 0.470, 0.530, 0.592, 0.622, 0.560, 0.240, 0.638],
+      [0.56, 0.405, 0.440, 0.525, 0.634, 0.640, 0.592, 0.240, 0.656],
+      [0.40, 0.310, 0.370, 0.510, 0.680, 0.648, 0.615, 0.230, 0.672],
+      [0.12, 0.185, 0.355, 0.480, 0.698, 0.636, 0.618, 0.210, 0.672],
+      [-0.25, 0.115, 0.390, 0.435, 0.695, 0.598, 0.592, 0.180, 0.640],
+      [-0.60, 0.100, 0.420, 0.375, 0.650, 0.540, 0.530, 0.140, 0.590],
+      [-0.95, 0.100, 0.375, 0.315, 0.545, 0.466, 0.430, 0.100, 0.525],
+      [-1.25, 0.115, 0.280, 0.275, 0.400, 0.396, 0.310, 0.080, 0.460],
+      [-1.50, 0.150, 0.190, 0.265, 0.272, 0.345, 0.205, 0.050, 0.405],
+      [-1.70, 0.190, 0.120, 0.265, 0.180, 0.315, 0.130, 0.040, 0.365]
+    ]);
+    var podV = [0, 0.07, 0.09, 0.11, 0.33, 0.36, 0.39, 0.62, 0.65, 0.68, 0.84, 0.88, 0.92, 1];
+    function covX(z, y) { var s = cov(z), q = [[s[1], s[0]], [s[3], s[2]], [s[5], s[4]], [s[7], s[6]]]; for (var i = 0; i < 3; i++) if (y <= q[i + 1][1]) return q[i][0] + (q[i + 1][0] - q[i][0]) * Math.max(0, (y - q[i][1]) / (q[i + 1][1] - q[i][1])); return s[7]; }
+    [1, -1].forEach(function (sd) {
+      function ring(z, k, zz) {
+        var s = pod(z), xi = s[6], b = smooth((-0.12 - z) / 0.3), yf = s[7], up = 0.13 * b;
+        // behind the driver the deck turns up in a broad fillet that dies into the cover's side
+        var fx = xi + (s[5] - xi) * 0.45, fy = s[4] + (yf - s[4]) * 0.55, cz = Math.min(z, -0.2);
+        fx += (covX(cz, yf) + 0.03 - fx) * b; fy += (yf - fy) * b; var ix = xi + (covX(cz, yf + 0.13) - 0.004 - xi) * b;
+        var h = round([[xi, s[0]], [s[1], s[0], 0.06], [s[3], s[2], 0.085], [s[5], s[4], 0.055], [fx, fy, 0.09], [ix, yf + up]], 0.05);
+        if (k) { var mx = (s[3] + xi) / 2 + 0.03, my = (s[0] + s[4]) / 2; h = h.map(function (p) { return [mx + (p[0] - mx) * k, my + (p[1] - my) * k]; }); }
+        return { z: zz === undefined ? z : zz, pts: h.map(function (p) { return [p[0] * sd, p[1]]; }), rows: podV.map(function (v) { return (sd > 0 ? 440 : 700) + 4 + v * 252; }) };
+      }
+      var pr = [ring(0.62, 0.55, 0.3), ring(0.62, 0.8, 0.56), ring(0.62, 0.88, 0.612), ring(0.62, 0.95, 0.626)];
+      [0.62, 0.59, 0.55, 0.48, 0.4, 0.27, 0.12, -0.06, -0.25, -0.42, -0.6, -0.78, -0.95, -1.1, -1.25, -1.38, -1.5, -1.6, -1.7].forEach(function (z) { pr.push(ring(z)); });
+      skin(pr, true, function (j, i) { return i < 2 || j === 13 ? dark : j <= 1 ? carbon : null; }, [dark, dark]);
+      [0.33, 0.43, 0.52].forEach(function (x) { carb(new THREE.BoxGeometry(0.006, 0.15, 0.08), carbon2, sd * x, 0.54, 0.46); });
+      // one splitter across the inlet
+      carb(new THREE.BoxGeometry(0.3, 0.01, 0.1), carbon2, sd * 0.43, 0.53, 0.53);
+    });
+
+    // ---------------- floor, wake boards and diffuser ----------------
+    var FL = 0.735, fl = new THREE.Shape();
+    fl.moveTo(0, 1.16); fl.lineTo(0.12, 1.14); fl.quadraticCurveTo(0.2, 1.05, 0.26, 0.92); fl.lineTo(0.62, 0.86); fl.quadraticCurveTo(FL, 0.82, FL, 0.68); fl.lineTo(FL, -1.12);
+    fl.quadraticCurveTo(FL - 0.01, -1.28, 0.545, -1.34); fl.lineTo(0.53, -1.5); fl.lineTo(-0.53, -1.5); fl.lineTo(-0.545, -1.34); fl.quadraticCurveTo(-FL + 0.01, -1.28, -FL, -1.12);
+    fl.lineTo(-FL, 0.68); fl.quadraticCurveTo(-FL, 0.82, -0.62, 0.86); fl.lineTo(-0.26, 0.92); fl.quadraticCurveTo(-0.2, 1.05, -0.12, 1.14); fl.lineTo(0, 1.16);
+    var flg = new THREE.ExtrudeGeometry(fl, { depth: 0.022, bevelEnabled: false, curveSegments: 5 }); flg.rotateX(Math.PI / 2); carb(flg, carbon, 0, 0.082, 0);
+    carb(new THREE.BoxGeometry(0.28, 0.025, 2.9), new THREE.Color(0x3a2f26), 0, 0.05, -0.35);                    // the plank
+    carb(wing(across(-0.52, 0.52, 8, function (x) { return [0.075, -1.46]; }), 0.8, 0.012, 0, 0.36), carbon);       // diffuser roof
+    [0.53, 0.36, 0.18].forEach(function (x, k) { [-1, 1].forEach(function (sd) { carb(plate(k ? [[-1.6, 0.06], [-2.16, 0.075], [-2.2, 0.33], [-1.6, 0.12]] : [[-1.44, 0.05], [-2.1, 0.05], [-2.2, 0.12], [-2.22, 0.37], [-1.44, 0.095]], 0.01, sd * x, 0, k ? null : [[-1.85, 0.1], [-1.72, 0.1], [-1.75, 0.15], [-1.9, 0.19]]), k ? carbon2 : carbon); }); });
+    [-1, 1].forEach(function (sd) {
+      // the floor's edge: a rolled lip whose outline steps in and out, a slim wing standing off it, a bright line along it
+      carb(sheet(13, 2, function (u, v) {
+        var z = 0.7 - u * 1.86, w = 0.018 * Math.sin(u * 9.5) * smooth(u * 5) * smooth((1 - u) * 4);
+        return [sd * (FL - 0.05 + 0.062 * v + w * v), 0.078 + 0.05 * v * v, z];
+      }, 0.007), carbon2);
+      painted(sheet(5, 1, function (u, v) { var z = 0.36 - u * 1.12; return [sd * (FL + 0.004 + 0.012 * v + 0.012 * Math.sin(u * 3.1)), 0.147 + 0.02 * v, z]; }, 0.005), 'accent');
+      [0.3, -0.02, -0.34, -0.68].forEach(function (z) { carb(new THREE.BoxGeometry(0.004, 0.05, 0.022), carbon2, sd * (FL + 0.002), 0.125, z); });
+      // three curved strakes turn the flow round the rear tyre
+      [0, 1, 2].forEach(function (k) { carb(sheet(4, 1, function (u, v) { return [sd * (0.69 - k * 0.075 - 0.11 * u * u), 0.083 + (0.115 - k * 0.018) * v * smooth(u * 2.2 + 0.25), -0.78 - k * 0.05 - u * 0.42]; }, 0.006), k % 2 ? carbon2 : carbon); });
+      // the floor swells up from its leading edge, climbs the undercut and flares out again as the sidepod's foot
+      carb(sheet(15, 5, function (u, v) {
+        var z = 0.97 - 2.12 * Math.pow(u, 1.25), q = pod(z), f = smooth((0.97 - z) / 0.45), h = 0.09 + (Math.max(0.19, q[0] + 0.05) - 0.09) * Math.pow(f, 1.25), a = 1 - v, back = smooth((0.4 - z) / 1.5);
+        var inn = 0.255 + (q[1] - 0.015 - 0.255) * f, wide = 0.3 + (0.2 - 0.3) * f - 0.07 * back;
+        return [sd * (inn + wide * (0.8 * v * v + 0.2 * v)), 0.082 + (h - 0.082) * (0.75 * a * a + 0.25 * a), z - 0.1 * v * v * (1 - f)];
+      }, 0.006), carbon);
+      // ---- the floor board behind the front tyre ----
+      // Three broad panels stacked like louvres over a tongue of floor (the foot). They share one straight leading edge,
+      // toe out over the first quarter and then run inward, lean in at the top, and are cut off on the slant at the back.
+      function plan(z) { var u = (1.262 - z) / 0.62; return 0.738 + 0.03 * Math.sin(Math.min(1, u / 0.3) * Math.PI / 2) - 0.075 * Math.pow(Math.max(0, u - 0.22) / 0.78, 1.5); }
+      // z0, z1: front and back; y0, y1: lower and upper edge; cut: how far forward the slanted back edge starts at the top
+      function panel(z0, z1, y0, y1, cut, ni, toe) {
+        return sheet(ni, 4, function (u, v) {
+          var full = z0 - z1, zz = z0 - u * full, over = Math.max(0, (z1 + cut - zz) / (cut || 1)), h = (y1 - y0) * (1 - 0.86 * over), t = v * h;
+          var bow = 0.016 * Math.sin(Math.PI * v) * (h / (y1 - y0));
+          return [sd * (plan(zz) + (toe || 0) * (1 - u) - 0.36 * t + bow), y0 + t - 0.012 * u, zz - 0.02 * t / 0.1];
+        }, 0.0085);
+      }
+      painted(panel(1.262, 0.63, 0.084, 0.152, 0.07, 9), 'dark');
+      painted(panel(1.262, 0.67, 0.168, 0.25, 0.1, 9), 'dark');
+      // the top panel is the tallest; a slot near its nose splits off a small foresail
+      painted(panel(1.268, 1.158, 0.266, 0.402, 0, 2, 0.008), 'dark');
+      var sail = painted(panel(1.144, 0.705, 0.266, 0.396, 0.24, 8).toNonIndexed(), 'dark');
+      mapTo(sail, function (x, y, z, nx) { return nx * sd > 0.35 ? [768 + (sd > 0 ? Math.max(0, Math.min(1, (1.14 - z) / 0.275)) : 1 - Math.max(0, Math.min(1, (1.14 - z) / 0.275))) * 368 + 8, Math.max(1032, Math.min(1144, 1150 - (y - 0.248) / 0.135 * 122))] : null; });
+      // small metal brackets hold the gaps, and one stay runs up to the chassis
+      [[1.12, 0.158], [0.86, 0.155], [1.1, 0.257], [0.88, 0.252]].forEach(function (b) { var bk = new THREE.BoxGeometry(0.005, 0.03, 0.034); bk.rotateZ(sd * 0.3); carb(bk, metalC, sd * (plan(b[0]) - 0.012), b[1], b[0]); });
+      arm([sd * (plan(1.19) - 0.05), 0.392, 1.18], [sd * 0.2, 0.455, 1.34], 0.034, 0.009, carbon2);
+      // the foot: its outline follows the panels, its nose lifts, and it widens back into the floor
+      carb(sheet(9, 5, function (u, v) {
+        var z = 1.282 - u * 0.68, out = plan(z) + 0.022, inn = 0.6 - 0.1 * u + 0.07 * Math.pow(1 - smooth(u / 0.3), 2), nose = Math.pow(1 - smooth(u / 0.3), 2);
+        return [sd * (inn + (out - inn) * v), 0.046 + 0.03 * u + 0.022 * nose + 0.014 * Math.pow(v, 4) * (1 - u), z - 0.03 * (1 - v) * (1 - u)];
+      }, 0.012), carbon2);
+    });
+
+    // ---------------- front wing: a main plane under the nose and two flaps that move ----------------
+    // All three elements are cut from one curved section, so they nest with a thin slot between them, and every one stops
+    // on the inner face of the end plate (FI). s runs 0 at the leading edge to 1 at the trailing edge.
+    var FI = 0.844, FY = 0.108, FZ = 2.475, fgeo = [];
+    function section(x, s) {
+      var o = x / FI, c = 0.5 - 0.135 * smooth((o - 0.25) / 0.75);
+      var y0 = 0.072 - 0.018 * Math.exp(-Math.pow((x - 0.34) / 0.17, 2)) + 0.046 * Math.pow(smooth((o - 0.45) / 0.55), 1.3), rise = 0.125 + 0.035 * Math.exp(-Math.pow((x - 0.42) / 0.26, 2)) + 0.004 * o;
+      rise *= 1 - 0.42 * (1 - smooth((x - 0.15) / 0.36)) * smooth((s - 0.42) / 0.3);          // the flaps roll down toward the nose
+      return [y0 + rise * Math.pow(s, 1.75), 2.712 - 0.185 * Math.pow(o, 1.7) - c * s];
+    }
+    function element(x0, x1, n, s0, s1, lift, thick, camber, oy, oz) {
+      var path = [], ch = [], an = [];
+      for (var k = 0; k <= n; k++) { var x = x0 + (x1 - x0) * k / n, a = section(Math.abs(x), s0), b = section(Math.abs(x), s1), dy = b[0] - a[0], dz = a[1] - b[1]; path.push([x, a[0] + lift - oy, a[1] - oz]); ch.push(Math.hypot(dy, dz)); an.push(Math.atan2(dy, dz)); }
+      function at(l) { return function (t) { return l[Math.round(t * n)]; }; }
+      return wing(path, at(ch), thick, camber, at(an));
+    }
+    painted(element(-FI, FI, 22, 0, 0.455, 0, 0.085, 0.075, 0, 0), 'dark');
+    var fFlap = new THREE.Group(); fFlap.position.set(0, FY, FZ);
+    [-1, 1].forEach(function (sd) {
+      fgeo.push(painted(element(sd * 0.165, sd * (FI - 0.003), 10, 0.425, 0.75, 0.014, 0.085, 0.085, FY, FZ), 'paint')); pg.pop();
+      var up = painted(element(sd * 0.165, sd * (FI - 0.003), 10, 0.71, 1, 0.029, 0.085, 0.09, FY, FZ).toNonIndexed(), 'paint'); pg.pop(); fgeo.push(up);
+      mapTo(up, function (x, y, z, nx, ny) { if (ny < 0) return null; var a = Math.abs(x), o = a / FI, c = 0.5 - 0.135 * smooth((o - 0.25) / 0.75), q = (2.712 - 0.185 * Math.pow(o, 1.7) - z - FZ) / c; return [768 + (sd > 0 ? x - 0.165 : x + 0.841) / 0.676 * 384, 1274 - (q - 0.71) / 0.29 * 116]; });
+      // the hinge: a teardrop housing where the flaps end beside the nose, an arm to the actuator, pins at the end plate
+      var hs = new THREE.SphereGeometry(1, 12, 8); hs.scale(0.017, 0.034, 0.12); hs.rotateX(-0.22); painted(hs, 'dark', sd * 0.163, 0.122, 2.4);
+      arm([sd * 0.11, 0.15, 2.42], [sd * 0.165, 0.128, 2.4], 0.05, 0.02, carbon);
+      var pn = new THREE.CylinderGeometry(0.012, 0.012, 0.012, 10); pn.rotateZ(Math.PI / 2); carb(pn, metalC, sd * (FI - 0.002), section(FI, 0.45)[0] + 0.02, section(FI, 0.45)[1]);
+      // a turned-up strip along the trailing edge
+      fgeo.push(painted(sheet(8, 1, function (u, v) { var x = 0.2 + u * (FI - 0.21), a = section(x, 1); return [sd * x, a[0] + 0.029 + v * 0.013 - FY, a[1] + 0.001 - FZ]; }, 0.004), 'accent')); pg.pop();
+      // slim brackets hold the slots open
+      [0.3, 0.6].forEach(function (x) { var a = section(x, 0.45), b = section(x, 0.76), br = new THREE.BoxGeometry(0.004, 0.022, 0.05), b2 = br.clone(); b2.rotateX(0.35);
+        fgeo.push(painted(br, 'dark', sd * x, a[0] + 0.02 - FY, a[1] - FZ)); fgeo.push(painted(b2, 'dark', sd * x, b[0] + 0.03 - FY, b[1] - FZ)); pg.pop(); pg.pop(); });
+      // end plate: upright beside the wing, its foot curling outward into a shallow tunnel ahead of the tyre
+      painted(sheet(7, 9, function (u, v) {
+        var z = 2.555 - u * (0.405 + 0.04 * smooth(v * 1.4)), top = 0.12 + 0.2 * Math.pow(Math.sin(Math.min(1, u / 0.72) * Math.PI / 2), 0.85), x = 0.849 + 0.006 * u, y;
+        var foot = [[0, 0.115], [0.004, 0.09], [0.016, 0.068], [0.038, 0.058], [0.066, 0.062], [0.096, 0.046]], k = v * 9;
+        if (k <= 4) { y = top + (0.115 - top) * k / 4; x += 0.012 * Math.pow(1 - k / 4, 2) * u; } else { var f = foot[Math.round(k - 4)]; x += f[0] * (0.55 + 0.45 * smooth(u / 0.4)); y = f[1]; }
+        return [sd * x, y, z];
+      }, 0.008), 'dark');
+      painted(sheet(6, 1, function (u, v) { var q = 0.42 + u * 0.58; return [sd * (0.8515 + 0.006 * q + 0.012 * q), 0.12 + 0.2 * Math.pow(Math.sin(Math.min(1, q / 0.72) * Math.PI / 2), 0.85) - 0.003 - v * 0.018, 2.555 - q * 0.405]; }, 0.012), 'accent');
+      // outboard dive plane: a twisted blade growing out of a small pod, and an upright fin on the foot
+      carb(wing(across(sd * 0.862, sd * 0.946, 5, function (x) { var t = (x - 0.862) / 0.084; return [0.2 + 0.035 * t * t, 2.42 - 0.05 * t]; }), function (t) { return 0.2 - 0.085 * t * t; }, 0.07, 0.1, function (t) { return 0.12 + 0.3 * t; }), carbon2);
+      var dp = new THREE.SphereGeometry(1, 12, 8); dp.scale(0.014, 0.022, 0.085); painted(dp, 'dark', sd * 0.866, 0.198, 2.365);
+      carb(sheet(3, 2, function (u, v) { return [sd * (0.934 - 0.012 * v + 0.006 * u), 0.05 + 0.055 * v * (0.5 + 0.5 * u), 2.23 - u * 0.12 - 0.012 * v]; }, 0.006), carbon2);
+      // the nose stands on the main plane on two broad pylons
+      painted(sheet(2, 3, function (u, v) { return [sd * (0.076 + 0.016 * Math.pow(1 - v, 2) + 0.004 * Math.sin(u * Math.PI)), 0.074 + v * 0.06, 2.63 - u * 0.2]; }, 0.036), 'paint');
+    });
+    carb(cbox(0.05, 0.05, 0.2, 0.014), carbon, 0, 0.108, 2.36);                                                             // front flap actuator
+    // ---------------- driver ----------------
+    // the helmet is its own group (head), so a driver's-eye camera at `eye` can hide it
+    var head = new THREE.Group(), suitC = paint.clone().lerp(new THREE.Color(0xffffff), 0.08), foam = new THREE.Color(0x1d1b19), glove = new THREE.Color(0x4d4742), HX = 0.752, HZ0 = 0.045;
+    while (suitC.r + suitC.g + suitC.b < 0.84) suitC.lerp(new THREE.Color(0xffffff), 0.08);
+    // a point on the shell: az runs round from the face, po down from the crown, off lifts it clear of the surface
+    function shellAt(az, po, off) {
+      var sp = Math.sin(po), cp = Math.cos(po), f = Math.cos(az), sx = Math.sin(az);
+      function pw(v, e) { return (v < 0 ? -1 : 1) * Math.pow(Math.abs(v), e); }
+      var x = 0.119 * pw(sx, 0.92) * pw(sp, 0.86), y = 0.128 * pw(cp, 0.92), z = (f > 0 ? 0.142 : 0.152) * pw(f, 0.94) * pw(sp, 0.86);
+      var low = smooth(-y / 0.1), front = Math.max(0, f);
+      z += 0.022 * low * front * front; x *= 1 - 0.13 * low * (0.4 + 0.6 * front);       // the chin bar juts, the jaw draws in
+      z -= 0.02 * low * Math.max(0, -f);                                                   // the nape tucks under
+      y += 0.012 * smooth((-f - 0.3) / 0.7) * smooth((po - 1.6) / 0.6);
+      var k = 1 + (off || 0) / 0.13; return [x * k, HX + y * k, HZ0 + z * k];
+    }
+    function shell(a0, a1, na, p0, p1, np, off, uv) {
+      var P = [], U = [], I = [];
+      for (var i = 0; i <= np; i++) for (var j = 0; j <= na; j++) {
+        var az = a0 + (a1 - a0) * j / na, t = i / np, po = (typeof p0 === 'function' ? p0(az) : p0) * (1 - t) + (typeof p1 === 'function' ? p1(az) : p1) * t, q = shellAt(az, po, off);
+        P.push(q[0], q[1], q[2]); U.push((1156 + (az / Math.PI / 2 + 0.5) * 376) / TW, rowV(1028 + po / 2.35 * 248));
+        if (i < np && j < na) { var a = i * (na + 1) + j, b = a + na + 1; I.push(a, b, b + 1, a, b + 1, a + 1); }
+      }
+      var g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals();
+      if (a1 - a0 > 6.2) { var N = g.attributes.normal; for (i = 0; i <= np; i++) { var m = i * (na + 1), e = m + na, nx = N.getX(m) + N.getX(e), ny = N.getY(m) + N.getY(e), nz = N.getZ(m) + N.getZ(e), l = Math.hypot(nx, ny, nz) || 1; N.setXYZ(m, nx / l, ny / l, nz / l); N.setXYZ(e, nx / l, ny / l, nz / l); } }
+      if (uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); return g;
+    }
+    var hg = [];
+    function headPart(sw, g, x, y, z) { hg.push(sw ? painted(g, sw, x, y, z) : g); if (sw) pg.pop(); }
+    headPart(null, shell(-Math.PI, Math.PI, 28, 0.02, 2.35, 14, 0, true));
+    function vTop(az) { return 1.16 + 0.05 * az * az * 0.5; } function vLow(az) { return 1.76 - 0.1 * az * az * 0.5; }
+    headPart('dark', shell(-1.42, 1.42, 18, function (a) { return vTop(a) - 0.05; }, function (a) { return vLow(a) + 0.06; }, 2, 0.0015));            // the seal round the opening
+    headPart('white', shell(-1.12, 1.12, 14, function (a) { return vTop(a) - 0.01; }, function (a) { return vTop(a) + 0.1; }, 1, 0.0052));              // sun strip
+    var visor = shell(-1.36, 1.36, 18, vTop, vLow, 4, 0.0045);
+    [-1, 1].forEach(function (sd) {
+      var q = shellAt(sd * 1.36, 1.46, 0.004), hin = new THREE.CylinderGeometry(0.015, 0.017, 0.008, 12); hin.rotateZ(Math.PI / 2); headPart('dark', hin, q[0], q[1], q[2]);
+      [0.12, 0.27].forEach(function (a) { var c = shellAt(sd * a, 2.02, 0.001), vt = new THREE.BoxGeometry(0.022, 0.009, 0.008); vt.rotateY(sd * a); headPart('dark', vt, c[0], c[1], c[2]); });   // chin vents
+      var tv = shellAt(sd * 0.35, 0.62, 0.002), tb = cbox(0.018, 0.01, 0.05, 0.004); tb.rotateX(0.55); headPart('dark', tb, tv[0], tv[1], tv[2]);                                            // brow vents
+    });
+    headPart('dark', shell(Math.PI - 0.75, Math.PI + 0.75, 10, 1.12, 1.2, 1, 0.012)); headPart('dark', shell(Math.PI - 0.75, Math.PI + 0.75, 10, 1.2, 1.3, 1, 0.006));                  // the lip at the back
+    // neck, collar and head restraint
+    var neck = new THREE.CylinderGeometry(0.07, 0.085, 0.1, 14, 1, true); carb(neck, foam, 0, 0.635, 0.03);
+    // torso and upper arms in the race suit, belts over them
+    var chest = new THREE.SphereGeometry(1, 18, 10); chest.scale(0.186, 0.17, 0.125); carb(chest, suitC, 0, 0.475, 0.0);
+    [-1, 1].forEach(function (sd) {
+      carb(cbox(0.04, 0.03, 0.15, 0.012), carbon, sd * 0.078, 0.632, 0.045);                                                                                                          // restraint yoke
+      var belt = [[0.082, 0.655, -0.02], [0.08, 0.645, 0.075], [0.066, 0.57, 0.128], [0.04, 0.46, 0.142]];
+      for (var i = 0; i < 3; i++) arm([sd * belt[i][0], belt[i][1], belt[i][2]], [sd * belt[i + 1][0], belt[i + 1][1], belt[i + 1][2]], 0.006, 0.042, new THREE.Color(0xc9ccd2));
+      arm([sd * 0.15, 0.565, 0.02], [sd * 0.178, 0.475, 0.17], 0.088, 0.08, suitC);
+      var el = new THREE.SphereGeometry(0.041, 10, 7); carb(el, suitC, sd * 0.178, 0.475, 0.17);
+      var sh = new THREE.SphereGeometry(0.05, 10, 7); carb(sh, suitC, sd * 0.146, 0.572, 0.012);
+    });
+    // the padded collar round the cockpit: high beside the helmet, tapering forward along the rim
+    var col = [[-0.2, 0.655, 0.27], [-0.197, 0.688, 0.17], [-0.188, 0.715, 0.04], [-0.168, 0.728, -0.1], [-0.09, 0.735, -0.175], [0, 0.738, -0.19], [0.09, 0.735, -0.175], [0.168, 0.728, -0.1], [0.188, 0.715, 0.04], [0.197, 0.688, 0.17], [0.2, 0.655, 0.27]];
+    var colG = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(col.map(function (p) { return new THREE.Vector3(p[0], p[1], p[2]); })), 26, 0.03, 8, false); carb(colG, foam);
+    [-1, 1].forEach(function (sd) { var ce = new THREE.SphereGeometry(0.03, 8, 6); carb(ce, foam, sd * 0.2, 0.655, 0.27); });
+    carb(cbox(0.24, 0.12, 0.05, 0.02), carbon, 0, 0.68, -0.215);
+    // instrument hood ahead of the wheel, and the lip that lifts the air over the cockpit
+    carb(wing(across(-0.125, 0.125, 6, function (x) { return [0.675 - x * x * 1.6, 0.63 - x * x * 3]; }), 0.13, 0.1, 0.1, -0.12), carbon);
+    var lip = [[-0.17, 0.688, 0.42], [-0.11, 0.688, 0.56], [0, 0.684, 0.635], [0.11, 0.688, 0.56], [0.17, 0.688, 0.42]].map(function (p) { return new THREE.Vector3(p[0], p[1], p[2]); });
+    carb(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lip), 14, 0.008, 5, false), carbon2);
+    [-1, 1].forEach(function (sd) {
+      carb(cbox(0.05, 0.05, 0.13, 0.016), carbon, sd * 0.262, 0.678, -0.23);                                                 // halo mounts
+      carb(new THREE.BoxGeometry(0.005, 0.075, 0.08), carbon, sd * 0.578, 0.775, 0.55);                                     // mirror end fences
+    });
+
+    // ---------------- steering wheel, hands and forearms: one mesh that turns with the front wheels ----------------
+    // built flat round the origin with the face toward the driver (-z), then tilted into place; w says how far each vertex follows
+    var SC = new THREE.Vector3(0, 0.607, 0.4), TILT = 0.36, sg = [], sc = [], swt = [];
+    function ctl(g, c, w) { sg.push(g); sc.push(c); swt.push(w); }
+    function onWheel(g, c, x, y, z) { g.translate(x || 0, y || 0, z || 0); g.rotateX(TILT); g.translate(SC.x, SC.y, SC.z); ctl(g, c, 1); }
+    var wo = new THREE.Shape(); [[-0.05, 0.062], [0.05, 0.062], [0.1, 0.07], [0.122, 0.055], [0.116, 0.018], [0.118, -0.03], [0.1, -0.058], [0.052, -0.066], [0.03, -0.082], [-0.03, -0.082], [-0.052, -0.066], [-0.1, -0.058], [-0.118, -0.03], [-0.116, 0.018], [-0.122, 0.055], [-0.1, 0.07]].forEach(function (p, i) { if (i) wo.lineTo(p[0], p[1]); else wo.moveTo(p[0], p[1]); });
+    var wb = new THREE.ExtrudeGeometry(wo, { depth: 0.016, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.005, bevelSegments: 1 }); onWheel(wb, carbon, 0, 0, -0.008);
+    onWheel(cbox(0.128, 0.086, 0.012, 0.004), foam, 0, 0.018, -0.014);
+    var hubc = new THREE.CylinderGeometry(0.02, 0.026, 0.12, 10); hubc.rotateX(Math.PI / 2); onWheel(hubc, metalC, 0, 0, 0.07);
+    [[-0.082, 0.046, 0xd23a32], [-0.082, 0.022, 0x3b7fd4], [-0.082, -0.002, 0x3fae5a], [-0.082, -0.026, 0xe2b32c], [0.082, 0.046, 0xe2b32c], [0.082, 0.022, 0xd23a32], [0.082, -0.002, 0xe9e6df], [0.082, -0.026, 0x3b7fd4], [-0.045, -0.04, 0xe9e6df], [0.045, -0.04, 0x8a5bd6]].forEach(function (b) {
+      var bz = new THREE.CylinderGeometry(0.0105, 0.0105, 0.006, 8); bz.rotateX(Math.PI / 2); onWheel(bz, foam, b[0], b[1], -0.0155);
+      var bt = new THREE.CylinderGeometry(0.007, 0.0078, 0.01, 8); bt.rotateX(-Math.PI / 2); onWheel(bt, new THREE.Color(b[2]), b[0], b[1], -0.02);
+    });
+    [[-0.056, -0.056, 0xd23a32], [0, -0.058, 0xe2b32c], [0.056, -0.056, 0x3b7fd4]].forEach(function (b) {
+      var d = new THREE.CylinderGeometry(0.0125, 0.0145, 0.014, 12); d.rotateX(-Math.PI / 2); onWheel(d, metalC, b[0], b[1], -0.02);
+      onWheel(new THREE.BoxGeometry(0.003, 0.012, 0.003), new THREE.Color(b[2]), b[0], b[1] + 0.004, -0.028);
+    });
+    [-1, 1].forEach(function (sd) {
+      var gr = new THREE.CylinderGeometry(0.0165, 0.0175, 0.125, 10); gr.scale(1, 1, 1.25); gr.rotateZ(sd * 0.07); onWheel(gr, foam, sd * 0.126, -0.004, -0.002);
+      onWheel(cbox(0.058, 0.03, 0.006, 0.002), metalC, sd * 0.076, 0.03, 0.024); onWheel(cbox(0.05, 0.026, 0.006, 0.002), carbon2, sd * 0.074, -0.018, 0.024);                         // shift and clutch paddles
+      // a gloved hand round the grip: palm, four fingers over the front, the thumb on the face
+      onWheel(rbox(0.036, 0.082, 0.05, 0.014), glove, sd * 0.15, -0.002, -0.006);
+      for (var f = 0; f < 4; f++) { var fg = new THREE.CylinderGeometry(0.0095, 0.0095, 0.05, 6); fg.rotateZ(Math.PI / 2 - sd * 0.1); onWheel(fg, f === 1 ? suitC : glove, sd * 0.128, 0.03 - f * 0.0205, 0.022); }
+      var th = new THREE.CylinderGeometry(0.0095, 0.0115, 0.056, 7); th.rotateZ(sd * 0.95); onWheel(th, glove, sd * 0.121, 0.034, -0.025);
+      var cuff = new THREE.CylinderGeometry(0.03, 0.033, 0.045, 10); cuff.rotateX(1.15); cuff.rotateY(-sd * 0.1); onWheel(cuff, suitC, sd * 0.156, -0.028, -0.04);
+      // forearm, from an elbow that stays put to the wrist
+      var E = new THREE.Vector3(sd * 0.178, 0.475, 0.17), Wr = new THREE.Vector3(sd * 0.157, -0.03, -0.045).applyAxisAngle(new THREE.Vector3(1, 0, 0), TILT).add(SC), dv = Wr.clone().sub(E), ln = dv.length();
+      var fa = new THREE.CylinderGeometry(0.029, 0.041, ln, 10, 3, true), wts = []; for (var i = 0; i < fa.attributes.position.count; i++) wts.push(fa.attributes.position.getY(i) / ln + 0.5);
+      fa.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dv.normalize()))); fa.translate((E.x + Wr.x) / 2, (E.y + Wr.y) / 2, (E.z + Wr.z) / 2); ctl(fa, suitC, wts);
+    });
+    var wArr = []; sg.forEach(function (g, i) { for (var k = 0; k < g.attributes.position.count; k++) wArr.push(swt[i] === 1 ? 1 : swt[i][k]); });
+    var hp = [[0.262, 0.67, -0.24], [0.274, 0.775, -0.14], [0.264, 0.866, 0.06], [0.208, 0.905, 0.3], [0.1, 0.915, 0.46], [0, 0.917, 0.505]];
+    var haloPts = hp.map(function (p) { return new THREE.Vector3(-p[0], p[1], p[2]); }).concat(hp.slice(0, -1).reverse().map(function (p) { return new THREE.Vector3(p[0], p[1], p[2]); }));
+    carb(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(haloPts), 40, 0.024, 8, false), foam);
+    arm([0, 0.912, 0.505], [0, 0.63, 0.8], 0.075, 0.03, foam);
+    [-1, 1].forEach(function (sd) {
+      painted(rbox(0.17, 0.05, 0.07, 0.02), 'paint', sd * 0.49, 0.775, 0.56);
+      carb(new THREE.BoxGeometry(0.148, 0.038, 0.006), new THREE.Color(0x9fb4c8), sd * 0.49, 0.775, 0.524);
+      arm([sd * 0.22, 0.655, 0.6], [sd * 0.42, 0.765, 0.56], 0.035, 0.01, carbon);
+      arm([sd * 0.53, 0.63, 0.5], [sd * 0.53, 0.755, 0.56], 0.04, 0.01, carbon);
+    });
+    carb(new THREE.BoxGeometry(0.006, 0.09, 0.012), metalC, 0, 0.6, 1.2);                                                             // pitot
+
+    // ---------------- rear wing: deep end plates, a spooned main plane, and two flaps that roll right over ----------------
+    // The flaps turn about pins in the end plates. The game moves drsFlap.rotation.x (0.5 shut, 0.04 open) on an empty
+    // lever; the flaps read that and turn FLIP radians, tail down and under, to lie flat and upside down on the straight.
+    var RH = 0.562, HY = 0.838, HZ = -2.305, SHUT = 0.56, FLIP = Math.PI + 0.66;
+    painted(wing(across(-RH, RH, 14, function (x) { return [0.684 + 0.042 * smooth((x - 0.12) / 0.4), -1.935 - 0.012 * smooth((x - 0.3) / 0.26)]; }), function (t) { return 0.25 - 0.012 * Math.abs(t * 2 - 1); }, 0.075, 0.085, function (t) { return 0.2 - 0.05 * Math.abs(t * 2 - 1); }), 'dark');
+    var lever = new THREE.Group(), flapG = new THREE.Group(); lever.rotation.x = 0.5; body.add(lever);
+    flapG.position.set(0, HY, HZ);
+    function opened() { return Math.max(0, Math.min(1, (0.5 - lever.rotation.x) / 0.46)); }
+    var rgeo = [painted(wing(across(-RH + 0.004, RH - 0.004, 6, function () { return [-0.01, 0.133]; }), 0.135, 0.075, 0.075, 0.0), 'dark'),
+      painted(wing(across(-RH + 0.004, RH - 0.004, 6, function () { return [0.008, 0.01]; }), 0.147, 0.07, 0.08, 0.19).toNonIndexed(), 'paint')];
+    mapTo(rgeo[1], function (x, y, z, nx, ny) { return ny < 0 ? [768 + (RH - x) / (2 * RH) * 384, 1028 + (z + 0.137) / 0.149 * 120] : null; });
+    pg.pop(); pg.pop();
+    [0.2, -0.2].forEach(function (x) { rgeo.push(painted(new THREE.BoxGeometry(0.006, 0.04, 0.13), 'dark', x, 0.004, 0.01)); pg.pop(); });   // slot-gap separators
+    [-1, 1].forEach(function (sd) {
+      // end plate: upright beside the flaps, then curling in under them to a narrow foot between the tyres
+      painted(sheet(2, 13, function (u, v) {
+        var y = 0.95 - 0.64 * v, k = smooth((0.71 - y) / 0.36), c = Math.max(0, (y - 0.905) / 0.045);
+        var lead = -1.9 - 0.02 * c * c - 0.2 * Math.pow(smooth((0.74 - y) / 0.44), 1.2), trail = -2.475 + 0.012 * c * c + 0.1 * Math.pow(smooth((0.62 - y) / 0.32), 1.4);
+        return [sd * (RH + 0.007 - 0.13 * k), y, lead + (trail - lead) * u];
+      }, 0.01).toNonIndexed(), 'dark');
+      mapTo(pg[pg.length - 1], function (x, y, z, nx) { return nx * sd > 0.4 ? [(sd > 0 ? 0 : 384) + 4 + (z + 2.5) / 0.64 * 376, 1276 - (y - 0.3) / 0.66 * 248] : null; });
+      painted(sheet(4, 1, function (u, v) { return [sd * (RH + 0.007), 0.9455 - v * 0.02, -1.93 - u * 0.53]; }, 0.0135), 'accent');
+      carb(plate([[-1.86, 0.44], [-1.98, 0.44], [-2.02, 0.57], [-2.05, 0.672], [-1.96, 0.668], [-1.91, 0.59]], 0.016, sd * 0.07, 0), carbon);
+      arm([sd * 0.445, 0.35, -2.2], [sd * 0.07, 0.33, -2.16], 0.06, 0.012, carbon);
+      var pin = new THREE.CylinderGeometry(0.022, 0.022, 0.034, 12); pin.rotateZ(Math.PI / 2); carb(pin, metalC, sd * (RH + 0.002), HY, HZ);
+    });
+    // the one actuator hides in a blister on the left end plate
+    var bl = new THREE.SphereGeometry(1, 14, 8); bl.scale(0.026, 0.05, 0.15); painted(bl, 'dark', RH + 0.011, HY - 0.015, HZ + 0.06);
+    // gearbox tail, exhaust and crash structure
+    carb(rbox(0.15, 0.13, 0.54, 0.024), carbon, 0, 0.285, -2.23);
+    var ex = new THREE.CylinderGeometry(0.055, 0.06, 0.24, 18, 1, true); ex.rotateX(Math.PI / 2); carb(ex, metalC, 0, 0.42, -2.16);
+    var ex2 = new THREE.CylinderGeometry(0.047, 0.054, 0.2, 18, 1, true); ex2.scale(-1, 1, 1); ex2.rotateX(Math.PI / 2); carb(ex2, dark, 0, 0.42, -2.18);
+    var exb = new THREE.CircleGeometry(0.055, 18); exb.rotateY(Math.PI); carb(exb, dark, 0, 0.42, -2.2);
+
+    [-1, 1].forEach(function (sd) {
+      var wg = new THREE.CylinderGeometry(0.014, 0.014, 0.2, 8, 1, true); wg.rotateX(Math.PI / 2); carb(wg, metalC, sd * 0.075, 0.4, -2.14);
+      arm([sd * 0.05, 0.36, -2.1], [sd * 0.05, 0.4, -2.2], 0.02, 0.008, carbon);
+      [0.27, 0.45].forEach(function (x) { carb(plate([[-1.75, 0.07], [-2.12, 0.09], [-2.17, 0.3], [-1.75, 0.16]], 0.006, sd * x, 0), carbon2); });
+      carb(wing(across(sd * 0.075, sd * 0.2, 1, function (x) { return [0.3 + (x - 0.075) * 0.3, -2.2]; }), 0.09, 0.08, 0.06, 0.3), carbon2);
+    });
+
+    // ---------------- suspension: every arm starts on the skin and ends at the upright ----------------
+    function skinX(z, y) {
+      var f = z > -0.2, s = f ? tub(z) : cov(z), pts = f ? [[s[1], s[0]], [s[3], s[2]], [s[5], s[4]]] : [[s[1], s[0]], [s[3], s[2]], [s[5], s[4]], [s[7], s[6]]];
+      for (var i = 0; i < pts.length - 1; i++) if (y <= pts[i + 1][1]) { var t = Math.max(0, (y - pts[i][1]) / (pts[i + 1][1] - pts[i][1])); return pts[i][0] + (pts[i + 1][0] - pts[i][0]) * t - 0.012; }
+      return pts[pts.length - 1][0] - 0.012;
+    }
+    [-1, 1].forEach(function (sd) {
+      function link(z, y, hx, hy, hz, ch, t, c) { arm([sd * skinX(z, y), y, z], [sd * hx, hy, hz], ch, t, c || carbon); }
+      var hf = XF - TWF / 2 - 0.01, hr = XR - TWR / 2 - 0.01;
+      link(ZF + 0.2, 0.40, hf, 0.485, ZF, 0.075, 0.016); link(ZF - 0.3, 0.47, hf, 0.485, ZF - 0.02, 0.075, 0.016);
+      link(ZF + 0.16, 0.225, hf, 0.215, ZF, 0.07, 0.016); link(ZF - 0.32, 0.225, hf, 0.215, ZF - 0.02, 0.07, 0.016);
+      link(ZF - 0.02, 0.43, hf - 0.02, 0.235, ZF, 0.045, 0.016, carbon2); link(ZF + 0.1, 0.36, hf, 0.42, ZF + 0.1, 0.05, 0.014, carbon2);
+      link(ZR + 0.32, 0.42, hr, 0.485, ZR + 0.02, 0.075, 0.016); link(ZR - 0.12, 0.4, hr, 0.485, ZR, 0.075, 0.016);
+      link(ZR + 0.34, 0.2, hr, 0.215, ZR + 0.02, 0.07, 0.016); link(ZR - 0.14, 0.27, hr, 0.215, ZR, 0.07, 0.016);
+      link(ZR + 0.12, 0.45, hr - 0.02, 0.24, ZR, 0.04, 0.016, carbon2); arm([sd * 0.09, 0.33, ZR - 0.05], [sd * hr, 0.35, ZR - 0.04], 0.09, 0.05, carbon2);
+    });
+
+    // ---------------- the livery picture ----------------
+    var tex = (function () {
+      var cv, x, k = quality === 'low' ? 0.5 : quality === 'medium' ? 0.75 : 1;
+      try { cv = document.createElement('canvas'); cv.width = TW * k; cv.height = TH * k; x = cv.getContext('2d'); } catch (e) { x = null; }
+      if (!x || !x.fillRect) return null;
+      var base = hexCss(paint), dk = hexCss(darkTone), px = TW / ZL;
+      function X(z) { return uOf(z) * TW; }
+      function poly(p, c) { x.fillStyle = c; x.beginPath(); p.forEach(function (q, i) { if (i) x.lineTo(q[0], q[1]); else x.moveTo(q[0], q[1]); }); x.closePath(); x.fill(); }
+      function put(z, row, a, b, c, d, fn) { x.save(); x.translate(X(z), row); x.transform(a, b, c, d, 0, 0); fn(); x.restore(); }
+      x.scale(k, k); x.fillStyle = base; x.fillRect(0, 0, TW, 960);
+      // chassis and cover: the back half goes dark along a slant, edged in the stripe colour; both flanks match
+      [0, 1].forEach(function (s) {
+        function r(v) { return (s ? 1 - v : v) * 440; }
+        poly([[0, r(0)], [X(-0.62), r(0)], [X(-0.62), r(0.2)], [X(-1.3), r(0.47)], [X(-1.42), r(0.5)], [0, r(0.5)]], dk);
+        poly([[X(-0.62), r(0.2)], [X(-0.56), r(0.2)], [X(-1.24), r(0.47)], [X(-1.36), r(0.5)], [X(-1.42), r(0.5)], [X(-1.3), r(0.47)]], accentHex);
+        // nose: a dark lower flank and a thin line that runs from the tip to the cockpit
+        poly([[X(2.7), r(0)], [X(2.7), r(0.2)], [X(1.6), r(0.215)], [X(0.45), r(0.2)], [X(-0.2), r(0.2)], [X(-0.2), r(0)]], dk);
+        poly([[X(2.7), r(0.2)], [X(1.6), r(0.215)], [X(0.45), r(0.2)], [X(0.45), r(0.21)], [X(1.6), r(0.232)], [X(2.7), r(0.225)]], accentHex);
+      });
+      // shade where the bodywork tucks under or meets another part
+      function shade(z0, z1, r0, r1, a0, a1, up) { var g = up ? x.createLinearGradient(0, r0, 0, r1) : x.createLinearGradient(X(z0), 0, X(z1), 0); g.addColorStop(0, 'rgba(0,0,0,' + a0 + ')'); g.addColorStop(1, 'rgba(0,0,0,' + a1 + ')'); x.fillStyle = g; x.fillRect(X(Math.min(z0, z1)), Math.min(r0, r1), Math.abs(X(z1) - X(z0)), Math.abs(r1 - r0)); }
+      [0, 1].forEach(function (f) { var R = function (v) { return (f ? 1 - v : v) * 440; }; shade(-2.1, 2.5, R(0.05), R(0.2), 0.45, 0, true); shade(-0.6, 0.62, R(0.17), R(0.3), 0.55, 0, true); });
+      shade(-0.2, -0.34, 130, 310, 0.45, 0); shade(0.62, 0.76, 170, 270, 0.3, 0);
+      // the skin is seamless; only the small warning marks that real cars carry
+      function mark(z, row, sd, kind) {
+        put(z, row, -sd, 0, 0, -sd, function () {
+          if (kind) { x.fillStyle = '#e2b32c'; x.beginPath(); x.moveTo(0, -9); x.lineTo(10, 8); x.lineTo(-10, 8); x.closePath(); x.fill(); x.fillStyle = '#141414'; x.fillRect(-1, -3, 2.4, 6); x.fillRect(-1, 4.5, 2.4, 2); }
+          else { x.fillStyle = '#f1ece3'; x.beginPath(); x.arc(0, 0, 9, 0, 7); x.fill(); x.strokeStyle = '#c8322a'; x.lineWidth = 2; x.stroke(); x.fillStyle = '#c8322a'; x.font = 'bold 13px Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('E', 0, 1); }
+        });
+      }
+      function W(t, c, it) { return wordImg(t, c, it !== false); }
+      function fit(img, hpx, sx) { if (img) { var q = hpx / 64; x.drawImage(img, -img.width * q * sx / 2, -img.height * q / 2, img.width * q * sx, img.height * q); } }
+      var ink = accentHex, word = W('APEX DUSK', ink), n1 = W(String(num), ink), small = [W('DUSK FUEL', ink, false), W('SIM LAB', ink, false), W('NIGHT SHIFT', ink), W('PIT WALL', ink, false)];
+      put(2.0, 220, 0, -1, 1, 0, function () { fit(n1, 84, 0.8); });                                            // number on the nose, read from ahead
+      put(1.76, 220, 0, -1, 1, 0, function () { fit(small[1], 17, 0.8); });
+      put(1.0, 220, 0, -1, 1, 0, function () { fit(word, 24, 0.8); });
+      [1, -1].forEach(function (sd) {
+        function R(v) { return (sd > 0 ? v : 1 - v) * 440; }
+        function side(z, v, img, h, sx) { put(z, R(v), -sd, 0, 0, -sd, function () { fit(img, h, sx); }); }
+        side(-0.72, 0.385, n1, 66, 1.2); side(1.86, 0.28, small[0], 19, 1.15); side(1.2, 0.285, word, 25, 1.15); side(-1.24, 0.235, small[2], 18, 1.2);
+        mark(-0.33, R(0.36), sd, 0); mark(-0.46, R(0.36), sd, 1);
+      });
+      // sidepods: dark sweep over the tail, lettering on the flank, louvres on the deck, shade in the undercut
+      [[440, 1], [700, -1]].forEach(function (o) {
+        function r(v) { return o[0] + 4 + v * 252; }
+        poly([[0, r(0)], [X(-0.3), r(0)], [X(-0.72), r(0.4)], [X(-0.98), r(0.66)], [X(-1.2), r(1)], [0, r(1)]], dk);
+        poly([[X(-0.3), r(0)], [X(-0.24), r(0)], [X(-0.66), r(0.4)], [X(-0.92), r(0.66)], [X(-1.14), r(1)], [X(-1.2), r(1)], [X(-0.98), r(0.66)], [X(-0.72), r(0.4)]], accentHex);
+        poly([[X(0.7), r(0)], [X(0.7), r(0.36)], [X(0.5), r(0.33)], [X(0.22), r(0.25)], [X(-0.05), r(0.185)], [X(-0.34), r(0.15)], [X(-0.4), r(0)]], '#141519');
+        shade(-1.8, 0.7, r(0.06), r(0.36), 0.7, 0, true); shade(-1.8, 0.7, r(1), r(0.88), 0.5, 0, true);
+        function lab(z, v, img, h, sx) { put(z, r(v), -o[1], 0, 0, -1, function () { fit(img, h, sx); }); }
+        lab(-0.1, 0.515, word, 50, 0.9); lab(-1.08, 0.5, small[2], 24, 1.0); lab(0.32, 0.72, small[3], 15, 1.0);
+      });
+      // rear end plates (one for each side), the underside of the top flap, the helmet
+      [0, 1].forEach(function (k) {
+        var ox = k * 384; x.fillStyle = dk; x.fillRect(ox, 1024, 384, 256);
+        x.save(); x.beginPath(); x.rect(ox, 1024, 384, 256); x.clip();
+        poly([[ox + 30, 1280], [ox + 90, 1280], [ox + 384, 1130], [ox + 384, 1105]], base); poly([[ox + 100, 1280], [ox + 112, 1280], [ox + 384, 1142], [ox + 384, 1135]], accentHex);
+        x.restore();
+        function el(cx, cy, img, h, sx) { x.save(); x.translate(ox + cx, cy); x.scale(k ? 1 : -1, 1); fit(img, h, sx); x.restore(); }
+        el(190, 1122, word, 38, 0.98); el(180, 1156, small[0], 19, 1.1);
+      });
+      x.fillStyle = dk; x.fillRect(768, 1024, 384, 130); x.fillStyle = base; x.fillRect(768, 1154, 384, 126); x.save(); x.translate(960, 1216); fit(small[0], 62, 0.8); x.restore(); x.save(); x.translate(960, 1086); fit(W('APEX DUSK', '#f1ece3'), 78, 0.72); x.restore();
+      // helmet: column 1344 is the face, 1156 and 1532 the back; rows run from the crown down
+      var hc = def.accent || '#f2b233', H0 = 1344, hr = function (po) { return 1028 + po / 2.35 * 248; }, ha = function (a) { return a / Math.PI / 2 * 376; };
+      x.fillStyle = hc; x.fillRect(1152, 1024, 384, 256); x.fillStyle = '#f1ece3'; x.fillRect(1152, 1024, 384, hr(0.5) - 1024); x.fillStyle = dk; x.fillRect(1152, hr(0.5), 384, 5);
+      [-1, 1].forEach(function (m) {
+        function A(l, c) { poly(l.map(function (q) { return [H0 + m * ha(q[0]), hr(q[1])]; }), c); }
+        A([[0, 1.95], [0.6, 1.92], [1.5, 1.62], [2.4, 1.18], [3.15, 0.95], [3.15, 1.62], [2.4, 1.78], [1.5, 2.1], [0.6, 2.35], [0, 2.35]], dk);
+        A([[0.5, 1.98], [1.5, 1.72], [2.4, 1.3], [3.15, 1.08], [3.15, 1.2], [2.4, 1.42], [1.5, 1.82], [0.5, 2.06]], base);
+        A([[0.0, 0.5], [0.16, 0.5], [0.3, 1.1], [0, 1.1]], '#f1ece3'); A([[0.24, 0.5], [0.3, 0.5], [0.48, 1.1], [0.4, 1.1]], dk);
+        A([[1.55, 1.0], [2.3, 0.62], [2.42, 0.62], [1.75, 1.06]], '#f1ece3');
+      });
+      [1168, 1520].forEach(function (c) { x.save(); x.translate(c, hr(1.38)); fit(W(String(num), '#f1ece3'), 34, 1); x.restore(); });
+      [base, accentHex, dk, def.accent || '#f2b233', '#' + paint.clone().multiplyScalar(0.7).getHexString(), '#f1ece3'].forEach(function (c, i) { x.fillStyle = c; x.fillRect(i * TW / 6, 960, TW / 6 + 1, 64); });
+      var t = new THREE.CanvasTexture(cv); t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 1); return t;
+    })();
+    var mats = carMats(tex, paint), TX = makeOpenCar.tx || (makeOpenCar.tx = {});
+    function pic(name, w, h, rep, draw) {
+      if (TX[name] !== undefined) return TX[name];
+      var cv, x; try { cv = document.createElement('canvas'); cv.width = w; cv.height = h; x = cv.getContext('2d'); } catch (e) { x = null; }
+      if (!x || !x.fillRect) return (TX[name] = null);
+      draw(x); var t = new THREE.CanvasTexture(cv); t.wrapS = THREE.RepeatWrapping; if (rep) t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 1); return (TX[name] = t);
+    }
+    // 2x2 twill, 5 mm tows
+    var weave = quality === 'low' ? null : pic('weave', 64, 64, true, function (x) {
+      for (var i = 0; i < 8; i++) for (var j = 0; j < 8; j++) { var up = ((i + j) & 3) < 2, g = up ? x.createLinearGradient(i * 8, 0, i * 8 + 8, 0) : x.createLinearGradient(0, j * 8, 0, j * 8 + 8), a = up ? 240 : 170; g.addColorStop(0, 'rgb(' + (a - 34) + ',' + (a - 34) + ',' + (a - 30) + ')'); g.addColorStop(0.5, 'rgb(' + a + ',' + a + ',' + a + ')'); g.addColorStop(1, 'rgb(' + (a - 34) + ',' + (a - 34) + ',' + (a - 30) + ')'); x.fillStyle = g; x.fillRect(i * 8, j * 8, 8, 8); }
+    });
+    if (weave) mats.trim.map = weave;
+    // the tyre's side: lettering and two stripes that take the compound's colour
+    var wallTex = pic('wall', 2048, 64, false, function (x) {
+      x.clearRect(0, 0, 2048, 64); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      [0, 1024].forEach(function (o) {
+        x.font = 'italic 900 50px Arial, Helvetica, sans-serif'; x.fillText('APEX DUSK', o + 256, 34);
+        x.fillRect(o + 470, 8, 330, 20); x.fillRect(o + 470, 36, 330, 6);
+        x.font = 'bold 26px Arial, Helvetica, sans-serif'; x.fillText('SLICK 18', o + 890, 34);
       });
     });
+    // carbon parts take their weave from whichever way they face; bright, coloured and warm black (foam, rubber) parts stay plain
+    function boxUV(g) {
+      var P = g.attributes.position, N = g.attributes.normal, U = new Float32Array(P.count * 2), k = 34;
+      var C = g.attributes.color;
+      for (var i = 0; i < P.count; i++) { if (C.getX(i) + C.getY(i) + C.getZ(i) > 0.8 || C.getX(i) > C.getZ(i)) { U[i * 2] = 0.0625; U[i * 2 + 1] = 0.9375; continue; } var a = Math.abs(N.getX(i)), b = Math.abs(N.getY(i)), c = Math.abs(N.getZ(i)), q = b >= a && b >= c ? [P.getX(i), P.getZ(i)] : a >= c ? [P.getZ(i), P.getY(i)] : [P.getX(i), P.getY(i)]; U[i * 2] = q[0] * k; U[i * 2 + 1] = q[1] * k; }
+      g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); return g;
+    }
+    // mergeGeos drops uv, so join the painted parts here
+    function joinUV(list) {
+      var U = []; list.forEach(function (g) { var a = g.attributes.uv; for (var i = 0; i < a.count; i++) U.push(a.getX(i), a.getY(i)); });
+      var o = mergeGeos(list, null); o.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); return o;
+    }
+    function mesh(g, m, to) { var me = new THREE.Mesh(g, m); me.castShadow = true; to.add(me); return me; }
+    mesh(joinUV(pg), mats.paint, body);
+    mesh(boxUV(mergeGeos(cg, cc)), mats.trim, body);
+    var rf = mesh(joinUV(rgeo), mats.paint, flapG); flapG.rotation.x = SHUT; body.add(flapG);
+    rf.onBeforeRender = function () { flapG.rotation.x = SHUT - FLIP * opened(); };
+    // helmet and visor, then the wheel and its screen
+    mesh(joinUV(hg), mats.paint, head); head.add(new THREE.Mesh(visor, mats.glass)); body.add(head);
+    var ctlM = mesh(boxUV(mergeGeos(sg, sc)), mats.trim, body), cPos = ctlM.geometry.attributes.position, cBase = cPos.array.slice(), turned = 0, axisV = new THREE.Vector3(0, 0, 1).applyAxisAngle(new THREE.Vector3(1, 0, 0), TILT);
+    var dcv = null, dx2 = null; try { dcv = document.createElement('canvas'); dcv.width = 256; dcv.height = 168; dx2 = dcv.getContext('2d'); } catch (e) { dx2 = null; }
+    var dTex = dx2 && dx2.fillRect ? new THREE.CanvasTexture(dcv) : null;
+    // draws the wheel's screen: gear (text), speed in km/h, revs and battery from 0 to 1. Call it when a value changes
+    function dash(gear, kmh, rev, ers) {
+      if (!dTex) return; var x = dx2; x.fillStyle = '#05070a'; x.fillRect(0, 0, 256, 168);
+      for (var i = 0; i < 12; i++) { x.fillStyle = i < Math.round((rev || 0) * 12) ? (i < 4 ? '#2fd15a' : i < 8 ? '#ff3b30' : '#4a7dff') : '#20242b'; x.beginPath(); x.arc(18 + i * 20, 14, 7, 0, 7); x.fill(); }
+      x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#ffd21f'; x.font = 'bold 84px Arial, sans-serif'; x.fillText(String(gear), 128, 82);
+      x.fillStyle = '#ffffff'; x.font = 'bold 34px Arial, sans-serif'; x.fillText(String(Math.round(kmh || 0)), 46, 66); x.font = '15px Arial, sans-serif'; x.fillStyle = '#8f98a3'; x.fillText('km/h', 46, 92); x.fillText('ERS', 212, 92);
+      x.fillStyle = '#38e07b'; x.font = 'bold 30px Arial, sans-serif'; x.fillText(Math.round((ers === undefined ? 1 : ers) * 100) + '%', 212, 66);
+      x.fillStyle = '#20242b'; x.fillRect(14, 136, 228, 18); x.fillStyle = '#25b7e8'; x.fillRect(14, 136, 228 * Math.max(0, Math.min(1, ers === undefined ? 1 : ers)), 18); dTex.needsUpdate = true;
+    }
+    dash('N', 0, 0, 1);
+    var sGeo = new THREE.PlaneGeometry(0.108, 0.071); sGeo.rotateY(Math.PI); sGeo.translate(0, 0.018, -0.0215); sGeo.rotateX(TILT);
+    var scr = new THREE.Mesh(sGeo, new THREE.MeshBasicMaterial(dTex ? { map: dTex } : { color: 0x10202a })); scr.position.copy(SC); body.add(scr);
+    var qS = new THREE.Quaternion(), vS = new THREE.Vector3();
+    ctlM.onBeforeRender = function () {
+      var a = -1.7 * (fronts.length ? fronts[0].rotation.y : 0); if (Math.abs(a - turned) < 0.004) return; turned = a;
+      qS.setFromAxisAngle(axisV, a); scr.quaternion.copy(qS); var A = cPos.array;
+      for (var i = 0, n = wArr.length; i < n; i++) { vS.set(cBase[i * 3], cBase[i * 3 + 1], cBase[i * 3 + 2]).sub(SC).applyQuaternion(qS).add(SC); var w = wArr[i]; A[i * 3] = cBase[i * 3] + (vS.x - cBase[i * 3]) * w; A[i * 3 + 1] = cBase[i * 3 + 1] + (vS.y - cBase[i * 3 + 1]) * w; A[i * 3 + 2] = cBase[i * 3 + 2] + (vS.z - cBase[i * 3 + 2]) * w; }
+      cPos.needsUpdate = true;
+    };
+    // the front flaps fold back with the same lever
+    var ff = mesh(joinUV(fgeo), mats.paint, fFlap); body.add(fFlap);
+    ff.onBeforeRender = function () { fFlap.rotation.x = -0.27 * opened(); };
+    var tailMat = new THREE.MeshBasicMaterial({ color: 0xb01a14 }), tl = [];
+    for (var li = 0; li < 8; li++) { var lb = new THREE.BoxGeometry(0.03, 0.02, 0.014); lb.translate((li % 2 - 0.5) * 0.036, 0.246 + (li >> 1) * 0.026, -2.503); tl.push(lb); }
+    [-1, 1].forEach(function (sd) { var b = new THREE.BoxGeometry(0.014, 0.2, 0.01); b.translate(sd * (RH + 0.007), 0.8, -2.478); tl.push(b); });
+    body.add(new THREE.Mesh(mergeGeos(tl, null), tailMat));
+    var glow = glowSprite(); glow.position.set(0, 0.285, -2.56); glow.scale.set(0.6, 0.45, 1); body.add(glow);
 
-    // ---------------- livery on the spine ----------------
-    var midR = rings[Math.floor(NR / 2)], V = midR.v, perim = midR.perim, span0 = rings[NR].z - rings[0].z;
-    var livTex = livery(span0, perim, function (x, cv, place, band) {
-      x.fillStyle = hexCss(paint); x.fillRect(0, 0, cv.width, cv.height);
-      function uu(z) { return (z - rings[0].z) / span0; }
-      band(0.5 - 0.06 / perim, 0.5 + 0.06 / perim, uu(1.0), 1, accentHex);                  // stripe down the nose
-      var g2 = x.createLinearGradient(uu(-0.48) * cv.width, 0, uu(-0.53) * cv.width, 0); g2.addColorStop(0, hexCss(paint)); g2.addColorStop(1, hexCss(darkTone));
-      x.fillStyle = g2; x.fillRect(uu(-2.3) * cv.width, V[2] * cv.height, (uu(-0.45) - uu(-2.3)) * cv.width, (1 - 2 * V[2]) * cv.height);
-      band(0.5 - 0.035 / perim, 0.5 + 0.035 / perim, uu(-2.0), uu(-0.5), accentHex);           // and along the engine cover
-      band(V[3] - 0.02, V[4], uu(-1.8), uu(0.95), 'rgba(0,0,0,0.18)');
-      band(1 - V[4], 1 - V[3] + 0.02, uu(-1.8), uu(0.95), 'rgba(0,0,0,0.18)');
-      place(uu(1.72), 0.5, 'top', function (c) { roundel(c, num, 8); });
-      var nameImg = wordImg('APEX DUSK', accentHex, false);
-      ['right', 'left'].forEach(function (sd) { place(uu(1.25), sd === 'right' ? (V[2] + V[3]) / 2 : 1 - (V[2] + V[3]) / 2, sd, function (c) { putWord(c, nameImg, 5); }); });
-    });
-    var mats = carMats(livTex, paint);
-    var allParts = [spine.trim, pods.trim, pods.paint].concat(parts), allCols = [null, null, null].concat(cols);
-    var shell = new THREE.Mesh(mergeGeos(allParts, allCols), mats.trim); shell.castShadow = true; body.add(shell);
-    var skin = new THREE.Mesh(spine.paint, mats.paint); skin.castShadow = true; body.add(skin);
-    var flap = new THREE.Mesh(mergeGeos([flapGeo], [darkTone]), mats.trim); flap.castShadow = true; flapG.add(flap); flapG.rotation.x = 0.5; body.add(flapG);
-    var tailMat = new THREE.MeshBasicMaterial({ color: 0xb01a14 });
-    var lamp = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.07, 0.03), tailMat); lamp.position.set(0, 0.33, -2.49); body.add(lamp);  // rain light
-    var glow = glowSprite(); glow.position.set(0, 0.33, -2.55); glow.scale.set(0.6, 0.45, 1); body.add(glow);
-
-    // ---------------- wheels: 18-inch rims under covers, low sidewalls, the compound band, the wake deflector over the front ----------------
-    var spins = [], fronts = [], bandMats = [];
-    var rubberM = mats.rubber;
+    // ---------------- wheels ----------------
+    var spins = [], fronts = [], bandMat = new THREE.MeshBasicMaterial({ color: 0xffd23b, map: wallTex, transparent: !!wallTex, depthWrite: !wallTex, side: THREE.DoubleSide });
+    var rimC = new THREE.Color(0x1b1c21), spokeC = new THREE.Color(0x34363e), lipC = new THREE.Color(0x4a4c55), rubC = new THREE.Color(0x141416), wallC = new THREE.Color(0x1b1b1e);
     [[-1, ZF, TWF], [1, ZF, TWF], [-1, ZR, TWR], [1, ZR, TWR]].forEach(function (w) {
-      var sd = w[0], tw = w[2], front = w[1] > 0;
-      var pivot = new THREE.Group(); pivot.position.set(sd * (front ? XF : XR), RW, w[1]);
-      var spin = new THREE.Group(), r = RW, rimR = r * 0.66;
-      var prof = [[rimR, -tw / 2], [r * 0.92, -tw / 2], [r * 0.985, -tw / 2 + 0.03], [r, -tw / 2 + 0.07], [r, tw / 2 - 0.07], [r * 0.985, tw / 2 - 0.03], [r * 0.92, tw / 2], [rimR, tw / 2]];
-      var tyre = new THREE.LatheGeometry(prof.map(function (p) { return new THREE.Vector2(p[0], p[1]); }), 30); tyre.rotateZ(-Math.PI / 2);
-      var tyreCols = new Float32Array(tyre.attributes.position.count * 3); for (var q = 0; q < tyreCols.length; q++) tyreCols[q] = 0.085;
-      tyre.setAttribute('color', new THREE.BufferAttribute(tyreCols, 3));
-      var tm = new THREE.Mesh(tyre, rubberM); tm.castShadow = true; spin.add(tm);
-      var bm = new THREE.MeshBasicMaterial({ color: 0xffd23b }); bandMats.push(bm);
-      var bg = new THREE.RingGeometry(r * 0.8, r * 0.85, 40); bg.rotateY(Math.PI / 2 * sd);
-      var bmesh = new THREE.Mesh(bg, bm); bmesh.position.x = sd * (tw / 2 + 0.003); spin.add(bmesh);
-      // the wheel cover, slightly dished, with a ring and the wheel nut
-      // one mesh for the rim, its covers (inside and out, with a ring in the car's colour) and the wheel nut
-      var wg = [], wc = [];
-      var cv1 = new THREE.CylinderGeometry(rimR, rimR * 0.96, 0.02, 28); cv1.rotateZ(Math.PI / 2); cv1.translate(sd * (tw / 2 - 0.012), 0, 0); wg.push(cv1); wc.push(new THREE.Color(0x1a1b20));
-      var cv2 = new THREE.CylinderGeometry(rimR, rimR, 0.02, 20); cv2.rotateZ(Math.PI / 2); cv2.translate(-sd * (tw / 2 - 0.012), 0, 0); wg.push(cv2); wc.push(new THREE.Color(0x1a1b20));
-      var lp = new THREE.TorusGeometry(rimR, 0.013, 4, 28); lp.rotateY(Math.PI / 2); lp.translate(sd * (tw / 2 - 0.004), 0, 0); wg.push(lp); wc.push(new THREE.Color(0x3a3b42));
-      var rr = new THREE.RingGeometry(rimR * 0.55, rimR * 0.66, 28); rr.rotateY(Math.PI / 2 * sd); rr.translate(sd * (tw / 2 - 0.001), 0, 0); wg.push(rr); wc.push(paint2);
-      var nt = new THREE.CylinderGeometry(0.03, 0.03, 0.04, 6); nt.rotateZ(Math.PI / 2); nt.translate(sd * (tw / 2 + 0.008), 0, 0); wg.push(nt); wc.push(new THREE.Color(0x55565e));
-      var wm2 = new THREE.Mesh(mergeGeos(wg, wc), mats.metal); spin.add(wm2);
-      // the inner rim barrel and the brake duct with its scoop, which don't turn
-      var sg = [], sc2 = [];
-      var brl = new THREE.CylinderGeometry(rimR * 0.98, rimR * 0.98, tw * 0.9, 18, 1, true); brl.rotateZ(Math.PI / 2); sg.push(brl); sc2.push(new THREE.Color(0x1a1b20));
-      var drum = new THREE.CylinderGeometry(rimR * 0.8, rimR * 0.8, 0.12, 16); drum.rotateZ(Math.PI / 2); drum.translate(-sd * (tw / 2 + 0.04), 0, 0); sg.push(drum); sc2.push(carbon);
-      var scoop = rbox(0.1, front ? 0.16 : 0.12, 0.16, 0.02); scoop.translate(-sd * (tw / 2 + 0.07), front ? 0.07 : 0.1, front ? 0.16 : 0.14); sg.push(scoop); sc2.push(carbon);
-      var mouth = new THREE.PlaneGeometry(0.08, front ? 0.13 : 0.1); mouth.translate(-sd * (tw / 2 + 0.07), front ? 0.07 : 0.1, (front ? 0.16 : 0.14) + 0.081); sg.push(mouth); sc2.push(dark);
-      var still = new THREE.Mesh(mergeGeos(sg, sc2), mats.metal);
-      pivot.add(spin); pivot.add(still);
-      if (front) {
-        // the wake deflector: a small wing over the inside of the front tyre, on the brake duct
-        var wdg = new THREE.Group(); pivot.add(wdg);
-        var wpth = [[-sd * 0.0, r + 0.035, 0.08], [-sd * 0.08, r + 0.03, 0.06], [-sd * 0.15, r + 0.012, 0.03]];
-        var gsave = parts.length; sweep(wpth, 0.18, 0.12, 0.08, 0.12, carbon); var wg = parts.pop(); cols.pop();
-        var wm = new THREE.Mesh(mergeGeos([wg], [carbon]), mats.trim); wdg.add(wm);
-      }
-      group.add(pivot);
-      spins.push(spin); if (front) fronts.push(pivot);
+      var sd = w[0], tw = w[2], front = w[1] > 0, r = RW, h = tw / 2, rim = 0.232, k;
+      var pivot = new THREE.Group(), spin = new THREE.Group(); pivot.position.set(sd * (front ? XF : XR), RW, w[1]);
+      // tyre: a flat tread, round shoulders and a wall that bulges a little
+      var prof = [[rim, -h + 0.022], [0.262, -h + 0.004], [0.3, -h], [0.33, -h + 0.008], [0.348, -h + 0.028], [r, -h + 0.06], [r, h - 0.06], [0.348, h - 0.028], [0.33, h - 0.008], [0.3, h], [0.262, h - 0.004], [rim, h - 0.022]];
+      var ty = new THREE.LatheGeometry(prof.map(function (p) { return new THREE.Vector2(p[0], p[1]); }), 36); ty.rotateZ(-Math.PI / 2);
+      var tc = new Float32Array(ty.attributes.position.count * 3); for (k = 0; k < tc.length / 3; k++) (Math.abs(ty.attributes.position.getX(k)) > h - 0.05 ? wallC : rubC).toArray(tc, k * 3);
+      ty.setAttribute('color', new THREE.BufferAttribute(tc, 3)); mesh(ty, mats.rubber, spin);
+      // a flat ring on the side carries the lettering; the stripes also show the wheel turning
+      var bp = [], bu = [], bi = [], BN = 44;
+      for (k = 0; k <= BN; k++) { var ba = k / BN * Math.PI * 2; [0.27, 0.326].forEach(function (rr, q) { bp.push(0, Math.cos(ba) * rr, -sd * Math.sin(ba) * rr); bu.push(k / BN, q); }); if (k < BN) bi.push(k * 2, k * 2 + 1, k * 2 + 3, k * 2, k * 2 + 3, k * 2 + 2); }
+      var bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3)); bg.setAttribute('uv', new THREE.Float32BufferAttribute(bu, 2)); bg.setIndex(bi); bg.computeVertexNormals();
+      var bm = new THREE.Mesh(bg, bandMat); bm.position.x = sd * (h + 0.003); spin.add(bm);
+      // rim: a deep dark dish, a lip, ten slim spokes and a coloured wheel nut
+      var g = [], c = [];
+      function add(q, col) { g.push(q); c.push(col); }
+      var dish = new THREE.LatheGeometry([[0.236, 0], [0.228, -0.018], [0.205, -0.03], [0.15, -0.105], [0.05, -0.1]].map(function (p) { return new THREE.Vector2(p[0], p[1] + h - 0.018); }), 30);
+      if (sd > 0) dish.rotateZ(-Math.PI / 2); else dish.rotateZ(Math.PI / 2);
+      add(dish, rimC);
+      var lip = new THREE.TorusGeometry(0.232, 0.006, 4, 32); lip.rotateY(Math.PI / 2); lip.translate(sd * (h - 0.016), 0, 0); add(lip, lipC);
+      // eight forked spokes over a drilled disc
+      for (k = 0; k < 16; k++) { var sp = new THREE.BoxGeometry(0.014, 0.182, 0.013); sp.rotateX((k % 2 ? 1 : -1) * 0.17); sp.rotateZ(sd * 0.16); sp.translate(sd * (h - 0.052), 0.137, (k % 2 ? 1 : -1) * 0.0165); sp.rotateX((k >> 1) * Math.PI / 4); add(sp, k % 2 ? spokeC : lipC); }
+      var disc = new THREE.RingGeometry(0.075, 0.15, 28); disc.rotateY(Math.PI / 2 * sd); disc.translate(sd * (h - 0.1), 0, 0); add(disc, new THREE.Color(0x5a5552));
+      var valve = new THREE.BoxGeometry(0.02, 0.012, 0.012); valve.translate(sd * (h - 0.022), 0.214, 0); add(valve, new THREE.Color(0xd8b454));
+      var hub = new THREE.CylinderGeometry(0.05, 0.05, 0.05, 14); hub.rotateZ(Math.PI / 2); hub.translate(sd * (h - 0.075), 0, 0); add(hub, spokeC);
+      var nut = new THREE.CylinderGeometry(0.02, 0.026, 0.05, 6); nut.rotateZ(-Math.PI / 2 * sd); nut.translate(sd * (h - 0.05), 0, 0); add(nut, new THREE.Color(sd > 0 ? 0xc2382e : 0x3560b8));
+      mesh(mergeGeos(g, c), mats.metal, spin);
+      // what stays still: the drum that fills the back of the wheel, the upright and the brake duct
+      g = []; c = [];
+      var drum = new THREE.CylinderGeometry(0.236, 0.236, tw - 0.12, 24); drum.rotateZ(Math.PI / 2); drum.translate(-sd * 0.04, 0, 0); add(drum, carbon);
+      var up = cbox(0.05, 0.33, 0.13, 0.015); up.translate(-sd * (h - 0.005), 0, 0); add(up, carbon2);
+      var duct = cbox(0.075, 0.2, 0.17, 0.02); duct.translate(-sd * (h + 0.012), 0.02, 0.13); add(duct, carbon);
+      var mo = new THREE.PlaneGeometry(0.052, 0.165); mo.translate(-sd * (h + 0.012), 0.02, 0.2165); add(mo, dark);
+      // the stack of vanes on the inboard face, and the fence that holds them
+      for (k = 0; k < (front ? 4 : 6); k++) { var vn = new THREE.BoxGeometry(0.062 - (front ? 0.004 : 0) * k, 0.006, front ? 0.15 : 0.17); vn.rotateX(front ? -0.16 : 0.3); vn.rotateZ(sd * 0.12); vn.translate(-sd * (h + 0.034), front ? -0.17 + k * 0.05 : -0.2 + k * 0.075, front ? -0.02 : -0.14); add(vn, k % 2 ? carbon2 : carbon); }
+      var fence = new THREE.BoxGeometry(0.006, front ? 0.24 : 0.42, 0.18); fence.translate(-sd * (h + 0.064), front ? -0.1 : -0.01, front ? -0.03 : -0.14); add(fence, carbon);
+      pivot.add(spin); pivot.add(new THREE.Mesh(boxUV(mergeGeos(g, c)), mats.trim));
+      group.add(pivot); spins.push(spin); if (front) fronts.push(pivot);
     });
-    return { group: group, body: body, spins: spins, fronts: fronts, wheelR: RW, tail: tailMat, glows: [glow], drsFlap: flapG, bands: bandMats };
+    return { group: group, body: body, spins: spins, fronts: fronts, wheelR: RW, tail: tailMat, glows: [glow], drsFlap: lever, bands: [bandMat],
+             head: head, eye: [0, 0.795, 0.1], dash: dash };   // for a driver's-eye camera: hide head, sit at eye (body space), feed dash()
   }
   function makeCar(def, num, lv) {
     if (lv) { def = livDef(def, lv); num = lv.n; }
@@ -8462,7 +8850,7 @@ window.__apexBoot = function () {
     } else if (camMode === 'tcam') {
       // fixed to the car, just above and behind the driver's helmet, looking down the road
       var g = carObj.group; g.updateMatrixWorld();
-      var oc = cur.open, cy = oc ? 1.13 : (carObj.roofY || 1.35) + 0.42, cz = oc ? -0.3 : (cur.cabinZ || 0) - 0.45; // a formula car's camera sits on the airbox, behind the helmet
+      var oc = cur.open, cy = oc ? 1.27 : (carObj.roofY || 1.35) + 0.42, cz = oc ? -0.3 : (cur.cabinZ || 0) - 0.45; // a formula car's camera sits on the airbox, behind the helmet
       camV.set(0, cy, cz).applyMatrix4(g.matrixWorld); camT.set(0, cy - 0.55, cz + 14).applyMatrix4(g.matrixWorld);
       camera.position.copy(camV); camera.up.set(0, 1, 0); camera.lookAt(camT);
       camH = car.h; camSnap = true;
