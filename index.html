@@ -2089,7 +2089,7 @@ window.__apexBoot = function () {
       hills: [[0.12,0],[0.2,16],[0.3,5],[0.42,22],[0.55,8],[0.66,18],[0.8,6],[0.92,0]], ramps: [0.36, 0.72] }
   ];
   var NTRACK = TRACKS.filter(function (t) { return !t.party; }).length; // tracks you can pick yourself
-  var GAME_VER = 53; // sent to the room, so the lobby can warn when friends run an older copy of the game
+  var GAME_VER = 54; // sent to the room, so the lobby can warn when friends run an older copy of the game
   function trackById(id) { for (var i = 0; i < TRACKS.length; i++) if (TRACKS[i].id === id) return i; return 0; }
   var THEMES = {
     neon: { hor: 0x7a3a8c, zen: 0x0e0b26, fog: 0x4a2a6a, sun: 0xff9ad5, sunDir: [-0.5, 0.12, -0.85], hill: 0x1d1740,
@@ -6504,6 +6504,44 @@ window.__apexBoot = function () {
     r.spinA = sp.t < 2 ? total * (1 - Math.pow(1 - sp.t / 2, 2)) : sp.t > 7.5 ? total - 0.7 * (sp.t - 7.5) / 1.5 : total;
     return { target: sp.t > 7.5 ? 8 : 0, want: sp.side * (W - 1.2) };
   }
+  // ----- Hard: the rivals are paced against a very good lap in YOUR car on THIS circuit, in this weather -----
+  // The same rules that turn and stop the player's car set how fast they may go; top speeds stay those of the cars.
+  function paceLimits(d, m, brk, floor) { // speed at every point: m = share of what the car can do in the corners
+    var step = LEN / N, vt = new Float32Array(N), turn = d.steer * m * (weather.wet ? 0.95 : 1), top = d.maxV * 0.985;
+    for (var i = 0; i < N; i++) {
+      var r = Math.max(LINE.R[i], RAD[i]);
+      vt[i] = Math.min(top, Math.max(floor ? floor[i] : 0, r * turn / (1 + 0.5 * r * turn / d.maxV)));
+    }
+    for (var ps = 0; ps < 2; ps++) for (i = N - 1; i >= 0; i--) { var nx = vt[(i + 1) % N], l = Math.sqrt(nx * nx + 2 * brk * step); if (vt[i] > l) vt[i] = l; }
+    return vt;
+  }
+  function paceLap(vt, d, slide) { // a flying lap at those speeds, with the engine and drag every car has; slide: what turning costs the player's car
+    var step = LEN / N, v = vt[0], t = 0, rv = d.maxV, dg = airDrag(d.accel, rv);
+    for (var k = 0; k < 2 * N; k++) {
+      var i = k % N, a = d.accel * Math.max(0, 1 - Math.pow(v / rv, 1.6)) - dg * v * v - (slide ? v * v * v / (LINE.R[i] * LINE.R[i] * d.grip * (weather.wet ? 0.8 : 1)) : 0);
+      v = Math.max(4, Math.min(vt[i], Math.sqrt(Math.max(16, v * v + 2 * a * step))));
+      if (k >= N) t += step / v;
+    }
+    return t;
+  }
+  function paceFuel(vt, d) { var econ = 0.5 * Math.min(1, 3500 / LEN), step = LEN / N, s = 0; for (var i = 0; i < N; i++) { var v = Math.max(8, vt[i]); s += step / v * (0.55 + 0.6 * v / d.maxV); } return d.burn * econ * s * 0.97; }
+  function paceStop(lap) { var m = (P1 - P0) * LEN / N; return Math.max(0, m / PLIM - m / (LEN / lap)) + 4; } // what a stop costs
+  // how much longer that lap takes when it is really driven (measured with an automatic driver), per car: Comet, Brute, Dart, Formula
+  var PACE_CAL = { dusk: [1.00, 1.10, 0.98, 1.08], harbor: [1.04, 1.055, 1.03, 1.015], pine: [0.98, 1.00, 0.98, 0.985], ardennes: [1.055, 1.095, 1.02, 1.075], island: [1.05, 1.105, 1.04, 1.08], royal: [1.03, 1.06, 1.03, 1.045], airfield: [1.07, 1.09, 1.03, 1.07], eight: [1.075, 1.10, 1.04, 1.09], alpine: [1.02, 1.04, 1.01, 1.01], lakes: [1.04, 1.07, 1.02, 1.03], desert: [1.03, 1.04, 1.02, 1.01] };
+  function paceCal() { var t = PACE_CAL[TRACKS[tsel].id]; return (t && t[sel]) || 1.035; }
+  var HARD_PACE = [1.015, 1.03, 1.05], HARD_FM = 1.055; // race time of the three rivals against that very good drive: it wins, just. Formula: your tyres wear, so a real race is slower than its best lap
+  function hardPace(r, k) {
+    var me = CARS[sel], d = r.def, brk = d.open ? 34 : 28;
+    var ref = paceLimits(me, 0.97 * Math.min(1, Math.pow(me.grip / 7, 0.5)), 34), lap = paceLap(ref, me, true) * paceCal();
+    var stop = function (l, f) { return !fm.on && f * LAPS > 100 ? paceStop(l) : 0; };
+    var goal = (lap * LAPS + stop(lap, paceFuel(ref, me))) * HARD_PACE[k % 3] * (fm.on ? HARD_FM : 1) * (weather.wet ? 1.025 : 1);
+    var lo = 0, hi = 1, vt = r.vt;
+    for (var it = 0; it < 9; it++) {
+      var m = (lo + hi) / 2, tr = paceLimits(d, m, brk, r.vt), l2 = paceLap(tr, d);
+      if (l2 * LAPS + stop(l2, paceFuel(tr, d)) > goal) lo = m; else hi = m;
+    }
+    r.vt = paceLimits(d, hi, brk, r.vt); r.brk = brk + 6; r.quick = true;
+  }
   function setupRace() {
     scReset();
     if (mode === 'online') { setupOnline(); return; }
@@ -6537,6 +6575,7 @@ window.__apexBoot = function () {
                 s: slot.i, lap: -1, off: slot.off, lane: (k % 3 - 1) * W * 0.44, v: 0, x: 0, z: 0, h: 0, wheel: 0, finish: null,
                 cmp: ['M', 'S', 'H'][k % 3], tw: 100, fuel: 100, per: 0, used: {}, pit: null, pitNext: null, bi: k, plan: [] };
       r.used[r.cmp] = 1;
+      if (aiLevel === 'hard' && !inParty) hardPace(r, k);
       if (fm.on && !inParty) rivalStrategy(r, k); else if (!inParty) r.per = stintLap(r);
       if (inParty) r.obj.group.traverse(function (o) { o.castShadow = false; }); // nine extra shadows cost too much
       scene.add(r.obj.group);
@@ -6566,7 +6605,7 @@ window.__apexBoot = function () {
       var stint = stintOn(), worn = stint ? 0.9 + 0.1 * r.tw / 100 : 1; // worn tyres cost them top speed, as they do for you
       if (stint) { target = Math.min(corner * worn, r.top * worn) * dmul; if (r.finish == null) { rivalUse(r, dt, target, i); if (r.fuel <= 0) target = Math.min(target, 14); } }
       if (fm.on || stint) {
-        if (r.pitNext && !r.pit && r.finish == null) { var ru = pitU(r.s); if (ru < P0 && ru > P0 - 90 / step) { r.pit = { ph: 'in', c: r.pitNext, t: 0, x: 0.2 + Math.random() * 0.7 }; r.pitNext = null; } }
+        if (r.pitNext && !r.pit && r.finish == null) { var ru = pitU(r.s); if (ru < P0 && ru > P0 - 90 / step) { r.pit = { ph: 'in', c: r.pitNext, t: 0, x: r.quick ? Math.random() * 0.25 : 0.2 + Math.random() * 0.7 }; r.pitNext = null; } }
       }
       if (r.finish != null) target = Math.min(target, 20);
       if (sc.on && !r.pit) target = scTarget(r, target);
@@ -6596,7 +6635,7 @@ window.__apexBoot = function () {
       var rvx = r.top * dmul * worn * (party.on ? 1.3 : 1), rA = r.def.accel * (r.acc || 1);
       target = Math.min(target, rvx * 0.985); // the same top speed the player's car reaches on full throttle
       if (r.v < target) r.v = Math.min(target, r.v + Math.max(0, rA * Math.max(0, 1 - Math.pow(r.v / rvx, 1.6)) - airDrag(r.def.accel, rvx) * r.v * r.v) * dt); // the same curve as the player's car
-      else r.v = Math.max(target, r.v - (r.spin ? 18 : r.def.open ? 34 : 24) * dt);
+      else r.v = Math.max(target, r.v - (r.spin ? 18 : r.brk || (r.def.open ? 34 : 24)) * dt);
       setBrakeLamps(r.obj, target < r.v - 0.5);
       r.s += r.v * dt / step;
       if (r.s >= N) {
