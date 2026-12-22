@@ -182,7 +182,7 @@
     leafMat = new T.MeshStandardMaterial({ map: leafTex, alphaTest: 0.42, side: T.DoubleSide, roughness: 0.82, envMapIntensity: 0.9 }); leafMat.userData.keep = 1; leafMat.defines = Object.assign(leafMat.defines || {}, { ULTRA_LEAF: LEAF });
     leafMat.onBeforeCompile = function (sh) { UL.share(sh); sh.uniforms.uNear = { value: NEAR };
       sh.vertexShader = 'attribute vec4 color; attribute vec3 iTint; varying vec4 vLc; varying float vFd; uniform float uTime, uNear;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n' + SW + ' vLc = vec4(color.r * iTint, color.r); vFd = distance(iw.xz, cameraPosition.xz);').replace('#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\n worldPosition.xyz += uSunW * length(instanceMatrix[0].xyz) * 0.21;\n#endif\n#include <shadowmap_vertex>').replace('void main() {', 'uniform vec3 uSunW;\nvoid main() {');
-      sh.fragmentShader = 'varying vec4 vLc; varying float vFd; uniform float uNear;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n { vec2 ts = vUv * 1024.0; float lod = 0.5 * log2(max(dot(dFdx(ts), dFdx(ts)), dot(dFdy(ts), dFdy(ts))) + 1e-6); diffuseColor.a *= 1.0 + max(lod, 0.0) * 0.28; diffuseColor.a = clamp((diffuseColor.a - 0.42) / max(fwidth(diffuseColor.a), 0.02) + 0.55, 0.0, 1.0); } diffuseColor.rgb *= pow(vLc.rgb, vec3(0.55)); { float dz = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if ((uNear - vFd) / 8.0 < dz) discard; }')
+      sh.fragmentShader = 'varying vec4 vLc; varying float vFd; uniform float uNear;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\n { vec2 ts = vUv * 1024.0; float lod = 0.5 * log2(max(dot(dFdx(ts), dFdx(ts)), dot(dFdy(ts), dFdy(ts))) + 1e-6); diffuseColor.a *= 1.0 + max(lod, 0.0) * 0.28; diffuseColor.a = clamp((diffuseColor.a - 0.42) / max(fwidth(diffuseColor.a), 0.02) + 0.55, 0.0, 1.0); } diffuseColor.rgb *= pow(vLc.rgb, vec3(0.55)); { float dz = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); if ((uNear - vFd) / 4.0 < dz) discard; }')
         .replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 geometryNormal = normal;').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= 0.45 + 0.60 * vLc.a; reflectedLight.indirectSpecular *= vLc.a * 0.5; reflectedLight.directDiffuse *= 0.60 + 0.45 * vLc.a;'); };
     leafDepth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map: leafTex, alphaTest: 0.42, side: T.DoubleSide }); leafDepth.userData.keep = 1;
     // pictures of trees: a quad that turns to the viewer and picks the two nearest views
@@ -192,7 +192,7 @@
     impMat = new T.MeshStandardMaterial({ alphaTest: 0.4, side: T.DoubleSide, roughness: 0.85, envMapIntensity: 0.9 }); impMat.userData.keep = 1; impMat.defines = Object.assign(impMat.defines || {}, { ULTRA_LEAF: LEAF });
     impMat.onBeforeCompile = function (sh) { UL.share(sh); sh.uniforms.iA = { value: impA }; sh.uniforms.iN = { value: impN }; sh.uniforms.uNear = { value: NEAR };
       sh.vertexShader = IV + 'uniform float uNear; uniform vec3 uSunW;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vFd = distance(iP.xz, cameraPosition.xz); vec3 transformed = bill(cameraPosition - iP.xyz); vTi = vec3(iQ.z, iQ.w, 1.0); if (vFd < uNear - 9.0) transformed = vec3(0.0, -1e4, 0.0);').replace('#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\n worldPosition.xyz += uSunW * iP.w * 0.22;\n#endif\n#include <shadowmap_vertex>');
-      sh.fragmentShader = 'uniform sampler2D iA, iN; uniform float uNear; varying vec2 vU1, vU2; varying float vMx, vFd; varying vec3 vTi, vRr, vFf; varying float vHh; float iAo;\n' + sh.fragmentShader.replace('#include <map_fragment>', 'float dz = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); vec2 iu = smoothstep(0.38, 0.62, vMx) > dz ? vU2 : vU1; vec2 gx = dFdx(vU1), gy = dFdy(vU1); vec4 ic = textureGrad(iA, iu, gx, gy), im = textureGrad(iN, iu, gx, gy); float lod = 0.5 * log2(max(dot(gx, gx), dot(gy, gy)) * 4.0e6 + 1e-6); ic.a *= 1.0 + max(lod, 0.0) * 0.16; ic.a = clamp((ic.a - 0.40) / max(fwidth(ic.a), 0.02) + 0.55, 0.0, 1.0); diffuseColor = vec4(pow(ic.rgb, vec3(0.92)) * vec3(vTi.x * 0.93, 0.96, vTi.y), ic.a); if ((uNear - vFd) / 8.0 > dz) discard; iAo = 0.45 + 0.55 * vHh;')
+      sh.fragmentShader = 'uniform sampler2D iA, iN; uniform float uNear; varying vec2 vU1, vU2; varying float vMx, vFd; varying vec3 vTi, vRr, vFf; varying float vHh; float iAo;\n' + sh.fragmentShader.replace('#include <map_fragment>', 'float dz = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); float mx = smoothstep(0.38, 0.62, vMx); vec2 gx = dFdx(vU1), gy = dFdy(vU1); vec4 ic = mix(textureGrad(iA, vU1, gx, gy), textureGrad(iA, vU2, gx, gy), mx), im = mix(textureGrad(iN, vU1, gx, gy), textureGrad(iN, vU2, gx, gy), mx); float lod = 0.5 * log2(max(dot(gx, gx), dot(gy, gy)) * 4.0e6 + 1e-6); ic.a *= 1.0 + max(lod, 0.0) * 0.16; ic.a = clamp((ic.a - 0.40) / max(fwidth(ic.a), 0.02) + 0.55, 0.0, 1.0); diffuseColor = vec4(pow(ic.rgb, vec3(0.92)) * vec3(vTi.x * 0.93, 0.96, vTi.y), ic.a); if ((uNear - vFd) / 4.0 > dz) discard; iAo = 0.45 + 0.55 * vHh;')
         .replace('#include <normal_fragment_begin>', 'vec3 nn = im.xyz * 2.0 - 1.0; vec3 nw = normalize(vRr * nn.x + vec3(0.0, nn.y, 0.0) + vFf * nn.z); vec3 normal = normalize((viewMatrix * vec4(nw, 0.0)).xyz); vec3 geometryNormal = normal;').replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse *= iAo; reflectedLight.indirectSpecular *= iAo * 0.4;'); };
     impMat.customProgramCacheKey = function () { return 'ui'; }; leafMat.customProgramCacheKey = function () { return 'ul'; };
     impDepth = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, alphaTest: 0.4, side: T.DoubleSide }); impDepth.userData.keep = 1;
@@ -381,12 +381,21 @@
 (window.ApexUltraParts = window.ApexUltraParts || []).push(function (UL) {
   'use strict';
   var T = window.THREE;
+  // dark parts seen edge-on mirror the bright sky as if nothing stood in its way, which drew a white line round the car
+  function rim(m) {
+    if (Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile')) return;
+    m.onBeforeCompile = function (sh) { UL.share(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <aomap_fragment>', '#include <aomap_fragment>\n { float ed = 1.0 - max(dot(geometry.normal, geometry.viewDir), 0.0); reflectedLight.indirectSpecular *= 1.0 - 0.72 * ed * ed * ed; }'); };
+    m.customProgramCacheKey = function () { return 'rim'; };
+  }
   function tune(m, kind) {
-    if (!m || m.userData.tuned) return; m.userData.tuned = 1; var c = m.color;
+    var c = m && m.color;
+    if (kind === 'satin') { m.userData.tuned = 1; m.roughness = 0.46; m.envMapIntensity = 0.8; m.clearcoat = 0.25; m.clearcoatRoughness = 0.3; if (c) c.setRGB(1.7, 1.7, 1.75); rim(m); m.needsUpdate = true; return; }
+    if (kind === 'cloth') { m.userData.tuned = 1; m.roughness = 0.95; m.envMapIntensity = 0.9; if (c) c.setRGB(1.9, 1.9, 1.9); rim(m); m.needsUpdate = true; return; }
+    if (!m || m.userData.tuned) return; m.userData.tuned = 1;
     if (kind === 'paint') { m.metalness = 0.22; m.roughness = 0.36; m.envMapIntensity = 1; if (m.clearcoat !== undefined) { m.clearcoat = 1; m.clearcoatRoughness = 0.035; } if (m.map) { m.map.anisotropy = 16; } }
-    else if (kind === 'trim') {  m.metalness = 0.0; m.roughness = 0.42; m.envMapIntensity = 1; if (c) c.setRGB(1.45, 1.45, 1.47); }
+    else if (kind === 'trim') {  m.metalness = 0.0; m.roughness = 0.5; m.envMapIntensity = 0.75; rim(m); if (c) c.setRGB(2.0, 2.0, 2.05); }
     else if (kind === 'glass') { m.metalness = 0.6; m.roughness = 0.04; m.envMapIntensity = 1.2; }
-    else if (kind === 'rubber') { m.metalness = 0; m.roughness = 0.72; m.envMapIntensity = 1; if (c) c.setRGB(1.5, 1.5, 1.5); }
+    else if (kind === 'rubber') { m.metalness = 0; m.roughness = 0.82; m.envMapIntensity = 0.55; rim(m); if (c) c.setRGB(1.5, 1.5, 1.5); }
     else if (kind === 'metal') { m.metalness = 0.75; m.roughness = 0.30; m.envMapIntensity = 1; if (c) c.setRGB(1.25, 1.25, 1.25); }
     m.needsUpdate = true;
   }
@@ -403,6 +412,7 @@
       if (!o.isMesh || !o.material) return; var m = o.material; o.castShadow = o.castShadow || !!(m.isMeshStandardMaterial && !m.transparent); o.receiveShadow = !!m.isMeshStandardMaterial;
       var vc = o.geometry.attributes.color; if (vc && !o.geometry.userData.mr) { o.geometry.userData.mr = 1; for (var i = 0; i < vc.count; i++) if (Math.abs(vc.getX(i) - 0.6235) < 0.004 && Math.abs(vc.getZ(i) - 0.7843) < 0.004) vc.setXYZ(i, 0.24, 0.29, 0.34); } // mirror glass is darker than the sky it shows
       if (!m.isMeshStandardMaterial || m.userData.tuned) return;
+      if (m.userData.kind) { if (m.userData.kind !== 'as is') tune(m, m.userData.kind); return; }
       if (m.isMeshPhysicalMaterial) tune(m, m.map || !m.metalness || m.metalness < 0.3 ? 'paint' : 'glass'); else if (m.vertexColors) tune(m, m.metalness >= 0.5 ? 'metal' : m.roughness > 0.75 ? 'rubber' : 'trim');
     });
     car.group.add(blob(def)); return car;
@@ -557,7 +567,7 @@ window.ApexUltraMake = function () {
   }
 
   // ---------------------------------------------------------------- picture passes
-  var rt = null, half = null, half2 = null, mips = [], rays = null, passes = {}, qs, qc, qm, scale = 1, W = 0, H = 0, FX = { ao: 1, mb: 1, rays: 1 };
+  var rt = null, half = null, half2 = null, mips = [], rays = null, rays2 = null, passes = {}, qs, qc, qm, scale = 1, W = 0, H = 0, FX = { ao: 1, mb: 1, rays: 1 };
   var stats = { scale: 1, calls: 0, tris: 0 };
   function pass(fs, u, defs) {
     return new T.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: u, defines: defs || {}, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
@@ -572,13 +582,14 @@ window.ApexUltraMake = function () {
     qm = new T.Mesh(g); qm.frustumCulled = false; qs.add(qm);
     var P = passes, v2 = function () { return { value: new T.Vector2() }; }, t = function () { return { value: null }; }, m4 = function () { return { value: new T.Matrix4() }; };
     // contact shade: how closed-in each spot is, from the depth picture, at half size
-    P.ao = pass(DEPTH + 'uniform vec2 px; uniform float fr; uniform float pk;\nfloat ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }\n' +
-      'void main() { float z0 = texture2D(tD, vUv).x; if (z0 >= 1.0) { gl_FragColor = vec4(1.0, 1.0, 0.0, 1.0); return; } vec3 P = vpos(vUv); float dist = -P.z; if (dist > 220.0) { gl_FragColor = vec4(1.0, dist, 0.0, 1.0); return; }\n' +
-      ' vec3 r = vpos(vUv + vec2(px.x, 0.0)) - P, l = P - vpos(vUv - vec2(px.x, 0.0)), u = vpos(vUv + vec2(0.0, px.y)) - P, d = P - vpos(vUv - vec2(0.0, px.y));\n' +
+    // (every depth reading is tied to the middle of its own pixel: half a pixel off, and flat ground shades itself in bands)
+    P.ao = pass(DEPTH + 'uniform vec2 px; uniform float fr; uniform float pk;\nvec3 vp(vec2 u) { return vpos((floor(u / px) + 0.5) * px); }\nfloat ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }\n' +
+      'void main() { vec2 o = (floor(vUv / px - 0.25) + 0.5) * px; float z0 = texture2D(tD, o).x; if (z0 >= 1.0) { gl_FragColor = vec4(1.0, 1.0, 0.0, 1.0); return; } vec3 P = vp(o); float dist = -P.z; if (dist > 220.0) { gl_FragColor = vec4(1.0, dist, 0.0, 1.0); return; }\n' +
+      ' vec3 r = vp(o + vec2(px.x, 0.0)) - P, l = P - vp(o - vec2(px.x, 0.0)), u = vp(o + vec2(0.0, px.y)) - P, d = P - vp(o - vec2(0.0, px.y));\n' +
       ' vec3 dx = abs(r.z) < abs(l.z) ? r : l, dy = abs(u.z) < abs(d.z) ? u : d; vec3 N = normalize(cross(dx, dy)), V = -normalize(P);\n' +
       ' float rad = mix(0.55, 2.4, clamp(dist / 60.0, 0.0, 1.0)), sr = min(rad * pk / dist, 0.16), rot = ign(gl_FragCoord.xy) * 3.14159, j = ign(gl_FragCoord.yx + 7.0), occ = 0.0;\n' +
       ' for (int a = 0; a < 3; a++) { float an = rot + float(a) * 1.0472; vec2 dr = vec2(cos(an), sin(an)) * vec2(px.x / px.y, 1.0);\n' +
-      '  for (int s = -1; s <= 1; s += 2) { float h = 0.0; for (int i = 0; i < 4; i++) { float q = (float(i) + 0.3 + 0.7 * j) / 4.0; q *= q; vec3 S = vpos(vUv + dr * float(s) * (sr * q + 1.5 * px.y)) - P; float L = length(S); float c = dot(S, N) / max(L, 1e-4); h = max(h, (c - 0.06 - 0.0012 * dist) * (1.0 - smoothstep(rad * 0.35, rad, L))); } occ += h; } }\n' +
+      '  for (int s = -1; s <= 1; s += 2) { float h = 0.0; for (int i = 0; i < 4; i++) { float q = (float(i) + 0.3 + 0.7 * j) / 4.0; q *= q; vec3 S = vp(o + dr * float(s) * (sr * q + 1.5 * px.y)) - P; float L = length(S); float c = dot(S, N) / max(L, 1e-4); h = max(h, (c - 0.06 - 0.0012 * dist) * (1.0 - smoothstep(rad * 0.35, rad, L))); } occ += h; } }\n' +
       ' float ao = clamp(1.0 - occ / 6.0 * 1.55, 0.0, 1.0); gl_FragColor = vec4(ao, dist, 0.0, 1.0); }', { tD: t(), pInv: m4(), px: v2(), fr: { value: 0 }, pk: { value: 1 } });
     P.blur = pass('uniform sampler2D tA; uniform vec2 dir;\nvoid main() { vec2 c = texture2D(tA, vUv).rg; float s = c.r, w = 1.0; for (int i = -3; i <= 3; i++) { if (i == 0) continue; vec2 q = texture2D(tA, vUv + dir * float(i)).rg; float k = exp(-float(i * i) * 0.12) * exp(-abs(q.g - c.g) / (0.03 * c.g + 0.05)); s += q.r * k; w += k; } gl_FragColor = vec4(s / w, c.g, 0.0, 1.0); }', { tA: t(), dir: v2() });
     // movement blur: where was this spot one frame ago? cars carry their own movement
@@ -591,7 +602,7 @@ window.ApexUltraMake = function () {
       'void main() { vec4 c4 = texture2D(tC, vUv); vec3 c = c4.rgb; c *= ink(vUv, c); if (wet > 0.5 && c4.a < 0.97) { vec4 wq = vInv * vec4(vpos(vUv), 1.0); c = mirror(c, (1.0 - c4.a) / 0.9, wq.xyz); } if (amt <= 0.0) { gl_FragColor = vec4(c, 1.0); return; }\n' +
       ' vec4 w = vInv * vec4(vpos(vUv), 1.0); vec4 q = w; for (int i = 0; i < 6; i++) { if (cBox[i].w < 0.5) continue; vec3 l = (cInv[i] * w).xyz; if (abs(l.x) < cBox[i].x && l.y > -0.08 && l.y < cBox[i].y && abs(l.z) < cBox[i].z) { q = cPrev[i] * vec4(l, 1.0); break; } }\n' +
       ' vec4 p = prevVP * q; vec2 v = (vUv - (p.xy / p.w * 0.5 + 0.5)) * amt; float m = length(v * size); if (p.w <= 0.0 || m < 0.6) { gl_FragColor = vec4(c, 1.0); return; } float mx = size.y * 0.022; if (m > mx) v *= mx / m;\n' +
-      ' float j = ign(gl_FragCoord.xy) - 0.5; vec3 s = c; float n = 1.0; for (int i = 0; i < 7; i++) { vec2 u = vUv + v * ((float(i) + j + 0.5) / 7.0 - 0.5); vec3 k = min(texture2D(tC, u).rgb, vec3(12.0)); s += k * ink(u, k); n += 1.0; } gl_FragColor = vec4(s / n, 1.0); }',
+      ' float j = ign(gl_FragCoord.xy) - 0.5; vec3 s = c; float n = 1.0, z0 = -vpos(vUv).z, top = max(max(c.r, max(c.g, c.b)) * 3.0, 1.2); for (int i = 0; i < 11; i++) { vec2 u = vUv + v * ((float(i) + j * 0.8 + 0.5) / 11.0 - 0.5); float zs = -vpos(u).z, same = max(smoothstep(0.90, 0.97, zs / z0), smoothstep(22.0, 50.0, zs)); vec3 k = texture2D(tC, u).rgb; k = min(k, vec3(top)); s += k * ink(u, k) * same; n += same; } gl_FragColor = vec4(s / n, 1.0); }',
       { tD: t(), tC: t(), tA: t(), pInv: m4(), vInv: m4(), prevVP: m4(), cInv: { value: [0, 1, 2, 3, 4, 5].map(function () { return new T.Matrix4(); }) }, cPrev: { value: [0, 1, 2, 3, 4, 5].map(function () { return new T.Matrix4(); }) }, cBox: { value: [0, 1, 2, 3, 4, 5].map(function () { return new T.Vector4(); }) }, amt: { value: 0 }, aoK: { value: 1 }, size: v2(), wet: { value: 0 }, t: { value: 0 }, upV: { value: new T.Vector3() }, pMat: m4() });
     var D13 = 'vec3 S(vec2 o) { return min(texture2D(tC, vUv + o * px).rgb, vec3(40.0)); }\n';
     P.down = pass('uniform sampler2D tC; uniform vec2 px; uniform float first;\n' + D13 + 'float kw(vec3 c) { return 1.0 / (1.0 + first * max(c.r, max(c.g, c.b))); }\n' +
@@ -601,25 +612,26 @@ window.ApexUltraMake = function () {
     // light shafts: smear the bright sky away from the sun
     P.rays = pass('uniform sampler2D tC, tD; uniform vec2 sun; uniform float asp;\nfloat ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }\n' +
       'void main() { vec2 d = (sun - vUv) / 20.0; float j = ign(gl_FragCoord.xy); vec3 s = vec3(0.0); float w = 1.0; for (int i = 0; i < 20; i++) { vec2 u = vUv + d * (float(i) + j) * 0.92; vec2 q = (u - sun) * vec2(asp, 1.0); float sk = step(0.99999, texture2D(tD, u).x) * smoothstep(0.55, 0.0, length(q)); s += min(texture2D(tC, u).rgb, vec3(3.0)) * sk * w; w *= 0.95; } gl_FragColor = vec4(s / 20.0, 1.0); }', { tC: t(), tD: t(), sun: v2(), asp: { value: 1.7 } });
+    P.soft = pass('uniform sampler2D tC; uniform vec2 px;\nvoid main() { vec3 s = vec3(0.0); for (int x = 0; x < 4; x++) for (int y = 0; y < 4; y++) s += texture2D(tC, vUv + (vec2(float(x), float(y)) - 1.5) * px).rgb; gl_FragColor = vec4(s / 16.0, 1.0); }', { tC: t(), px: v2() });
     // the finish: sharpen, glow, shafts, film curve, grade, edges, grain
-    P.out = pass('uniform sampler2D tC, tB, tR; uniform vec2 px, sun; uniform float expo, rayK, asp, t, flare, wet; uniform vec3 grade, sunC;\n' +
+    P.out = pass('uniform sampler2D tC, tB, tR, tD; uniform float nearP; uniform vec2 px, sun; uniform float expo, rayK, asp, t, flare, wet; uniform vec3 grade, sunC;\n' +
       'float h(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }\n' +
       'vec3 film(vec3 c) { mat3 a = mat3(0.59719, 0.07600, 0.02840, 0.35458, 0.90834, 0.13383, 0.04823, 0.01566, 0.83777), b = mat3(1.60475, -0.10208, -0.00327, -0.53108, 1.10813, -0.07276, -0.07367, -0.00605, 1.07602); c = a * c; c = (c * (c + 0.0245786) - 0.000090537) / (c * (0.983729 * c + 0.4329510) + 0.238081); return clamp(b * c, 0.0, 1.0); }\n' +
       'void main() { vec3 c = texture2D(tC, vUv).rgb; vec3 n = texture2D(tC, vUv + vec2(px.x, 0)).rgb + texture2D(tC, vUv - vec2(px.x, 0)).rgb + texture2D(tC, vUv + vec2(0, px.y)).rgb + texture2D(tC, vUv - vec2(0, px.y)).rgb; vec3 av = n * 0.25; vec3 sh = (c - av) * 0.35; float lm = dot(c, vec3(0.3, 0.6, 0.1)) + 0.02; sh = clamp(sh, -0.22 * lm, 0.22 * lm); c = max(c + sh, 0.0);\n' +
-      ' vec3 gl = texture2D(tB, vUv).rgb; c = mix(c, gl, 0.075 + 0.03 * wet) + max(gl - 1.0, 0.0) * 0.06; c += texture2D(tR, vUv).rgb * rayK * sunC;\n' +
+      ' vec3 gl = texture2D(tB, vUv).rgb; c = mix(c, gl, 0.075 + 0.03 * wet) + max(gl - 1.0, 0.0) * 0.06; float dz = nearP / max(1.0 - texture2D(tD, vUv).x, 1e-6); c += texture2D(tR, vUv).rgb * rayK * sunC * mix(0.16, 1.0, smoothstep(1.2, 9.0, dz));\n' +
       ' if (flare > 0.0) { vec2 a = vec2(asp, 1.0), dv = vec2(0.5) - sun; vec3 f = vec3(0.0); for (int i = 0; i < 4; i++) { float k = i == 0 ? 0.62 : i == 1 ? 1.35 : i == 2 ? 1.72 : 2.2, r = i == 0 ? 0.035 : i == 1 ? 0.07 : i == 2 ? 0.028 : 0.13; float q = length((vUv - (sun + dv * k)) * a); f += smoothstep(r, r * 0.55, q) * (0.4 + 0.6 * smoothstep(r * 0.5, r, q)) * (i == 1 ? vec3(0.5, 0.8, 1.0) : i == 2 ? vec3(1.0, 0.7, 0.4) : vec3(0.7, 0.9, 0.6)) * (i == 3 ? 0.35 : 1.0); } c += f * flare * 0.022 * sunC; }\n' +
       ' vec2 e = (vUv - 0.5) * vec2(1.0, 0.9); float vg = 1.0 - 0.42 * smoothstep(0.32, 0.86, length(e)); c *= expo * vg * grade;\n' +
       ' c = film(c * 1.18); float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); c = mix(vec3(l), c, 1.14); c = clamp(c, 0.0, 1.0); c = mix(c, c * c * (3.0 - 2.0 * c), 0.30);\n' +
       ' c = mix(c * 12.92, 1.055 * pow(max(c, 1e-5), vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); c += (h(vUv + fract(t)) - 0.5) / 160.0; gl_FragColor = vec4(c, 1.0); }',
-      { tC: t(), tB: t(), tR: t(), px: v2(), sun: v2(), expo: { value: 1 }, rayK: { value: 0 }, asp: { value: 1.7 }, t: { value: 0 }, flare: { value: 0 }, wet: { value: 0 }, grade: { value: new T.Vector3(1, 1, 1) }, sunC: { value: new T.Vector3(1, 1, 1) } });
+      { tC: t(), tB: t(), tR: t(), tD: t(), nearP: { value: 0.1 }, px: v2(), sun: v2(), expo: { value: 1 }, rayK: { value: 0 }, asp: { value: 1.7 }, t: { value: 0 }, flare: { value: 0 }, wet: { value: 0 }, grade: { value: new T.Vector3(1, 1, 1) }, sunC: { value: new T.Vector3(1, 1, 1) } });
   }
   function sizeTargets(w, h) {
     if (rt && rt.width === w && rt.height === h) return;
-    [rt, half, half2, rays].concat(mips).forEach(function (x) { if (x) { if (x.depthTexture) x.depthTexture.dispose(); x.dispose(); } });
+    [rt, half, half2, rays, rays2].concat(mips).forEach(function (x) { if (x) { if (x.depthTexture) x.depthTexture.dispose(); x.dispose(); } });
     W = w; H = h; var dt = new T.DepthTexture(w, h, T.UnsignedIntType);
     var o = { type: T.HalfFloatType, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: true, stencilBuffer: false, depthTexture: dt };
     rt = new T.WebGLMultisampleRenderTarget(w, h, o); rt.samples = self.weak ? 2 : 4; rt.depthTexture = dt;
-    half = RT(w / 2, h / 2); half2 = RT(w / 2, h / 2); rays = RT(w / 4, h / 4); passes.lit = passes.lit || null; if (sizeTargets.lit) sizeTargets.lit.dispose(); sizeTargets.lit = RT(w, h);
+    half = RT(w / 2, h / 2); half2 = RT(w / 2, h / 2); rays = RT(w / 4, h / 4); rays2 = RT(w / 4, h / 4); passes.lit = passes.lit || null; if (sizeTargets.lit) sizeTargets.lit.dispose(); sizeTargets.lit = RT(w, h);
     mips = []; var a = w, b = h; for (var i = 0; i < 6; i++) { a = a / 2; b = b / 2; if (b < 6) break; mips.push(RT(a, b)); }
   }
   var prevVP = new T.Matrix4(), vp = new T.Matrix4(), prevCam = new T.Vector3(), tmpM = new T.Matrix4(), tmpV = new T.Vector3(), carPrev = [], sunS = new T.Vector3(), flareK = 0;
@@ -645,7 +657,8 @@ window.ApexUltraMake = function () {
     // where the sun stands on the screen
     sunS.copy(U.uSunW.value).multiplyScalar(3000).add(cam.position).project(cam); var ahead = U.uSunV.value.z < 0, sx = sunS.x * 0.5 + 0.5, sy = sunS.y * 0.5 + 0.5, o = P.out.uniforms, asp = W / H;
     var vis = ahead ? Math.max(0, 1 - Math.max(Math.abs(sx - 0.5), Math.abs(sy - 0.5)) * 0.9) : 0, rk = FX.rays && cur !== SKIES.wet ? vis : 0;
-    if (rk > 0.01) { var r = P.rays.uniforms; r.tC.value = mips[0].texture; r.tD.value = rt.depthTexture; r.sun.value.set(sx, sy); r.asp.value = asp; draw(P.rays, rays); }
+    if (rk > 0.01) { var r = P.rays.uniforms; r.tC.value = mips[0].texture; r.tD.value = rt.depthTexture; r.sun.value.set(sx, sy); r.asp.value = asp; draw(P.rays, rays); for (var sf = 0; sf < 2; sf++) { P.soft.uniforms.tC.value = sf ? rays2.texture : rays.texture; P.soft.uniforms.px.value.set(1 / rays.width, 1 / rays.height).multiplyScalar(sf ? 1.6 : 1); draw(P.soft, sf ? rays : rays2); } }
+    o.tD.value = rt.depthTexture; o.nearP.value = cam.near;
     o.tC.value = lit.texture; o.tB.value = src.texture; o.tR.value = rays.texture; o.px.value.set(1 / W, 1 / H); o.sun.value.set(sx, sy); o.asp.value = asp; o.expo.value = cur.exp; o.rayK.value = rk * 0.55; o.t.value = still ? 0.5 : U.uTime.value % 1; o.wet.value = U.uWet.value;
     o.flare.value = 0; o.grade.value.fromArray(cur.grade); o.sunC.value.fromArray(cur.sun);
     if (rk > 0.05 && sx > -0.1 && sx < 1.1 && sy > -0.1 && sy < 1.1) o.flare.value = rk * FX.flareVis;
