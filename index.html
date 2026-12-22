@@ -2118,7 +2118,7 @@ window.__apexBoot = function () {
       hills: [[0.12,0],[0.2,16],[0.3,5],[0.42,22],[0.55,8],[0.66,18],[0.8,6],[0.92,0]], ramps: [0.36, 0.72] }
   ];
   var NTRACK = TRACKS.filter(function (t) { return !t.party; }).length; // tracks you can pick yourself
-  var GAME_VER = 57; // sent to the room, so the lobby can warn when friends run an older copy of the game
+  var GAME_VER = 58; // sent to the room, so the lobby can warn when friends run an older copy of the game
   function trackById(id) { for (var i = 0; i < TRACKS.length; i++) if (TRACKS[i].id === id) return i; return 0; }
   var THEMES = {
     neon: { hor: 0x7a3a8c, zen: 0x0e0b26, fog: 0x4a2a6a, sun: 0xff9ad5, sunDir: [-0.5, 0.12, -0.85], hill: 0x1d1740,
@@ -4534,7 +4534,7 @@ window.__apexBoot = function () {
     });
     // the padded collar round the cockpit: high beside the helmet, tapering forward along the rim
     // it is one padded ring, a little squared, with a seam along its top
-    var colC = new THREE.CatmullRomCurve3([[-0.2, 0.655, 0.27], [-0.197, 0.688, 0.17], [-0.188, 0.715, 0.04], [-0.168, 0.728, -0.1], [-0.09, 0.735, -0.175], [0, 0.738, -0.19], [0.09, 0.735, -0.175], [0.168, 0.728, -0.1], [0.188, 0.715, 0.04], [0.197, 0.688, 0.17], [0.2, 0.655, 0.27]].map(function (p) { return new THREE.Vector3(p[0], p[1], p[2]); }));
+    var colC = new THREE.CatmullRomCurve3([[-0.2, 0.632, 0.2], [-0.198, 0.672, 0.12], [-0.188, 0.71, 0.02], [-0.168, 0.728, -0.1], [-0.09, 0.735, -0.175], [0, 0.738, -0.19], [0.09, 0.735, -0.175], [0.168, 0.728, -0.1], [0.188, 0.71, 0.02], [0.198, 0.672, 0.12], [0.2, 0.632, 0.2]].map(function (p) { return new THREE.Vector3(p[0], p[1], p[2]); }));
     cloth(loft(fine ? 64 : 20, fine ? 16 : 6, function (t) {
       var p = colC.getPoint(t), d = colC.getTangent(t), X = new THREE.Vector3(d.z, 0, -d.x).normalize(), Y = new THREE.Vector3().crossVectors(d, X), k = ends(t, 0.05);
       return { p: p.toArray(), r: X.toArray(), u: Y.toArray(), a: 0.031 * k, b: 0.029 * k, e: 0.82 };
@@ -4604,29 +4604,30 @@ window.__apexBoot = function () {
     });
     var wArr = []; sg.forEach(function (g, i) { for (var k = 0; k < g.attributes.position.count; k++) wArr.push(swt[i] === 1 ? 1 : swt[i][k]); });
     // ---------------- halo ----------------
-    // one hoop of even, slightly squared section, faired into a slim blade of a pillar; satin black, with the joints and screws of the real thing
-    var haloC = new THREE.Color(0x17181b), haloE = new THREE.Color(0x0c0d0f);
-    var hp = [[0.268, 0.645, -0.285], [0.277, 0.768, -0.165], [0.27, 0.868, 0.035], [0.222, 0.918, 0.27], [0.12, 0.934, 0.445], [0, 0.937, 0.505]];
+    // a hoop that runs level over the driver and bends down to its feet, deepest at the front, where a slim blade of a pillar
+    // opens smoothly into it like the stem of a Y: from the seat you look out under two arches
+    var haloC = new THREE.Color(0x222429);
+    var hp = [[0.268, 0.645, -0.3], [0.281, 0.765, -0.205], [0.282, 0.868, -0.055], [0.264, 0.925, 0.125], [0.212, 0.942, 0.29], [0.118, 0.945, 0.392], [0, 0.945, 0.424]];
     var haloL = new THREE.CatmullRomCurve3(hp.map(function (p) { return new THREE.Vector3(-p[0], p[1], p[2]); }).concat(hp.slice(0, -1).reverse().map(function (p) { return new THREE.Vector3(p[0], p[1], p[2]); })), false, 'centripetal');
     haloL.arcLengthDivisions = 400;
-    function hoop(t, grow) {
+    satin(loft(fine > 1 ? 150 : fine ? 84 : 30, fine > 1 ? 28 : fine ? 18 : 8, function (t) {
       var p = haloL.getPointAt(t), d = haloL.getTangentAt(t), X = new THREE.Vector3(d.z, 0, -d.x); if (X.lengthSq() < 1e-6) X.set(1, 0, 0); X.normalize();
-      var Y = new THREE.Vector3().crossVectors(d, X), foot = 1 - smooth(Math.min(t, 1 - t) / 0.12);
-      return { p: p.toArray(), r: X.toArray(), u: Y.toArray(), a: 0.0225 + 0.007 * foot + (grow || 0), b: 0.0185 + 0.005 * foot + (grow || 0), e: 0.84 };
-    }
-    satin(loft(fine > 1 ? 150 : fine ? 84 : 30, fine > 1 ? 28 : fine ? 18 : 8, function (t) { return hoop(t); }), haloC);
-    if (fine) {
-      [0.235, 0.39, 0.61, 0.765].forEach(function (t0) { satin(loft(2, 24, function (t) { return hoop(t0 + (t - 0.5) * 0.004, 0.0007); }), haloE); });      // joints between the fairing's pieces
-      [[0.225, 0.4], [0.6, 0.775]].forEach(function (w) { w.forEach(function (t, k) { var h = hoop(t), n = h.r, sg2 = n[0] * h.p[0] + n[2] * (h.p[2] - 0.05) > 0 ? -1 : 1; bolt(h.p[0] + n[0] * sg2 * h.a, h.p[1] + n[1] * sg2 * h.a, h.p[2] + n[2] * sg2 * h.a, n[0] * sg2, n[1] * sg2, n[2] * sg2, 0.0042); }); });
-      // a low fence along the top of the hoop's front edge trips the air over the driver's helmet
-      satin(sheet(fine > 1 ? 44 : 18, 1, function (u, v) { var h = hoop(0.33 + u * 0.34), k = Math.sin(u * Math.PI); return [h.p[0] + h.p[0] * 0.03, h.p[1] + h.b * 0.72 + v * 0.013 * Math.pow(k, 0.5), h.p[2] + 0.008 + v * 0.004]; }, 0.0028), carbon2);
-    }
-    satin(loft(fine > 1 ? 40 : fine ? 14 : 8, fine > 1 ? 26 : fine ? 12 : 8, function (t) {
-      var p = [0, 0.934 + (0.6 - 0.934) * t, 0.503 + (0.828 - 0.503) * t], L = Math.hypot(0.334, 0.325), top = Math.exp(-t / 0.07), base = smooth((t - 0.78) / 0.2);
-      return { p: p, r: [1, 0, 0], u: [0, 0.325 / L, 0.334 / L], a: 0.0098 + 0.0165 * top + 0.013 * base, b: 0.031 + 0.012 * top + 0.03 * base, e: 0.95 };
+      var Y = new THREE.Vector3().crossVectors(d, X), e = Math.min(t, 1 - t), foot = 1 - smooth(e / 0.1), front = smooth((e - 0.24) / 0.24);
+      return { p: p.toArray(), r: X.toArray(), u: Y.toArray(), a: 0.0225 + 0.008 * foot + 0.022 * front, b: 0.0205 + 0.005 * foot, e: 0.88 };
     }), haloC);
+    // how far back the hoop lies at a given distance from the middle, for the pillar's shoulders to follow
+    function hoopZ(x) { x = Math.min(0.24, Math.abs(x)); var a = 0.5, b = 0.95; for (var k = 0; k < 22; k++) { var m = (a + b) / 2; if (haloL.getPointAt(m).x < x) a = m; else b = m; } return haloL.getPointAt(a).z - 0.424; }
+    var hz = []; for (var hi = 0; hi <= 48; hi++) hz.push(hoopZ(hi * 0.005));
+    var PT = [0, 0.946, 0.412], PB = [0, 0.6, 0.812], PLn = Math.hypot(PB[1] - PT[1], PB[2] - PT[2]);
+    var stem = loft(fine > 1 ? 90 : fine ? 40 : 18, fine > 1 ? 40 : fine ? 20 : 10, function (t) {
+      var k = t * t * 0.62 + t * 0.38, sh = Math.max(0, Math.min(1, 1 - (k - 0.055) / 0.4)), base = smooth((k - 0.86) / 0.12), w = 0.0098 + 0.2 * (0.25 * Math.pow(sh, 2.8) + 0.75 * (1 - Math.sqrt(1 - Math.pow(sh, 5) * 0.9999))) + 0.012 * base;
+      return { p: [0, PT[1] + (PB[1] - PT[1]) * k, PT[2] + (PB[2] - PT[2]) * k], r: [1, 0, 0], u: [0, (PB[2] - PT[2]) / PLn, -(PB[1] - PT[1]) / PLn], a: w, b: 0.027 - 0.013 * smooth(sh * 1.25) + 0.02 * base, e: 0.92 };
+    });
+    var sp0 = stem.attributes.position; for (var si = 0; si < sp0.count; si++) { var sx = Math.abs(sp0.getX(si)) / 0.005, s0 = Math.min(47, Math.floor(sx)); sp0.setZ(si, sp0.getZ(si) + hz[s0] + (hz[s0 + 1] - hz[s0]) * Math.min(1, sx - s0)); }
+    stem.computeVertexNormals(); satin(stem, haloC);
+    carb(cbox(0.05, 0.03, 0.075, 0.008), carbon2, 0, 0.627, 0.755); // the block that holds the pillar
     [-1, 1].forEach(function (sd) {
-      bolt(sd * 0.0285, 0.665, 0.79, sd, 0.5, 0, 0.006);
+      bolt(sd * 0.0255, 0.628, 0.742, sd, 0, 0, 0.007); bolt(sd * 0.013, 0.63, 0.7165, 0, 0, -1, 0.0055);
       // mirror: a rounded pod, its glass set into a dark frame, on two thin stays
       var MX = 0.494, MY = 0.779, MZ = 0.56;
       painted(loft(fine > 1 ? 30 : fine ? 16 : 7, fine > 1 ? 26 : fine ? 18 : 8, function (t) {
@@ -4967,7 +4968,7 @@ window.__apexBoot = function () {
       group.add(pivot); spins.push(spin); if (front) fronts.push(pivot);
     });
     return { group: group, body: body, spins: spins, fronts: fronts, wheelR: RW, tail: tailMat, glows: [glow], drsFlap: lever, bands: [bandMat],
-             head: head, eye: [0, 0.795, 0.1], dash: dash };   // for a driver's-eye camera: hide head, sit at eye (body space), feed dash()
+             head: head, eye: [0, 0.798, 0.062], dash: dash };   // for a driver's-eye camera: hide head, sit at eye (body space), feed dash()
   }
   function makeCar(def, num, lv, mine) {
     if (lv) { def = livDef(def, lv); num = lv.n; }
@@ -9509,11 +9510,11 @@ window.__apexBoot = function () {
       // in the cockpit: at the driver's eyes, with the helmet hidden and the wheel's screen showing gear, speed and battery
       var bd = carObj.body; carObj.group.updateMatrixWorld(true);
       camV.set(carObj.eye[0], carObj.eye[1], carObj.eye[2]).applyMatrix4(bd.matrixWorld);
-      camT.set(carObj.eye[0], carObj.eye[1] - 0.32, carObj.eye[2] + 14).applyMatrix4(bd.matrixWorld);
+      camT.set(carObj.eye[0], carObj.eye[1] - 1.4, carObj.eye[2] + 14).applyMatrix4(bd.matrixWorld);
       camera.position.copy(camV); camera.up.set(0, 1, 0); camera.lookAt(camT);
       camH = car.h; camSnap = true;
       if (car.rumble && state === 'racing') { var rb3 = car.rumble * Math.min(1, spf * 2) * 0.012; camera.position.y += (Math.random() - 0.5) * rb3; }
-      var fovE = 74 + spf * 8; camera.fov += (fovE - camera.fov) * (1 - Math.exp(-4 * dt));
+      var fovE = 63 + spf * 5; camera.fov += (fovE - camera.fov) * (1 - Math.exp(-4 * dt));
       camera.near = 0.05;
     } else if (camMode === 'tcam') {
       // fixed to the car, just above and behind the driver's helmet, looking down the road
@@ -9766,7 +9767,7 @@ window.__apexBoot = function () {
   function ultra() {
     left = 2; if (phone) { mark(true); window.addEventListener('pagehide', function () { mark(false); }); document.addEventListener('visibilitychange', function () { if (want) mark(!document.hidden); }); }
     document.getElementById('loading').textContent = 'Loading Ultra graphics…';
-    ['ultra/pack-1.js', 'ultra/code-v57.js'].forEach(function (f) {
+    ['ultra/pack-1.js', 'ultra/code-v58.js'].forEach(function (f) {
       var s = document.createElement('script'); s.src = f; s.async = true;
       s.onload = function () { if (left > 0 && !--left) go(); };
       s.onerror = function () { if (left > 0) { left = 0; want = false; miss('Ultra could not be downloaded, so this is ' + SAFEN + '. Pick Ultra to try again.'); go(); } };
