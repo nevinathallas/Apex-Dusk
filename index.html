@@ -4915,6 +4915,7 @@ window.__apexBoot = function () {
   function releaseAll() {
     for (var k in keys) keys[k] = false;
     touch.gas = touch.brake = touch.hand = touch.left = touch.right = touch.stick = touch.boost = false; touch.steer = 0;
+    for (var sp in steerPtr) delete steerPtr[sp];
     $('knob').style.transform = ''; $('stick').style.left = ''; $('stick').style.bottom = '';
     Array.prototype.forEach.call(document.querySelectorAll('.tbtn.on, .stick.on'), function (el) { el.classList.remove('on'); });
   }
@@ -4924,6 +4925,7 @@ window.__apexBoot = function () {
   // ---------- input: phone controller ----------
   Array.prototype.forEach.call(document.querySelectorAll('.tbtn'), function (el) {
     var k = el.getAttribute('data-k');
+    if (k === 'left' || k === 'right') return; // the arrows share one slide-able handler below
     function set(v) { if (k !== 'reset') touch[k] = v; el.classList.toggle('on', v); }
     el.addEventListener('pointerdown', function (e) {
       e.preventDefault();
@@ -4938,6 +4940,41 @@ window.__apexBoot = function () {
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { el.addEventListener(n, function () { set(false); }); });
     el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   });
+  // The steering arrows: a thumb can slide from one arrow to the other without lifting, and the steering follows it.
+  // Each finger on the arrows is tracked by its pointer id, so the gas, brake and boost fingers are never affected.
+  var steerPtr = {};
+  (function () {
+    var tL = document.querySelector('.t-left'), tR = document.querySelector('.t-right');
+    function sideAt(x, y) {
+      var a = tL.getBoundingClientRect(), b = tR.getBoundingClientRect(), pad = 36;
+      if (!a.width || !b.width) return null;
+      var top = Math.min(a.top, b.top) - pad, bot = Math.max(a.bottom, b.bottom) + pad;
+      if (y < top || y > bot || x < a.left - pad || x > b.right + pad) return null; // slid right off the arrows: let go
+      return x < (a.right + b.left) / 2 ? 'left' : 'right';
+    }
+    function apply() {
+      var l = false, r = false;
+      for (var id in steerPtr) { if (steerPtr[id] === 'left') l = true; else if (steerPtr[id] === 'right') r = true; }
+      touch.left = l; touch.right = r;
+      if (tL.classList.contains('on') !== l) tL.classList.toggle('on', l);
+      if (tR.classList.contains('on') !== r) tR.classList.toggle('on', r);
+    }
+    [tL, tR].forEach(function (el) {
+      el.addEventListener('pointerdown', function (e) {
+        e.preventDefault();
+        try { el.setPointerCapture(e.pointerId); } catch (x) {}
+        steerPtr[e.pointerId] = sideAt(e.clientX, e.clientY) || el.getAttribute('data-k'); apply();
+      });
+      el.addEventListener('pointermove', function (e) {
+        if (!(e.pointerId in steerPtr)) return;
+        var sd = sideAt(e.clientX, e.clientY); if (sd !== steerPtr[e.pointerId]) { steerPtr[e.pointerId] = sd; apply(); }
+      });
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) {
+        el.addEventListener(n, function (e) { if (e.pointerId in steerPtr) { delete steerPtr[e.pointerId]; apply(); } });
+      });
+      el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    });
+  })();
   (function () {
     // Floating pad: it re-centres under the thumb wherever the left side is touched
     var zone = $('steerZone'), stick = $('stick'), knob = $('knob'), pid = null, cx = 0;
