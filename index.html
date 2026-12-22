@@ -1301,6 +1301,7 @@
             <button type="button" id="gfx-low" data-v="low">Low</button>
             <button type="button" id="gfx-medium" data-v="medium">Medium</button>
             <button type="button" id="gfx-high" data-v="high">High</button>
+            <button type="button" id="gfx-ultra" data-v="ultra">Ultra</button>
           </div>
           <div class="seg-note" id="gfxNote"></div>
           <div class="seg-note" id="gpuInfo"></div>
@@ -1748,14 +1749,15 @@ window.__apexBoot = function () {
   var Q = {
     low:    { pr: 1,   shadow: 0,    trees: 110, smoke: false, wind: 30, label: 'Low',    note: 'Fastest. No shadows, fewer trees.' },
     medium: { pr: 1.5, shadow: 1024, trees: 220, smoke: true,  wind: 60, label: 'Medium', note: 'Shadows on, lighter detail.' },
-    high:   { pr: 2,   shadow: 2048, trees: 320, smoke: true,  wind: 90, label: 'High',   note: 'Full detail and sharp shadows.' }
+    high:   { pr: 2,   shadow: 2048, trees: 320, smoke: true,  wind: 90, label: 'High',   note: 'Full detail and sharp shadows.' },
+    ultra:  { pr: 1,   shadow: 2048, trees: 320, smoke: true,  wind: 40, label: 'Ultra',  note: 'For laptops and PCs. Ardennes Ridge is fully rebuilt; other circuits get the new light. First start downloads about 4 MB.' }
   };
   var CTRL_NOTE = {
     pad: 'Slide your thumb anywhere on the left side.',
     arrows: 'Left and right buttons under your thumb.',
     tilt: 'Tilt the phone like a steering wheel.'
   };
-  var quality = recall('apex-dusk.gfx'); if (!Q[quality]) quality = isTouch ? 'medium' : 'high';
+  var quality = recall('apex-dusk.gfx') || (/^gfx=(\w+)$/.exec(window.name) || [])[1], ultraMiss = window.__ultraMiss || ''; if (!Q[quality]) quality = isTouch ? 'medium' : 'high'; if (quality === 'ultra' && !window.ApexUltra) quality = isTouch ? 'medium' : 'high';
   var ctrl = recall('apex-dusk.ctrl'); if (!CTRL_NOTE[ctrl]) ctrl = 'pad';
   var applyQuality = null;
   var weather = { wet: false, amt: 0 };
@@ -1773,7 +1775,12 @@ window.__apexBoot = function () {
     });
   }
   function setQuality(v) {
-    quality = v; store('apex-dusk.gfx', v);
+    var was = quality; quality = v; store('apex-dusk.gfx', v);
+    if (applyQuality && (was === 'ultra') !== (v === 'ultra')) { // Ultra builds the world another way, so the page starts again
+      if (state !== 'menu' || net.on) { quality = was; paintSeg('gfxSeg', v); $('gfx').textContent = 'Graphics: ' + Q[v].label + ' next time'; $('gfxNote').textContent = Q[v].label + ' starts the next time you open the game.'; return; }
+      $('gfxNote').textContent = 'Switching the graphics…'; try { window.name = 'gfx=' + v; } catch (e) {}
+      setTimeout(function () { try { location.reload(); } catch (e) {} }, 60); return;
+    }
     logEv('graphics ' + v);
     paintSeg('gfxSeg', v);
     $('gfxNote').textContent = Q[v].note;
@@ -1907,7 +1914,9 @@ window.__apexBoot = function () {
     $('lookNote').textContent = 'Switching the look…';
     setTimeout(function () { try { location.reload(); } catch (e) { $('lookNote').textContent = 'Reload the page to see the new look.'; } }, 60);
   });
+  if (isTouch) $('gfx-ultra').hidden = true; // phones and tablets stay on the light levels
   setQuality(quality);
+  if (ultraMiss) $('gfxNote').textContent = ultraMiss;
   setCtrl(ctrl, true);
 
   // frame rate limit and on-screen counter
@@ -2089,7 +2098,7 @@ window.__apexBoot = function () {
       hills: [[0.12,0],[0.2,16],[0.3,5],[0.42,22],[0.55,8],[0.66,18],[0.8,6],[0.92,0]], ramps: [0.36, 0.72] }
   ];
   var NTRACK = TRACKS.filter(function (t) { return !t.party; }).length; // tracks you can pick yourself
-  var GAME_VER = 54; // sent to the room, so the lobby can warn when friends run an older copy of the game
+  var GAME_VER = 55; // sent to the room, so the lobby can warn when friends run an older copy of the game
   function trackById(id) { for (var i = 0; i < TRACKS.length; i++) if (TRACKS[i].id === id) return i; return 0; }
   var THEMES = {
     neon: { hor: 0x7a3a8c, zen: 0x0e0b26, fog: 0x4a2a6a, sun: 0xff9ad5, sunDir: [-0.5, 0.12, -0.85], hill: 0x1d1740,
@@ -2393,6 +2402,9 @@ window.__apexBoot = function () {
   if (lookCfg() && lookCfg().detail) addDetail(ground.material);
   if (lookCfg()) sunLight.shadow.mapSize.set(lookCfg().shadow, lookCfg().shadow);
 
+  var UL = quality === 'ultra' && window.ApexUltra ? window.ApexUltra.init({ renderer: renderer, scene: scene, camera: camera, skyGroup: skyGroup, sunLight: sunLight, hemiLight: hemiLight, ground: ground, hills: hills, softGpu: softGpu, gpuName: gpuName,
+    get: function () { return { N: N, LEN: LEN, W: W, K: K, PX: PX, PZ: PZ, PY: PY, TX: TX, TZ: TZ, WA: WA, RAD: RAD, ROP: ROP, RON: RON, ASP: ASP, ASN: ASN, KERB: KERB, GRVL: GRVL, OUTS: OUTS, SAUS: SAUS, ENV: ENV, TERR: TERR, PS: PS, P0: P0, P1: P1, PB: PB, PTAP: PTAP, PADW: PADW, PAD_OUT: PAD_OUT, KERB_H: KERB_H, SAUS_IN: SAUS_IN, SAUS_OUT: SAUS_OUT, SAUS_H: SAUS_H,
+      LINE: LINE, car: car, carObj: carObj, rivals: rivals || [], state: state, theme: theme, fpsCap: fpsCap, camMode: camMode, sideX: sideX, sideZ: sideZ, headingAt: headingAt, lateral: lateral, inPitR: inPitR, terrainAt: terrainAt, envEdge: envEdge, wrapI: wrapI, wx: wx, wallOn: wallOn, wallLat: wallLat, laneLat: laneLat, gridSlot: gridSlot, treeMeshes: treeMeshes }; } }) : null;
   var theme = THEMES.dusk;
   function applyTheme(key) {
     theme = THEMES[key] || THEMES.dusk;
@@ -2451,7 +2463,7 @@ window.__apexBoot = function () {
       gc.setXYZ(k, g[0] + n * 0.05, g[1] + n * 0.09, g[2] + n * 0.06);
     }
     gc.needsUpdate = true;
-    buildEnv();
+    if (UL) UL.theme(LOOK, weather.wet); else buildEnv();
   }
 
   // ---------- look helpers: grain on the ground, clouds, glossy paint ----------
@@ -3366,7 +3378,7 @@ window.__apexBoot = function () {
 
   // show the first `lim` trees in placement order, as the graphics setting asks
   function setTreeCount(lim) {
-    lim = Math.round(lim * (ENV && ENV.treeMul || 1));
+    lim = UL && UL.full(TRACKS[tsel]) ? 0 : Math.round(lim * (ENV && ENV.treeMul || 1)); // the rebuilt circuits have a forest of their own
     treeMeshes.forEach(function (m) {
       var ids = m.userData.ids, n = 0;
       while (n < ids.length && ids[n] < lim) n++;
@@ -3445,7 +3457,7 @@ window.__apexBoot = function () {
     var cPad = new THREE.Color(0x383a4b), cYel = new THREE.Color(0xf2b233);
     var offs = [-(W + K), -W, -0.18, 0.18, W, W + K];
     var B = new Builder();
-    if (ENV) envRoad(B);
+    if (ENV) { if (!(UL && UL.full(def))) envRoad(B); }
     else for (var r = 0; r < N; r++) {
       var j = (r + 1) % N;
       for (var k = 0; k < 5; k++) {
@@ -3479,7 +3491,7 @@ window.__apexBoot = function () {
     });
     G.add(B.mesh());
     if (CROSS.length) buildBridges(G);
-    if (ENV) { buildTerrain(G, minX, maxX, minZ, maxZ); buildStands(G); buildTrackside(G); buildCity(G, (minX + maxX) / 2, (minZ + maxZ) / 2); }
+    if (ENV) { buildTerrain(G, minX, maxX, minZ, maxZ); if (!(UL && UL.full(def))) buildStands(G); buildTrackside(G); buildCity(G, (minX + maxX) / 2, (minZ + maxZ) / 2); }
     buildBrakeBoards(G, def); setupCorners(def);
 
     // start line and gantry
@@ -3509,6 +3521,7 @@ window.__apexBoot = function () {
     banner.position.set(0, 7.2, -0.3); gantry.add(banner);
     gantry.rotation.y = h0 + Math.PI;
     gantry.position.set(PX[0], 0, PZ[0]);
+    if (UL) UL.gantry(gantry);
     G.add(gantry);
 
     // pit box marking, garage, sign and fuel rig
@@ -3527,7 +3540,7 @@ window.__apexBoot = function () {
     var go = PAD_OUT - 4, segN = Math.round(18 / step), wallM = new THREE.MeshLambertMaterial({ color: 0xd9d6cf }), wallTop = new THREE.MeshLambertMaterial({ color: 0xe8231c });
     // the garages stand behind the boxes, not along the whole of a long pit lane
     var gFrom = Math.max(P0 + PTAP, PB - Math.round(330 / step)), gTo = Math.min(P1 - PTAP, PB + Math.round(40 / step));
-    for (var gs = gFrom; gs < gTo; gs += segN) {
+    for (var gs = gFrom; gs < gTo && !(UL && UL.full(def)); gs += segN) {
       var ge = Math.min(gTo, gs + segN), gm = wrapI((gs + ge) / 2), gl = (ge - gs) * step;
       var gar = new THREE.Mesh(new THREE.BoxGeometry(7, 4.5, gl + 0.05), dark);
       gar.position.set(sideX(gm, PS * go), PY[gm] + 2.25, sideZ(gm, PS * go)); gar.rotation.y = headingAt(gm); gar.castShadow = gar.receiveShadow = true; G.add(gar);
@@ -3590,7 +3603,7 @@ window.__apexBoot = function () {
     }));
     sign.position.set(sideX(mid, PS * (go + 3.6)), PY[mid] + 3.2, sideZ(mid, PS * (go + 3.6)));
     sign.rotation.y = Math.atan2(TZ[mid], -TX[mid]) + (PS < 0 ? Math.PI : 0);
-    G.add(sign);
+    if (!(UL && UL.full(def))) G.add(sign);
     // boards at the pit entry and exit: the speed limit, and where it ends
     [[P0 + Math.round(PTAP * 0.55), '80'], [P1 - Math.round(PTAP * 0.45), 'END']].forEach(function (bd) {
       var bi2 = wrapI(bd[0]), lat2 = PS * (laneLat(bd[0]) - 4.6);
@@ -3681,7 +3694,7 @@ window.__apexBoot = function () {
     trunkG.dispose(); leafG.dispose();
     setTreeCount(Q[quality].trees);
 
-    lookSurface(G);
+    if (UL) UL.track(G, def); else lookSurface(G);
     scene.add(G);
     mapBase = null;
     var card = $('track-' + def.id);
@@ -4769,8 +4782,8 @@ window.__apexBoot = function () {
   function makeCar(def, num, lv) {
     if (lv) { def = livDef(def, lv); num = lv.n; }
     num = num || def.num || 7;
-    if (def.open) return makeOpenCar(def, num);
-    return makeRealCar(def, num);
+    var made = def.open ? makeOpenCar(def, num) : makeRealCar(def, num);
+    return UL ? UL.car(made, def) : made;
   }
   var carObj = null;
   function rebuildCar() {
@@ -4810,7 +4823,7 @@ window.__apexBoot = function () {
   for (var ri0 = 0; ri0 < RAIN_N; ri0++) { rainP[ri0 * 3] = (Math.random() * 2 - 1) * RAIN_BOX; rainP[ri0 * 3 + 1] = (Math.random() * 2 - 1) * RAIN_H; rainP[ri0 * 3 + 2] = (Math.random() * 2 - 1) * RAIN_BOX; }
   var rainGeo = new THREE.BufferGeometry();
   rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
-  var rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xdfe6ee, transparent: true, opacity: 0.55, depthWrite: false, fog: false }));
+  var rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xdfe6ee, transparent: true, opacity: UL ? 0.2 : 0.55, depthWrite: false, fog: false }));
   rain.frustumCulled = false; rain.visible = false; scene.add(rain);
   function setWeather(wet) {
     wet = !!wet;
@@ -7505,7 +7518,7 @@ window.__apexBoot = function () {
       renderer.compile(scene, camera);
       var culled = treeMeshes.map(function (m) { return m.frustumCulled; });
       treeMeshes.forEach(function (m) { m.frustumCulled = false; }); // every tree, in the picture and in the shadow map
-      renderer.render(scene, camera);
+      if (UL) UL.frame(0.016, true); else renderer.render(scene, camera);
       treeMeshes.forEach(function (m, k) { m.frustumCulled = culled[k]; });
     } catch (e) { logEv('warm-up failed: ' + e.message); }
   }
@@ -9509,7 +9522,7 @@ window.__apexBoot = function () {
     // one hint if the frame rate stays low while racing
     fpsT += dt; fpsN++;
     if (fpsT >= 4) {
-      if (!fpsHinted && state === 'racing' && quality !== 'low' && dt < 0.5 && fpsN / fpsT < (fpsCap ? Math.min(28, fpsCap * 0.8) : 28)) {
+      if (!fpsHinted && state === 'racing' && quality !== 'low' && !(UL && !UL.spent()) && dt < 0.5 && fpsN / fpsT < (fpsCap ? Math.min(28, fpsCap * 0.8) : 28)) {
         fpsHinted = true; // only a hint: the game never lowers the picture by itself
         toast('Low frame rate', 'You can lower Graphics in Settings');
       }
@@ -9526,7 +9539,7 @@ window.__apexBoot = function () {
       subLag = 0;
     }
     var t1 = performance.now();
-    renderer.render(scene, camera);
+    if (UL) UL.frame(rawDt, false); else renderer.render(scene, camera);
     pfU += t1 - t0; pfR += performance.now() - t1;
     if (bench.on) benchCount(rawDt, t1 - t0, performance.now() - t1);
   }
@@ -9541,8 +9554,49 @@ window.__apexBoot = function () {
     'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js',
     'https://unpkg.com/three@0.128.0/build/three.min.js'
   ];
-  var i = 0, booted = false;
-  function boot() { if (!booted) { booted = true; window.__apexBoot(); } }
+  var i = 0, booted = false, engine = false, want = false, left = 0, slowT = 0;
+  // Ultra graphics: its code and pictures come in only for people who chose that level, and never on a phone or tablet.
+  // If they don't arrive, or Ultra didn't get going last time, the game starts in High instead.
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function put(k, v) { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+  function miss(why) { window.__ultraMiss = why; put('apex-dusk.gfx', 'high'); put('apex-dusk.ultraTry', null); }
+  function giveUp() { try { window.name = 'ultra-off'; } catch (e) {} put('apex-dusk.gfx', 'high'); put('apex-dusk.ultraTry', null); location.reload(); }
+  (function () {
+    var mq = function (q) { try { return window.matchMedia(q).matches; } catch (e) { return false; } }, n = String(window.name || '');
+    want = (get('apex-dusk.gfx') || n) === 'ultra' || !get('apex-dusk.gfx') && n === 'gfx=ultra';
+    if (mq('(pointer: coarse)') || ((navigator.maxTouchPoints || 0) > 0 && !mq('(hover: hover)'))) want = false;
+    if (n === 'ultra-off') { try { window.name = ''; } catch (e) {} want = false; miss('Ultra did not work on this computer, so the game went back to High.'); }
+    else if (want && get('apex-dusk.ultraTry')) { want = false; miss('Ultra did not finish starting last time, so this is High. Pick Ultra to try again.'); }
+  })();
+  function ultra() {
+    left = 2; document.getElementById('loading').textContent = 'Loading Ultra graphics…';
+    ['ultra/pack-1.js', 'ultra/code-v55.js'].forEach(function (f) {
+      var s = document.createElement('script'); s.src = f; s.async = true;
+      s.onload = function () { if (left > 0 && !--left) go(); };
+      s.onerror = function () { if (left > 0) { left = 0; want = false; miss('Ultra could not be downloaded, so this is High. Pick Ultra to try again.'); go(); } };
+      document.head.appendChild(s);
+    });
+    slowT = setTimeout(function () { if (left > 0) { left = 0; want = false; miss('Ultra took too long to download, so this is High. Pick Ultra to try again.'); go(); } }, 60000);
+  }
+  function boot() { engine = true; go(); }
+  function go() { // waits for the engine and, for Ultra, its files
+    if (booted || !engine || left > 0) return;
+    booted = true; clearTimeout(slowT);
+    if (!want || !window.THREE || !window.ApexUltraMake) { window.__apexBoot(); return; }
+    var U = window.ApexUltra = window.ApexUltraMake();
+    U.preload(function (ok) {
+      if (!ok) { window.ApexUltra = null; miss('Ultra could not be unpacked, so this is High. Pick Ultra to try again.'); window.__apexBoot(); return; }
+      put('apex-dusk.ultraTry', '1'); var clear = function () { put('apex-dusk.ultraTry', null); };
+      window.addEventListener('pagehide', clear);
+      try { window.__apexBoot(); } catch (e) { giveUp(); return; }
+      if (!U.on) { clear(); return; }
+      var t = setInterval(function () { // the first pictures are out: did every shader work on this graphics chip?
+        if ((U.stats.n || 0) < 20) return;
+        clearInterval(t); clear();
+        if ((U.api().renderer.info.programs || []).some(function (p) { return p.diagnostics && p.diagnostics.runnable === false; })) giveUp();
+      }, 500);
+    });
+  }
   function next() {
     if (window.THREE || i >= srcs.length) { boot(); return; }
     var s = document.createElement('script');
@@ -9551,6 +9605,7 @@ window.__apexBoot = function () {
     s.onerror = next;
     document.head.appendChild(s);
   }
+  if (want) ultra();
   next();
 })();
 </script>
