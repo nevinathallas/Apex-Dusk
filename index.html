@@ -970,6 +970,16 @@
   .hud .drs { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 14.6vh); left: calc(50% + 25vh); transform: skewX(-12deg); font-size: clamp(11px, 3.4vh, 18px); padding: 0.2vh 1.6vh; }
   .hud .drs.sc { bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 14.6vh); left: auto; right: calc(50% + 25vh); }
 
+  /* v41: the map and sector times on the left, position, lap and the pit/tyre information on the right */
+  .hud .side, .is-touch .hud .side { right: auto; left: max(5vw, env(safe-area-inset-left, 0px)); align-items: flex-start; }
+  .hud .lap-panel, .is-touch .hud .lap-panel { left: auto; right: max(5.4vw, env(safe-area-inset-right, 0px)); align-items: flex-end; }
+  .hud .hpos { justify-content: end; }
+  .hud .hpos span { justify-self: end; }
+  .hud .nxt { justify-content: flex-end; }
+  /* the + and - gear buttons only when the gears are manual */
+  .tbtn.t-shift { display: none; }
+  .gears-manual .tbtn.t-shift { display: grid; }
+
 /* ===== COIN-OP 2 END ===== */
 </style>
 
@@ -4123,15 +4133,26 @@ window.__apexBoot = function () {
     add(rbox(0.03, 0.06, 0.03, 0.008), carbon, 0, rwy + 0.06, -2.26);                       // the DRS actuator pod
 
     // ---------------- suspension: wishbones and push rods, out to each upright ----------------
-    [[ZF, XF - TWF / 2 + 0.02, 0.17], [ZR, XR - TWR / 2 + 0.02, 0.2]].forEach(function (w) {
+    // every inner pick-up point sits on the chassis surface itself (nose at the front, gearbox at the back)
+    function chassisX(z, y) {
+      var st = lerpST(z), yb = st[1], w = st[2], ys = st[3], wt = st[4], yt = st[5];
+      y = Math.max(yb + 0.02, Math.min(yt - 0.02, y));
+      var hw = y <= ys ? w * (0.9 + 0.1 * Math.min(1, (y - yb) / Math.max(0.01, (ys - yb) * 0.35))) : w + (wt - w) * (y - ys) / Math.max(0.01, yt - ys);
+      return [Math.max(0.03, hw - 0.012), y];
+    }
+    [[ZF, XF - TWF / 2 + 0.02, 0.21, 0.35, 0.25, 0.44], [ZR, XR - TWR / 2 + 0.02, 0.25, 0.41, 0.25, 0.45]].forEach(function (w) {
       [-1, 1].forEach(function (sd) {
-        var hub = sd * w[1], inner = sd * w[2];
-        [[0.25, 0.25], [0.45, 0.44]].forEach(function (y) {
-          strut([inner, y[0], w[0] + 0.2], [hub, y[1], w[0]], 0.026, carbon);
-          strut([inner, y[0], w[0] - 0.2], [hub, y[1], w[0]], 0.026, carbon);
+        var hub = sd * w[1];
+        [[w[2], w[4]], [w[3], w[5]]].forEach(function (y) {
+          [0.2, -0.2].forEach(function (dz) {
+            var c = chassisX(w[0] + dz, y[0]);
+            strut([sd * c[0], c[1], w[0] + dz], [hub, y[1], w[0]], 0.026, carbon);
+          });
         });
-        strut([hub * 0.95, 0.27, w[0] - 0.02], [inner, 0.52, w[0] + 0.12], 0.022, carbon2);
-        strut([inner * 1.2, 0.35, w[0] - 0.05], [hub, 0.34, w[0] - 0.06], 0.02, carbon2);   // track rod
+        var pr = chassisX(w[0] + 0.14, w[3] + 0.06);
+        strut([hub * 0.95, 0.27, w[0] - 0.02], [sd * pr[0], pr[1], w[0] + 0.14], 0.022, carbon2);            // push rod
+        var tr = chassisX(w[0] - 0.08, (w[2] + w[3]) / 2);
+        strut([sd * tr[0], tr[1], w[0] - 0.08], [hub, 0.34, w[0] - 0.08], 0.02, carbon2);                     // track rod
       });
     });
 
@@ -8038,7 +8059,7 @@ window.__apexBoot = function () {
     if (ENV && !air) {
       var al = Math.abs(lat), sSide = SAUS[n.i] & (lat > 0 ? 1 : 2);
       var onS = sSide && al > W + K + SAUS_IN - 0.9 && al < W + K + SAUS_OUT + 0.9; // the wheels reach it before the car's middle does
-      if (KERB[n.i] && al > W - 0.6 && al < W + K + 0.6) car.rumble = 0.35;
+      var hwK = (cur.wid || 1.9) * 0.45; if (KERB[n.i] && al + hwK > W + 0.05 && al - hwK < W + K) car.rumble = 0.35; // any wheel on the red and white kerb
       if (onS) {
         car.rumble = 1;
         if (!car.onSaus && Math.abs(vf) > 8) { vf *= 0.95; car.unsettle = 1; }
