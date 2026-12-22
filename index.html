@@ -157,6 +157,13 @@
   .strat .sp-go { color: #6cf08a; } .strat .sp-now { color: var(--warn); } .strat .sp-late { color: #ff6b5e; }
   .is-touch .strat { font-size: 9px; padding: 3px 6px; max-width: 170px; }
   .drs.open { background: #1fbf4a; color: #fff; text-shadow: 1px 1px 0 #111; }
+  /* 2026 rules: the aero mode, the battery and overtake mode share the old DRS tag */
+  .drs .bat { display: inline-block; width: 7.5vh; min-width: 34px; height: 1.1vh; min-height: 5px; margin-left: 0.9vh; vertical-align: middle; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.6); }
+  .drs .bat b { display: block; height: 100%; width: 0; background: #25b7e8; }
+  .drs.boost .bat b { background: #ffd23b; }
+  .drs .ot { margin-left: 0.8vh; color: #ffd23b; }
+  .drs.avail .ot, .drs.open .ot { color: #111; }
+  .t-boost.on { background: #ffd23b !important; color: #111 !important; text-shadow: none !important; }
   #toast small { display: block; font-family: var(--mono); font-weight: 500; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--good); margin-top: 4px; }
 
   .pit-panel {
@@ -1043,7 +1050,7 @@
   <div class="center-msg"><div id="count">3</div></div>
   <div id="toast"></div>
   <div id="corner" aria-live="off"></div>
-  <div class="drs" id="drsTag" hidden>DRS</div>
+  <div class="drs" id="drsTag" hidden><span id="aeroTxt">CORNER</span><i class="bat"><b id="batBar"></b></i><span class="ot" id="otTxt" hidden>OT</span></div>
   <div class="drs sc" id="scTag" hidden>SAFETY CAR</div>
   <div class="pit-panel" id="pitPanel" hidden>
     <h2>PIT STOP</h2>
@@ -1085,6 +1092,7 @@
     <div class="tbtn t-right" data-k="right" role="button" aria-label="Steer right">&#9654;</div>
     <div class="tilt-tip">Tilt to steer · right side is gas</div>
     <div class="tbtn t-item" id="tItem" data-k="item" role="button" aria-label="Use item" hidden>ITEM</div>
+    <div class="tbtn t-item t-boost" id="tBoost" data-k="boost" role="button" aria-label="Boost" hidden>BOOST</div>
     <div class="tbtn t-drift" id="tDrift" data-k="hand" role="button" aria-label="Handbrake">DRIFT</div>
     <div class="tbtn t-drift t-tyre" id="tTyre" data-k="tyre" role="button" aria-label="Tyre for the next pit stop" hidden><span>TYRE</span><b id="tTyreC">M</b></div>
     <div class="tbtn t-brake" data-k="brake" role="button" aria-label="Brake">BRAKE</div>
@@ -1251,8 +1259,9 @@
           <div class="seg" id="camSeg" role="group" aria-label="Camera">
             <button type="button" data-v="chase">Chase</button>
             <button type="button" data-v="tcam">Over the head</button>
+            <button type="button" data-v="eye">Driver's eye</button>
           </div>
-          <div class="seg-note">Chase follows behind the car. Over the head sits on top of the driver, like a TV onboard camera. Press C, View on a controller, or the camera button while driving to switch.</div>
+          <div class="seg-note">Chase follows behind the car. Over the head sits on top of the driver, like a TV onboard camera. Driver's eye puts you in the cockpit of a Formula car, with the wheel's screen in front of you. Press C, View on a controller, or the camera button while driving to switch.</div>
         </div>
         <div class="seg-wrap" data-tab="controls"><button class="orow help-row" id="m-help" type="button"><span class="olab">How to play</span><span class="oval"><b>Open &#9654;</b></span></button></div>
         <div class="seg-wrap keys-card desk-only" data-tab="controls"><div class="label">Keyboard and controller</div><div class="seg-note">W A S D or the arrows drive. Space is the handbrake, R puts you back on the track, Esc pauses. A controller works too: RT gas, LT brake, the stick steers, Start pauses.</div></div>
@@ -1451,7 +1460,7 @@
       <p class="howto">Low on fuel or tires? Drive into the <b>yellow pit box</b> beside the start straight and stop. The crew refuels you and fits new tires while the clock keeps running.</p>
       <p class="howto">In <b>Race</b> and <b>Online race</b> you run three laps, and fuel and tires last twice as long.</p>
       <p class="howto"><b>Championship</b> runs three or five races in a row against the same rivals. Each finish scores 25, 18, 15, 12 and so on, and the standings stay saved between visits. Online, the host can turn on a championship in the room, and the points add up after every race.</p>
-      <p class="howto"><b>DRS</b> works in Formula races and online. On the long straights, if you cross the detection point less than a second behind another car from lap 2 on, DRS opens in the zone and gives you more top speed. Braking closes it until the next zone.</p>
+      <p class="howto"><b>Active aero and boost</b> work in Formula races and online, as in the 2026 rules. On the straights every car's wings open to straight mode by themselves and close again when you brake. Hold <b>B</b>, <b>Shift</b>, <b>BOOST</b> on the phone or <b>X / Square</b> on a controller to use the battery for more power; braking and lifting charge it again. Cross the line less than a second behind another car and you get overtake mode for the next lap: extra battery, and boost that keeps pulling at top speed.</p>
       <p class="howto"><b>Formula race</b> has no fuel. Soft tyres are fastest and wear quickest, Hard last longest. Stop in the pit box and pick the next set: tap it, or press <span class="kb">1</span> <span class="kb">2</span> <span class="kb">3</span>, or LB/RB on a controller. With the two-compound rule on, race on at least two kinds of tyre or 10 s is added at the finish. The host can pick Formula in an online room too.</p>
       <p class="howto"><b>Rain:</b> in Settings, Weather, choose Changeable for a one in two chance of rain at Ardennes Ridge, or Rain for every track. A wet road has less grip, so brake earlier. The boards marked 150, 100 and 50 count down the metres to the big braking points.</p>
       <p class="howto"><b>Dusk Party</b> is four short events for points: Knockout Sprint, Elimination, Drift Challenge and Checkpoint Rush, each on its own party track. Drive through a yellow box to get one item, then use it. Each new lap brings a surprise such as fog or low grip.</p>
@@ -4886,7 +4895,7 @@ window.__apexBoot = function () {
 
   // ---------- input: keyboard ----------
   var keys = Object.create(null);
-  var touch = { gas: false, brake: false, hand: false, left: false, right: false, steer: 0, stick: false };
+  var touch = { gas: false, brake: false, hand: false, left: false, right: false, steer: 0, stick: false, boost: false };
   window.addEventListener('keydown', function (e) {
     if (e.target && e.target.tagName === 'INPUT') return; // typing a name or a room code
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].indexOf(e.code) >= 0 && state !== 'menu') e.preventDefault();
@@ -4905,7 +4914,7 @@ window.__apexBoot = function () {
   window.addEventListener('keyup', function (e) { keys[e.code] = false; });
   function releaseAll() {
     for (var k in keys) keys[k] = false;
-    touch.gas = touch.brake = touch.hand = touch.left = touch.right = touch.stick = false; touch.steer = 0;
+    touch.gas = touch.brake = touch.hand = touch.left = touch.right = touch.stick = touch.boost = false; touch.steer = 0;
     $('knob').style.transform = ''; $('stick').style.left = ''; $('stick').style.bottom = '';
     Array.prototype.forEach.call(document.querySelectorAll('.tbtn.on, .stick.on'), function (el) { el.classList.remove('on'); });
   }
@@ -4971,12 +4980,13 @@ window.__apexBoot = function () {
       gas: kUp ? 1 : pad.gas,   // how far the pedal is down, 0 to 1: a controller's triggers press part of the way
       brk: kDown ? 1 : pad.brk,
       hand: !!(keys.Space || touch.hand || pad.hand),
+      boost: !!(keys.KeyB || keys.ShiftLeft || keys.ShiftRight || touch.boost || pad.boost),
       steer: (isTouch && ctrl === 'tilt' && tilt.ok) ? tilt.v
         : touch.stick ? touch.steer
         : (((touch.right ? 1 : 0) - (touch.left ? 1 : 0)) || ks || pad.steer)
     };
   }
-  var NO_INPUT = { up: false, down: false, gas: 0, brk: 0, hand: false, steer: 0 };
+  var NO_INPUT = { up: false, down: false, gas: 0, brk: 0, hand: false, steer: 0, boost: false };
 
   // ---------- input: game controller (Xbox, PlayStation and other standard pads) ----------
   // Right trigger: throttle. Left trigger: brake. Left stick or d-pad: steer. A / Cross: handbrake.
@@ -5042,6 +5052,7 @@ window.__apexBoot = function () {
     function hit(k) { return now[k] && !pad.prev[k]; }
     var menuish = state === 'menu' || paused || !$('result').hidden;
     pad.hand = !menuish && now[0];
+    pad.boost = !menuish && now[2] && drs.on; // X / Square holds the boost in a Formula race
     if (menuish) {
       // move between buttons with the d-pad, or the stick with a repeat while held
       var ndx = (now[15] ? 1 : 0) - (now[14] ? 1 : 0), ndy = (now[13] ? 1 : 0) - (now[12] ? 1 : 0);
@@ -5072,7 +5083,7 @@ window.__apexBoot = function () {
       if (party.on) { if (hit(4) || hit(5)) useItem(); }
       else if (pit.active && fm.on) { if (hit(4)) cycleCmp(-1); if (hit(5)) cycleCmp(1); }
       else if (assist.gears === 'manual' && state === 'racing') {
-        if (hit(5) || hit(2)) shiftGear(1);
+        if (hit(5) || (hit(2) && !drs.on)) shiftGear(1);
         if (hit(4) || hit(1)) shiftGear(-1);
       }
       // the controller buzzes on the kerbs, harder on a sausage kerb
@@ -5540,12 +5551,17 @@ window.__apexBoot = function () {
   var raceTime = 0, lapStart = 0, laps = 0, cps = [false, false, false, false], lastIdx = 0;
   var countT = 0, countShown = 4, camH = 0, camSnap = true, menuAngle = 0, toastT = 0;
   // camera: chase behind the car, or over the driver's head like a TV onboard
-  var camMode = recall('apex-dusk.cam') === 'tcam' ? 'tcam' : 'chase', camV = new THREE.Vector3(), camT = new THREE.Vector3();
+  var camMode = recall('apex-dusk.cam') === 'tcam' || recall('apex-dusk.cam') === 'eye' ? recall('apex-dusk.cam') : 'chase', camV = new THREE.Vector3(), camT = new THREE.Vector3();
   function setCam(v) {
-    camMode = v === 'tcam' ? 'tcam' : 'chase'; store('apex-dusk.cam', camMode); paintSeg('camSeg', camMode); camSnap = true;
-    var b = document.getElementById('camBtn'); if (b) b.setAttribute('aria-pressed', camMode === 'tcam' ? 'true' : 'false');
+    camMode = v === 'tcam' || v === 'eye' ? v : 'chase'; store('apex-dusk.cam', camMode); paintSeg('camSeg', camMode); camSnap = true;
+    var b = document.getElementById('camBtn'); if (b) b.setAttribute('aria-pressed', camMode !== 'chase' ? 'true' : 'false');
   }
-  function toggleCam() { setCam(camMode === 'tcam' ? 'chase' : 'tcam'); if (state === 'racing') toast(camMode === 'tcam' ? 'Over the head' : 'Chase camera', ''); }
+  // the driver's eye only exists in a car that has a cockpit view (the Formula car); the others go chase, over the head
+  function eyeOk() { return !!(carObj && carObj.eye && carObj.head); }
+  function toggleCam() {
+    setCam(camMode === 'chase' ? 'tcam' : camMode === 'tcam' && eyeOk() ? 'eye' : 'chase');
+    if (state === 'racing') toast(camMode === 'tcam' ? 'Over the head' : camMode === 'eye' ? "Driver's eye" : 'Chase camera', '');
+  }
   wireSeg('camSeg', setCam); setCam(camMode);
   $('camBtn').addEventListener('click', toggleCam);
   // the camera button lives in the pause menu
@@ -6390,7 +6406,7 @@ window.__apexBoot = function () {
       if (r.remote) return; // another player's car, left over from a room that just closed
       var i = Math.floor(r.s) % N;
       if (r.out) return;
-      var corner = r.vt[i], dmul = rivalDrs(r);
+      var corner = r.vt[i], dmul = rivalDrs(r, dt);
       if (fm.on) corner *= Math.sqrt(CMP[r.cmp].grip * tyreGrip(r.tw / 100)); // the compound helps in the corners, not on the straights
       var target = Math.min(corner, r.top) * dmul * (party.on ? partyRivalMul(r, dt) : 1);
       if (fm.on) {
@@ -6422,9 +6438,9 @@ window.__apexBoot = function () {
       var latR = r.pit ? 9 : 3.2;
       r.off += clamp(want - r.off, -latR * dt, latR * dt);
 
-      var rvx = r.top * dmul * (party.on ? 1.3 : 1), rA = r.def.accel;
+      var rvx = r.top * dmul * (party.on ? 1.3 : 1), rA = r.def.accel * (r.acc || 1);
       target = Math.min(target, rvx * 0.985); // the same top speed the player's car reaches on full throttle
-      if (r.v < target) r.v = Math.min(target, r.v + Math.max(0, rA * Math.max(0, 1 - Math.pow(r.v / rvx, 1.6)) - airDrag(rA, rvx) * r.v * r.v) * dt); // the same curve as the player's car
+      if (r.v < target) r.v = Math.min(target, r.v + Math.max(0, rA * Math.max(0, 1 - Math.pow(r.v / rvx, 1.6)) - airDrag(r.def.accel, rvx) * r.v * r.v) * dt); // the same curve as the player's car
       else r.v = Math.max(target, r.v - (r.spin ? 18 : r.def.open ? 34 : 24) * dt);
       setBrakeLamps(r.obj, target < r.v - 0.5);
       r.s += r.v * dt / step;
@@ -6890,15 +6906,10 @@ window.__apexBoot = function () {
   }
 
   // ---------- DRS: on the long straights, a car within a second of the one ahead at the detection point gets more top speed ----------
-  var drs = { zones: [], on: false, ok: false, open: false, shut: false, zone: -1, mul: 1, lastIdx: -1 };
+  var drs = { zones: [], on: false, ok: false, open: false, shut: false, zone: -1, mul: 1, lastIdx: -1, acc: 1, bat: 1, ot: false, boost: false };
   function inRange(i, a, b) { return a <= b ? i >= a && i <= b : i >= a || i <= b; }
   function buildDrsZones() {
-    var step = LEN / N, runs = [], start = -1, tdef = TRACKS[tsel];
-    if (tdef && tdef.drs) {
-      var at = function (m) { return ((Math.round(m / step) % N) + N) % N; };
-      drs.zones = tdef.drs.map(function (z) { return { zs: at(z[1]), ze: at(z[2]), det: at(z[0]), len: Math.round(((z[2] - z[1]) % LEN + LEN) % LEN) }; });
-      return;
-    }
+    var step = LEN / N, runs = [], start = -1;
     for (var k = 0; k < N * 2; k++) {
       var straight = RAD[k % N] > 80;
       if (straight && start < 0) start = k;
@@ -6909,7 +6920,7 @@ window.__apexBoot = function () {
     var zones = [];
     runs.forEach(function (r) {
       var len = (r[1] - r[0]) * step;
-      if (len < 220 || zones.length >= 2) return;
+      if (len < 200) return; // 2026 rules: straight mode on every real straight, for every car
       var zs = (r[0] + Math.round(30 / step)) % N, ze = (r[1] - Math.round(80 / step) + N) % N, det = (r[0] - Math.round(40 / step) + N) % N;
       if (zones.some(function (z) { return inRange(zs, z.zs, z.ze) || inRange(z.zs, zs, ze); })) return;
       zones.push({ zs: zs, ze: ze, det: det, len: Math.round(len) });
@@ -6923,47 +6934,78 @@ window.__apexBoot = function () {
     return best === 1e9 ? 1e9 : best * step / Math.max(10, spd);
   }
   function drsActive() { return (fm.on || net.racing) && raceOn && !quali.on && !party.on && state === 'racing' && !sc.on; }
-  function updateDrs(inp) {
+  // 2026 rules. Active aero: on a straight every car's flaps open to straight mode, and braking closes them until the next one.
+  // Boost: held, it spends the battery for more power; braking, lifting and the end of a straight charge it again.
+  // Overtake mode: less than a second behind a car at the detection point before the line gives extra battery for the next
+  // lap, and a boost that keeps pulling at top speed instead of tapering off.
+  var BAT_USE = 0.11, BAT_OT = 0.125;
+  function aeroMulOf(def) { var s2 = def && def.open ? 1.06 : 1.03; return weather.wet ? 1 + (s2 - 1) * 0.5 : s2; } // wet: partial, front flaps only
+  function boostTaper(v, top, ot) { return ot ? 1 : clamp((top - v) / (top * 0.17), 0, 1); }
+  function updateDrs(inp, dt) {
+    dt = dt || 1 / 60;
     drs.on = drsActive();
-    var tag = $('drsTag');
-    if (!drs.on || !drs.zones.length) { drs.mul = 1; drs.open = false; if (!tag.hidden) tag.hidden = true; return; }
-    var i = car.idx, lap = Math.floor(Math.max(0, pProg) / N) + 1, zone = -1;
-    drs.zones.forEach(function (z, k) {
-      if (drs.lastIdx >= 0 && inRange(z.det, drs.lastIdx, i) && drs.lastIdx !== i) {
-        // detection point: within a second of the car ahead, from the second lap on
-        var others = rivals.map(function (r) { return rivalProg(r); });
-        drs.ok = lap >= 2 && gapAhead(pProg, others, info.speed || 0) < 1.0;
-        drs.shut = false;
-        if (drs.ok) toast('DRS enabled', 'Within a second of the car ahead');
-      }
-      if (inRange(i, z.zs, z.ze)) zone = k;
-    });
+    var tag = $('drsTag'), tb = $('tBoost');
+    if (tb.hidden === drs.on) tb.hidden = !drs.on;
+    if (!drs.on) { drs.mul = 1; drs.acc = 1; drs.open = false; drs.boost = false; if (!tag.hidden) tag.hidden = true; return; }
+    var i = car.idx, step = LEN / N, zone = -1, v = info.speed || 0;
+    drs.zones.forEach(function (z, k) { if (inRange(i, z.zs, z.ze)) zone = k; });
+    var det = (N - Math.round(150 / step)) % N;
+    if (drs.lastIdx >= 0 && drs.lastIdx !== i && inRange(det, drs.lastIdx, i) && pProg > N * 0.5) {
+      var others = rivals.filter(function (r) { return !r.out; }).map(rivalProg);
+      drs.ot = gapAhead(pProg, others, v) < 1.0;
+      if (drs.ot) { drs.bat = Math.min(1 + BAT_OT, drs.bat + BAT_OT); toast('Overtake mode', 'Extra battery for the next lap'); }
+    }
     drs.lastIdx = i;
-    if (zone < 0 && drs.zone >= 0) { drs.ok = false; drs.shut = false; } // the zone ended
+    if (zone !== drs.zone) drs.shut = false;
     drs.zone = zone;
-    if (inp && inp.down) drs.shut = true; // braking closes the flap until the next zone
-    drs.open = zone >= 0 && drs.ok && !drs.shut;
-    drs.mul = drs.open ? drsMulOf(cur) : 1;
-    var show = drs.ok || zone >= 0;
-    if (tag.hidden === show) tag.hidden = !show;
-    var cls = 'drs' + (drs.open ? ' open' : drs.ok ? ' avail' : '');
+    if (inp && inp.down) drs.shut = true; // braking puts the wings back in corner mode until the next straight
+    drs.open = zone >= 0 && !drs.shut;
+    var top = cur.maxV * (drs.open ? aeroMulOf(cur) : 1);
+    drs.boost = !!(inp && inp.boost && inp.up) && drs.bat > 0.005;
+    if (drs.boost) drs.bat -= BAT_USE * dt;
+    else if (inp && inp.down && v > 3) drs.bat += 0.22 * (inp.brk == null ? 1 : inp.brk) * dt; // braking harvests most, about a full battery a lap
+    else if (inp && !inp.up && v > 12) drs.bat += 0.08 * dt;
+    else if (v > top * 0.96) drs.bat += 0.04 * dt; // clipping at the end of a straight
+    drs.bat = clamp(drs.bat, 0, Math.max(1, Math.min(drs.bat, 1 + BAT_OT)));
+    drs.acc = drs.boost ? 1 + 0.45 * boostTaper(v, top, drs.ot) : 1;
+    drs.mul = (drs.open ? aeroMulOf(cur) : 1) * (drs.boost && drs.ot ? 1.03 : 1);
+    if (tag.hidden) tag.hidden = false;
+    var cls = 'drs' + (drs.open ? ' open' : drs.ot ? ' avail' : '') + (drs.boost ? ' boost' : '');
     if (tag.className !== cls) tag.className = cls;
+    setText('aeroTxt', drs.open ? 'STRAIGHT' : 'CORNER');
+    setWidth('batBar', Math.min(100, drs.bat * 100));
+    setHidden('otTxt', !drs.ot);
+    if (tb.classList.contains('on') !== drs.boost) tb.classList.toggle('on', drs.boost);
   }
-  // AI: the same rule, checked when a rival passes a detection point
-  function rivalDrs(r) {
-    if (!drsActive() || !drs.zones.length) return 1;
-    var i = Math.floor(r.s) % N, lap = r.lap + 1, mul = 1;
-    drs.zones.forEach(function (z) {
-      if (r.drsLast != null && r.drsLast !== i && inRange(z.det, r.drsLast, i)) {
-        var others = [pProg]; rivals.forEach(function (o) { if (o !== r) others.push(rivalProg(o)); });
-        r.drsOk = lap >= 2 && gapAhead(rivalProg(r), others, r.v) < 1.0;
-      }
-      if (inRange(i, z.zs, z.ze)) { if (r.drsOk) mul = drsMulOf(r.def); }
-      else if (r.drsOk && inRange(i, z.ze, (z.ze + 5) % N)) r.drsOk = false;
-    });
-    r.drsOpen = mul > 1;
+  // AI: the same aero, battery and overtake mode. A rival boosts on a straight to attack a car within 1.2 s, to defend
+  // from one close behind, or to spend a nearly full battery.
+  function rivalDrs(r, dt) {
+    if (!drsActive()) { r.drsOpen = false; r.acc = 1; r.boost = false; return 1; }
+    dt = dt || 1 / 60;
+    if (r.bat == null) r.bat = 1;
+    var i = Math.floor(r.s) % N, step = LEN / N, inZone = false, mul = 1;
+    drs.zones.forEach(function (z) { if (inRange(i, z.zs, z.ze)) inZone = true; });
+    var braking = r.vPrev != null && r.v < r.vPrev - 0.04; r.vPrev = r.v;
+    if (!inZone || braking) r.aeroShut = !inZone ? false : true;
+    if (inZone && !r.aeroShut) mul = aeroMulOf(r.def);
+    var myP = rivalProg(r), others = [pProg]; rivals.forEach(function (o) { if (o !== r && !o.out) others.push(rivalProg(o)); });
+    var det = (N - Math.round(150 / step)) % N;
+    if (r.drsLast != null && r.drsLast !== i && inRange(det, r.drsLast, i)) {
+      r.ot = gapAhead(myP, others, r.v) < 1.0;
+      if (r.ot) r.bat = Math.min(1 + BAT_OT, r.bat + BAT_OT);
+    }
     r.drsLast = i;
-    return mul;
+    var straight = RAD[i] > 150 && !r.pit && !r.spin && !sc.on;
+    var ahead = gapAhead(myP, others, r.v), behind = 1e9;
+    others.forEach(function (p) { var g = myP - p; if (g > 0.01) behind = Math.min(behind, g * step / Math.max(10, r.v)); });
+    r.boost = straight && r.bat > 0.02 && (ahead < 1.2 || behind < 0.6 || r.bat > 0.75 || r.ot);
+    if (r.boost) r.bat -= BAT_USE * dt;
+    else if (braking) r.bat += 0.22 * dt;
+    else if (!straight) r.bat += 0.05 * dt;
+    r.bat = clamp(r.bat, 0, Math.max(1, Math.min(r.bat, 1 + BAT_OT)));
+    r.acc = r.boost ? 1 + 0.45 * boostTaper(r.v, r.top * mul, r.ot) : 1;
+    r.drsOpen = mul > 1;
+    return mul * (r.boost && r.ot ? 1.03 : 1);
   }
 
   // the drag that balances the engine at 98.5% of a car's top speed: player and rivals both use it, so with the same car
@@ -7192,7 +7234,7 @@ window.__apexBoot = function () {
     if (quali.on && net.racing) net.qt = {};
     raceOn = mode !== 'time' && !quali.on;
     buildRacingLine();
-    buildDrsZones(); drs.ok = false; drs.open = false; drs.shut = false; drs.zone = -1; drs.mul = 1; drs.lastIdx = -1;
+    buildDrsZones(); drs.ok = false; drs.open = false; drs.shut = false; drs.zone = -1; drs.mul = 1; drs.lastIdx = -1; drs.acc = 1; drs.bat = 1; drs.ot = false; drs.boost = false;
     if (quali.on && !net.racing) { setupRace(); quali.ai = rivals.map(function (r) { return { name: r.name, t: rivalQualiTime(r) }; }); }
     if (raceOn) setupRace(); else { clearRivals(); placeOnGrid(); }
     $('again').disabled = false;
@@ -7433,7 +7475,7 @@ window.__apexBoot = function () {
   }
   function stateOf(s, id) {
     if (!s || typeof s !== 'object') return null;
-    return { id: id, x: s.x, z: s.z, h: s.h, vx: s.vx, vz: s.vz, st: s.st, p: s.p, f: s.f, q: s.q, b: s.b };
+    return { id: id, x: s.x, z: s.z, h: s.h, vx: s.vx, vz: s.vz, st: s.st, p: s.p, f: s.f, q: s.q, b: s.b, a: s.a };
   }
   // host: hand out seats by each guest's peer label, and keep the lobby in the host's own presence
   function pushHost() {
@@ -7842,7 +7884,7 @@ window.__apexBoot = function () {
   // ----- shared: lobby, start, and the other players' cars -----
   function netSend(msg) {
     if (net.R) {
-      if (msg.t === 's') net.R.presence({ s: { x: msg.x, z: msg.z, h: msg.h, vx: msg.vx, vz: msg.vz, st: msg.st, p: msg.p, f: msg.f, q: msg.q, b: msg.b } });
+      if (msg.t === 's') net.R.presence({ s: { x: msg.x, z: msg.z, h: msg.h, vx: msg.vx, vz: msg.vz, st: msg.st, p: msg.p, f: msg.f, q: msg.q, b: msg.b, a: msg.a } });
       else if (msg.t === 'car') net.R.presence({ car: msg.car, lv: msg.lv || myLiv });
       return;
     }
@@ -7983,6 +8025,7 @@ window.__apexBoot = function () {
     r.tx = m.x; r.tz = m.z; r.th = m.h; r.tvx = m.vx; r.tvz = m.vz; r.age = 0;
     r.steer = num(m.st, 1) ? m.st : 0;
     r.prog = m.p;
+    var am = num(m.a, 3) ? m.a | 0 : 0; r.drsOpen = !!(am & 1); r.boost = !!(am & 2);
     if (num(m.b, 3600) && m.b > 5 && r.best !== m.b) { r.best = m.b; if (finished && net.rules.tt) renderResult(); }
     if (r.finish == null && num(m.f, 36000) && m.f > 0) { r.finish = m.f; if (finished) renderResult(); }
   }
@@ -8030,6 +8073,7 @@ window.__apexBoot = function () {
       r.wheel += r.v * dt / r.obj.wheelR;
       r.obj.spins.forEach(function (w) { w.rotation.x = r.wheel; });
       r.obj.fronts.forEach(function (p) { p.rotation.y = -r.steer * 0.45; });
+      if (r.obj.drsFlap) r.obj.drsFlap.rotation.x += ((r.drsOpen ? 0.04 : 0.5) - r.obj.drsFlap.rotation.x) * Math.min(1, dt * 14);
     });
   }
   function dropRemote(id) {
@@ -8052,7 +8096,7 @@ window.__apexBoot = function () {
     netSend({ t: 's', id: net.id, x: r2(car.x), z: r2(car.z), h: Math.round(car.h * 1000) / 1000, vx: r2(car.vx), vz: r2(car.vz),
               st: r2(car.steer), p: r2(pProg), f: finished ? Math.round(finished.time * 1000) / 1000 : null,
               q: quali.on && quali.best != null ? Math.round(quali.best * 1000) / 1000 : null,
-              b: hudL.best != null ? Math.round(hudL.best * 1000) / 1000 : null });
+              b: hudL.best != null ? Math.round(hudL.best * 1000) / 1000 : null, a: (drs.open ? 1 : 0) + (drs.boost ? 2 : 0) });
   }
 
   $('netCreate').addEventListener('click', function () { netOpen(true); });
@@ -8562,7 +8606,7 @@ window.__apexBoot = function () {
     var sim = simOn() && !air;
     var gearPull = updateGear(dt, d, vf, up);
     if (!sim) {
-      if (up) vf += (d.accel * gasAmt * pf.accel * (1 + 0.3 * dr) * Math.max(0, 1 - Math.pow(Math.max(vf, 0) / maxV, 1.6)) - airDrag(d.accel * pf.accel, maxV) * vf * Math.abs(vf)) * dt;
+      if (up) vf += (d.accel * gasAmt * pf.accel * drs.acc * (1 + 0.3 * dr) * Math.max(0, 1 - Math.pow(Math.max(vf, 0) / maxV, 1.6)) - airDrag(d.accel * pf.accel, maxV) * vf * Math.abs(vf)) * dt;
       if (inp.down && !air) { if (vf > 0.5) vf -= 40 * brkAmt * dt; else vf = Math.max(vf - 13 * brkAmt * dt, -12); }
     } else if (inp.down && vf <= 0.5) vf = Math.max(vf - 13 * brkAmt * dt, -12); // reversing
     if (!up && !inp.down) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 3 * dt);
@@ -8594,7 +8638,7 @@ window.__apexBoot = function () {
     car.steer += (target - car.steer) * Math.min(1, dt * (target === 0 ? 9 : 6));
     if (sim) {
       car.vx = fx * vf + rx * vr; car.vz = fz * vf + rz * vr;
-      var drv = up && vf > -0.5 ? d.accel * gasAmt * pf.accel * gearPull * 0.85 : 0;
+      var drv = up && vf > -0.5 ? d.accel * gasAmt * pf.accel * drs.acc * gearPull * 0.85 : 0;
       var sr = simDrive(dt, d, inp, { surf: off ? (gravel ? 0.45 : 0.6) : 1, tire: tire, pf: pf, drive: drv, brk: brkAmt, hand: inp.hand });
       vf = sr.u; vr = -sr.w;
       car.drift = clamp(Math.abs(Math.atan2(sr.w, Math.max(Math.abs(sr.u), 1))) / 0.35, 0, 1);
@@ -8737,7 +8781,7 @@ window.__apexBoot = function () {
     }
 
     if (party.on && state === 'racing') partyTick(dt);
-    updateDrs(inp);
+    updateDrs(inp, dt);
     scTick(dt);
     if (net.racing) netScTick(dt);
 
@@ -8786,6 +8830,17 @@ window.__apexBoot = function () {
     // the single-seater: tyre bands show the compound, and the top flap of the rear wing opens with DRS
     if (carObj.bands) { var bcol = fm.on ? CMP[tyreSt.c].css : '#ffd23b'; if (carObj.bandC !== bcol) { carObj.bandC = bcol; carObj.bands.forEach(function (m) { m.color.set(bcol); }); } }
     if (carObj.drsFlap) carObj.drsFlap.rotation.x += ((drs.open ? 0.04 : 0.5) - carObj.drsFlap.rotation.x) * Math.min(1, dt * 14);
+    // the driver's eye: hide your own helmet, and keep the wheel's screen up to date about ten times a second
+    if (carObj.head) { var inEye = camMode === 'eye' && state !== 'menu'; if (carObj.head.visible === inEye) carObj.head.visible = !inEye; }
+    if (carObj.dash && camMode === 'eye' && state !== 'menu') {
+      carObj.dashT = (carObj.dashT || 0) - dt;
+      if (carObj.dashT <= 0) {
+        carObj.dashT = 0.1;
+        var kmh = (info.speed || 0) * 3.6, gN = simOn() ? gear.n : Math.max(1, Math.min(8, Math.ceil(spf * 8)));
+        var rv = simOn() ? clamp(gear.rpm, 0, 1) : clamp(spf * 8 - Math.floor(spf * 8 - 1e-6), 0, 1);
+        carObj.dash(kmh < 2 ? 'N' : gN, kmh, rv, drs.on ? Math.min(1, drs.bat) : 1);
+      }
+    }
     setBrakeLamps(carObj, state === 'racing' && (inp.down || inp.brk > 0.05) && spd > 1);
     updateCorner();
     updateRain(dt);
@@ -8847,6 +8902,16 @@ window.__apexBoot = function () {
       var lk = camera.aspect > 1.2 ? 0.42 * Math.tan(29 * Math.PI / 180) * 9.5 * camera.aspect : 0; // look left of the car so it sits right of the panel
       camera.lookAt(car.x - Math.cos(oa) * lk, 1, car.z + Math.sin(oa) * lk);
       camera.fov += (58 - camera.fov) * 0.1;
+    } else if (camMode === 'eye' && eyeOk()) {
+      // in the cockpit: at the driver's eyes, with the helmet hidden and the wheel's screen showing gear, speed and battery
+      var bd = carObj.body; carObj.group.updateMatrixWorld(true);
+      camV.set(carObj.eye[0], carObj.eye[1], carObj.eye[2]).applyMatrix4(bd.matrixWorld);
+      camT.set(carObj.eye[0], carObj.eye[1] - 0.32, carObj.eye[2] + 14).applyMatrix4(bd.matrixWorld);
+      camera.position.copy(camV); camera.up.set(0, 1, 0); camera.lookAt(camT);
+      camH = car.h; camSnap = true;
+      if (car.rumble && state === 'racing') { var rb3 = car.rumble * Math.min(1, spf * 2) * 0.012; camera.position.y += (Math.random() - 0.5) * rb3; }
+      var fovE = 74 + spf * 8; camera.fov += (fovE - camera.fov) * (1 - Math.exp(-4 * dt));
+      camera.near = 0.05;
     } else if (camMode === 'tcam') {
       // fixed to the car, just above and behind the driver's helmet, looking down the road
       var g = carObj.group; g.updateMatrixWorld();
