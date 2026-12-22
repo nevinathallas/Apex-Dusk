@@ -2832,6 +2832,24 @@ window.__apexBoot = function () {
         if (h[v2] > t2) h[v2] = h[v2] * (1 - w2) + t2 * w2;
       }
     });
+    // the ground never shows through the road: sample the road and its paved run-off, find the ground triangle under
+    // each sample (the mesh splits each cell from its +x corner to its +z corner) and push that triangle down if it pokes up
+    for (var pass2 = 0; pass2 < 3; pass2++) {
+      var moved = 0;
+      for (var ri = 0; ri < N; ri++) {
+        var eN = envEdge(ri, -1) + 1, eP = envEdge(ri, 1) + 1, ry = PY[ri] - 0.3;
+        for (var lo = -eN; lo <= eP + 0.01; lo += 2.5) {
+          var sx = sideX(ri, lo), sz = sideZ(ri, lo), fx = (sx - x0) / cell, fz = (sz - z0) / cell;
+          var ax = Math.floor(fx), az = Math.floor(fz); if (ax < 0 || az < 0 || ax >= nx - 1 || az >= nz - 1) continue;
+          var tx = fx - ax, tz = fz - az, o0 = az * nx + ax, va, vb, vc, val;
+          if (tx + tz <= 1) { va = o0; vb = o0 + 1; vc = o0 + nx; val = h[va] + tx * (h[vb] - h[va]) + tz * (h[vc] - h[va]); }
+          else { va = o0 + nx + 1; vb = o0 + nx; vc = o0 + 1; val = h[va] + (1 - tx) * (h[vb] - h[va]) + (1 - tz) * (h[vc] - h[va]); }
+          var ex = val - ry;
+          if (ex > 0.005) { h[va] -= ex; h[vb] -= ex; h[vc] -= ex; moved++; }
+        }
+      }
+      if (!moved) break;
+    }
     TERR = { x0: x0, z0: z0, cell: cell, nx: nx, nz: nz, h: h, out: isl ? -3.2 : G0 };
     var pos = new Float32Array(nx * nz * 3), idx = new (nx * nz < 65536 ? Uint16Array : Uint32Array)((nx - 1) * (nz - 1) * 6), ii = 0; // 16-bit where it fits: older phones lack 32-bit indices
     for (var k2 = 0; k2 < nx * nz; k2++) { pos[k2 * 3] = x0 + (k2 % nx) * cell; pos[k2 * 3 + 1] = h[k2]; pos[k2 * 3 + 2] = z0 + Math.floor(k2 / nx) * cell; }
