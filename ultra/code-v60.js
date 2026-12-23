@@ -34,7 +34,7 @@
     'if (wF > 0.01) {\n#ifdef FARLAND\n float cv = texture2D(nz, p * 0.055).g, cw = texture2D(nz, p * 0.017).g; vec3 c = mix(vec3(0.120, 0.180, 0.100), vec3(0.225, 0.300, 0.140), cv * 0.7 + cw * 0.5 - 0.1); vec4 b = vec4(0.5, 0.5, 0.85, 1.0);\n#else\n vec4 a = tl(tA, 3.0, p, 2.4, mixk), b = tl(tN, 3.0, p, 2.4, mixk); vec3 c = a.rgb * (0.80 + 0.35 * n2.r);\n#endif\n c *= 1.0 - uWet * 0.2; col += c * wF; tilt += (b.rg - 0.5) * 1.2 * wF; ao += b.b * wF; gR += 0.95 * wF; }\n' +
     'gAO = clamp(ao, 0.0, 1.0); gN = vec3(tilt.x, 0.0, -tilt.y); diffuseColor.rgb = col * (0.55 + 0.45 * gAO);\n';
   function groundMat(def) {
-    var m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 }); m.userData.keep = 1; m.defines = Object.assign(m.defines || {}, def || {}, { TL_NEAR: UL.touch ? '16.0' : '28.0', TL_FAR: UL.touch ? '26.0' : '44.0' }, UL.lite ? { LITE: '' } : {});
+    var m = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0 }); m.userData.keep = 1; m.defines = Object.assign(m.defines || {}, def || {}, { TL_NEAR: UL.touch ? '24.0' : '28.0', TL_FAR: UL.touch ? '38.0' : '44.0' }, UL.lite ? { LITE: '' } : {});
     m.onBeforeCompile = function (sh) {
       UL.share(sh); sh.uniforms.nz = { value: noise }; sh.uniforms.tA = { value: tiles }; sh.uniforms.tN = { value: tilesN };
       sh.vertexShader = GROUND_V + sh.vertexShader.replace('#include <fog_vertex>', '#include <fog_vertex>\n vA = aA; vB = aB; vDd = aD; vP = (modelMatrix * vec4(transformed, 1.0)).xyz;');
@@ -376,9 +376,9 @@
   // ---------------------------------------------------------------- grass blades beside the road, only near the camera
   var CAP = 14000, tufts = null, tAt = new T.Vector3(1e9, 0, 0), tFwd = new T.Vector3(0, 0, -1), gFwd = new T.Vector3();
   function grass() {
-    CAP = UL.lite ? 3000 : UL.touch ? 5000 : 14000;
-    var BLADES = UL.touch ? 6 : 11;
-    var b = [], u = [], n = [], ix = [], r = UL.rng(77), c = 0; for (var k = 0; k < BLADES; k++) { var a = r() * 6.283, x = (r() - 0.5) * 0.42, z = (r() - 0.5) * 0.42, h = UL.touch ? 0.11 + 0.13 * r() : 0.10 + 0.12 * r(), w = UL.touch ? 0.011 + 0.005 * r() : 0.007 + 0.004 * r(), lx = Math.cos(a) * h * 0.55, lz = Math.sin(a) * h * 0.55, sx = -Math.sin(a) * w, sz = Math.cos(a) * w; b.push(x - sx, 0, z - sz, x + sx, 0, z + sz, x + lx * 0.4 + sx * 0.7, h * 0.62, z + lz * 0.4 + sz * 0.7, x + lx * 0.4 - sx * 0.7, h * 0.62, z + lz * 0.4 - sz * 0.7, x + lx, h, z + lz); [0, 0, 0.62, 0.62, 1].forEach(function (t) { u.push(k / BLADES, t); n.push(0, 1, 0); }); ix.push(c, c + 1, c + 2, c, c + 2, c + 3, c + 3, c + 2, c + 4); c += 5; }
+    CAP = UL.lite ? 3000 : UL.touch ? 7000 : 14000;
+    var BLADES = UL.lite ? 6 : UL.touch ? 8 : 11;
+    var b = [], u = [], n = [], ix = [], r = UL.rng(77), c = 0; for (var k = 0; k < BLADES; k++) { var a = r() * 6.283, x = (r() - 0.5) * 0.42, z = (r() - 0.5) * 0.42, h = 0.10 + 0.12 * r(), w = UL.lite ? 0.011 + 0.005 * r() : UL.touch ? 0.008 + 0.004 * r() : 0.007 + 0.004 * r(), lx = Math.cos(a) * h * 0.55, lz = Math.sin(a) * h * 0.55, sx = -Math.sin(a) * w, sz = Math.cos(a) * w; b.push(x - sx, 0, z - sz, x + sx, 0, z + sz, x + lx * 0.4 + sx * 0.7, h * 0.62, z + lz * 0.4 + sz * 0.7, x + lx * 0.4 - sx * 0.7, h * 0.62, z + lz * 0.4 - sz * 0.7, x + lx, h, z + lz); [0, 0, 0.62, 0.62, 1].forEach(function (t) { u.push(k / BLADES, t); n.push(0, 1, 0); }); ix.push(c, c + 1, c + 2, c, c + 2, c + 3, c + 3, c + 2, c + 4); c += 5; }
     var ge = new T.InstancedBufferGeometry(); ge.setAttribute('position', new T.Float32BufferAttribute(b, 3)); ge.setAttribute('normal', new T.Float32BufferAttribute(n, 3)); ge.setAttribute('uv', new T.Float32BufferAttribute(u, 2)); ge.setIndex(ix); ge.setAttribute('iG', new T.InstancedBufferAttribute(new Float32Array(CAP * 4), 4)); ge.instanceCount = 0;
     if (!tuft) { tuft = new T.MeshStandardMaterial({ color: 0xffffff, side: T.DoubleSide, roughness: 0.75 }); tuft.userData.keep = 1; tuft.defines = Object.assign(tuft.defines || {}, { USE_UV: '', ULTRA_LEAF: 'reflectedLight.directDiffuse += directLight.color * material.diffuseColor * vec3(0.9, 1.1, 0.4) * 0.35 * pow(max(dot(-geometry.viewDir, directLight.direction), 0.0), 2.0);' });
       tuft.onBeforeCompile = function (sh) { UL.share(sh); sh.uniforms.nz = { value: H.noise }; sh.vertexShader = 'attribute vec4 iG; uniform float uTime; varying vec2 vGu; varying vec3 vP;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'float an = iG.w * 6.283, ca = cos(an), sa = sin(an); float fd = 1.0 - smoothstep(16.0, 26.0, distance(iG.xyz, cameraPosition)); vec3 transformed = vec3(position.x * ca - position.z * sa, position.y * (0.7 + 0.7 * fract(iG.w * 13.0)) * fd, position.x * sa + position.z * ca); transformed.x += sin(uTime * 2.3 + iG.x * 0.7) * 0.03 * uv.y; transformed += iG.xyz; vGu = uv; vP = transformed;');
@@ -391,7 +391,7 @@
     gFwd.set(0, 0, -1).applyQuaternion(cam.quaternion); gFwd.y = 0; if (gFwd.lengthSq() > 1e-4) gFwd.normalize();
     if (!tufts || (tAt.distanceTo(cam.position) < (UL.touch ? 5 : 4) && tFwd.dot(gFwd) > 0.96)) return; tAt.copy(cam.position); tFwd.copy(gFwd); var N = g.N, st = g.LEN / N, best = 1e12, bi = 0, i, k = 0, a = tufts.geometry.attributes.iG.array, cx = cam.position.x, cz = cam.position.z;
     for (i = 0; i < N; i += 3) { var dx = g.PX[i] - cx, dz = g.PZ[i] - cz, d = dx * dx + dz * dz; if (d < best) { best = d; bi = i; } } if (best > 60 * 60) { tufts.geometry.instanceCount = 0; return; }
-    var span = Math.round(26 / st), PER = UL.lite ? 14 : UL.touch ? 26 : 60;
+    var span = Math.round(26 / st), PER = UL.lite ? 14 : UL.touch ? 36 : 60;
     for (var q = -span; q <= span && k < CAP; q++) { i = (bi + q + N) % N; for (var s = -1; s <= 1; s += 2) { if (s * g.PS < 0 && g.inPitR(i, 2)) continue; var ro = s > 0 ? g.ROP[i] : g.RON[i], as = s > 0 ? g.ASP[i] : g.ASN[i], gr = g.OUTS[i] === s && g.GRVL[i], lo = as > 0.25 ? as + 0.25 : 0.12, hi = gr ? Math.min(ro, Math.max(lo, 1.7)) : ro + 1.2; if (hi - lo < 0.2) continue; var h = i * 7919 + (s > 0 ? 13 : 4001);
         for (var j = 0; j < PER && k < CAP; j++) { h = (h * 16807 + 11) % 2147483647; var u = h / 2147483647; h = (h * 16807) % 2147483647; var v = h / 2147483647, o = lo + (hi - lo) * Math.pow(u, 1.25), e = g.W + g.K + o; if ((g.SAUS[i] & (s > 0 ? 1 : 2)) && o < g.SAUS_OUT + 0.1) continue; var j2 = (i + 1) % N; var x = g.sideX(i, s * e) * (1 - v) + g.sideX(j2, s * e) * v, z = g.sideZ(i, s * e) * (1 - v) + g.sideZ(j2, s * e) * v, ddx = x - cx, ddz = z - cz; if (ddx * ddx + ddz * ddz > 676) continue; if (UL.touch && ddx * gFwd.x + ddz * gFwd.z < -8) continue; a[k * 4] = x; a[k * 4 + 1] = g.PY[i] * (1 - v) + g.PY[j2] * v - 0.01; a[k * 4 + 2] = z; a[k * 4 + 3] = (h % 1000) / 1000; k++; } } }
     tufts.geometry.instanceCount = k; tufts.geometry.attributes.iG.needsUpdate = true; UL.stats.tufts = k;
@@ -526,7 +526,7 @@ window.ApexUltraMake = function () {
     });
     return out;
   }
-  function aniso(n) { var m = R ? R.capabilities.getMaxAnisotropy() : 1; return Math.min(self.touch || self.lite ? Math.min(n, 4) : n, m); }
+  function aniso(n) { var m = R ? R.capabilities.getMaxAnisotropy() : 1; return Math.min(self.lite ? Math.min(n, 4) : self.touch ? Math.min(n, 8) : n, m); }
   function tex(name, o) {
     o = o || {}; var t = new T.Texture(A[name] || null); t.needsUpdate = !!A[name];
     t.wrapS = o.rs ? T.RepeatWrapping : T.ClampToEdgeWrapping; t.wrapT = o.rt ? T.RepeatWrapping : T.ClampToEdgeWrapping;
@@ -676,7 +676,7 @@ window.ApexUltraMake = function () {
     mips.forEach(function (m) { if (m.b) m.b.dispose(); }); [rt, half, half2, rays, rays2, ldr].concat(mips).forEach(function (x) { if (x) { if (x.depthTexture) x.depthTexture.dispose(); x.dispose(); } });
     maxW = w; maxH = h; curW = 0; curH = 0; var dt = new T.DepthTexture(w, h, T.UnsignedIntType);
     var o = { type: T.HalfFloatType, format: T.RGBAFormat, minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: true, stencilBuffer: false, depthTexture: dt };
-    if (self.flat) { rt = new T.WebGLRenderTarget(w, h, o); ldr = RT(w, h, { type: T.UnsignedByteType }); } else { rt = new T.WebGLMultisampleRenderTarget(w, h, o); rt.samples = self.weak ? 2 : 4; } rt.depthTexture = dt;
+    if (self.flat) { rt = new T.WebGLRenderTarget(w, h, o); ldr = RT(w, h, { type: T.UnsignedByteType }); } else { rt = new T.WebGLMultisampleRenderTarget(w, h, o); rt.samples = (self.weak || self.touch) ? 2 : 4; } rt.depthTexture = dt;
     half = RT(w / 2, h / 2); half2 = RT(w / 2, h / 2); rays = RT(w / 4, h / 4); rays2 = RT(w / 4, h / 4); passes.lit = passes.lit || null; if (sizeTargets.lit) sizeTargets.lit.dispose(); sizeTargets.lit = RT(w, h);
     mips = []; var a = w, b = h, lim = self.touch ? 4 : 6; for (var i = 0; i < lim; i++) { a = a / 2; b = b / 2; if (b < 6) break; mips.push(RT(a, b)); }
   }
@@ -741,7 +741,7 @@ window.ApexUltraMake = function () {
   var far = null, farAt = new T.Vector3(1e9, 0, 0), NEARW = 34, FARW = 260;
   var SM = 2048, FSM = 1024;
   function makeLights() {
-    if (self.lite) { SM = 1024; FSM = 512; NEARW = 25; } else if (self.touch) { SM = 1024; FSM = 1024; NEARW = 26; }
+    if (self.lite) { SM = 1024; FSM = 512; NEARW = 25; } else if (self.touch) { SM = 2048; FSM = 1024; NEARW = 30; }
     var L = api.sunLight; L.shadow.mapSize.set(SM, SM); if (L.shadow.map) { L.shadow.map.dispose(); L.shadow.map = null; }
     var c = L.shadow.camera; c.left = c.bottom = -NEARW; c.right = c.top = NEARW; c.near = 1; c.far = 420; c.updateProjectionMatrix(); L.shadow.bias = -0.00006; L.shadow.normalBias = 0.028;
     far = new T.DirectionalLight(0xffffff, 0); far.castShadow = true; far.shadow.mapSize.set(FSM, FSM); far.shadow.bias = -0.0012; far.shadow.normalBias = 0.45; far.shadow.autoUpdate = false;
@@ -779,14 +779,25 @@ window.ApexUltraMake = function () {
   function convert(root) { root.traverse(function (o) { if (!o.isMesh || o.userData.keep) return; o.material = Array.isArray(o.material) ? o.material.map(function (m) { return std(m); }) : std(o.material); o.receiveShadow = o.receiveShadow || !o.material.transparent; }); }
 
   // ---------------------------------------------------------------- frame
-  var hooks = {}, slow = { t: 0, n: 0, wait: 1.5, up: 0, low: 0 };
-  function adapt(dt) { // hold the frame rate smoothly without reallocating render targets
-    if (isSoft || dt > 0.5 || dt <= 0) return; slow.t += dt; slow.n++; if (slow.t < 0.75) return; var f = slow.n / slow.t; slow.t = slow.n = 0; if (slow.wait > 0) { slow.wait -= 0.75; return; }
-    var cap = api.get().fpsCap, lowG = cap === 30 ? 27 : self.touch ? 55 : 53, hiG = cap === 30 ? 29.2 : self.touch ? 58.5 : 58, minS = self.touch ? 0.58 : 0.60;
+  var hooks = {}, slow = { t: 0, n: 0, wait: 2.5, up: 0, low: 0 };
+  function adapt(dt) { // hold frame rate smoothly while protecting Ultra sharpness
+    if (isSoft || dt > 0.5 || dt <= 0) return; slow.t += dt; slow.n++; if (slow.t < 1.0) return; var f = slow.n / slow.t; slow.t = slow.n = 0; if (slow.wait > 0) { slow.wait -= 1.0; return; }
+    var cap = api.get().fpsCap, lowG, hiG, minS;
+    if (self.lite) { lowG = cap === 30 ? 27 : 52; hiG = cap === 30 ? 29.2 : 57; minS = 0.65; }
+    else { lowG = cap === 30 ? 27 : self.touch ? 48 : 50; hiG = cap === 30 ? 29.2 : self.touch ? 55 : 57; minS = self.touch ? 0.82 : 0.72; }
     if (f < lowG) {
       slow.up = 0;
-      if (scale > minS + 0.005) { var step = f < lowG * 0.8 ? 0.08 : 0.04; scale = Math.max(minS, Math.round((scale - step) * 100) / 100); slow.low = 0; }
-      else { slow.low++; if (slow.low >= 2 && f < lowG * 0.9) { if (FX.mb) FX.mb = 0; else if (FX.ao && f < lowG * 0.78) FX.ao = 0; else if (FX.rays) FX.rays = 0; else slow.spent = 1; slow.low = 0; slow.wait = 1.5; } }
+      if (scale > minS + 0.005) { var step = f < lowG * 0.75 ? 0.06 : 0.04; scale = Math.max(minS, Math.round((scale - step) * 100) / 100); slow.low = 0; }
+      else {
+        slow.low++;
+        if (slow.low >= 3 && f < lowG * 0.9) {
+          if (FX.mb) FX.mb = 0;
+          else if (FX.ao && (self.lite ? f < lowG * 0.78 : f < 34)) FX.ao = 0;
+          else if (FX.rays && (self.lite || f < 30)) FX.rays = 0;
+          else slow.spent = 1;
+          slow.low = 0; slow.wait = 1.5;
+        }
+      }
     } else if (f >= hiG && scale < 1.0) {
       slow.low = 0; slow.up++;
       if (slow.up >= 3) { scale = Math.min(1.0, Math.round((scale + 0.04) * 100) / 100); slow.up = 0; }
@@ -829,7 +840,7 @@ window.ApexUltraMake = function () {
     function keep(k, o) { x.push([k, o]); return o; }
     try {
       while (gl.getError()) if (gl.isContextLost()) return false;
-      function buf(f) { var r = keep('Renderbuffer', gl.createRenderbuffer()); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, 4, f, S, S); return r; }
+      function buf(f) { var r = keep('Renderbuffer', gl.createRenderbuffer()); gl.bindRenderbuffer(gl.RENDERBUFFER, r); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, self.touch ? 2 : 4, f, S, S); return r; }
       function pic(f, a, b) { var t = keep('Texture', gl.createTexture()); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, f, S, S, 0, a, b, null); [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER].forEach(function (p) { gl.texParameteri(gl.TEXTURE_2D, p, gl.NEAREST); }); return t; }
       function fb() { var f = keep('Framebuffer', gl.createFramebuffer()); gl.bindFramebuffer(gl.FRAMEBUFFER, f); return f; }
       gl.activeTexture(gl.TEXTURE0); var A = fb(); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, buf(gl.RGBA16F)); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, buf(gl.DEPTH_COMPONENT24));
@@ -850,7 +861,7 @@ window.ApexUltraMake = function () {
     api = a; R = a.renderer; if (!R.capabilities.isWebGL2 || !(R.extensions.get('EXT_color_buffer_float') || R.extensions.get('EXT_color_buffer_half_float'))) throw new Error('Ultra needs WebGL 2 with half-float targets'); var gn = String(a.gpuName || ''); self.weak = /intel|iris|uhd|hd graphics|vega|radeon\(tm\) graphics|radeon graphics|adreno|mali|apple/i.test(gn) && !/arc\(tm\) [ab]\d|nvidia|geforce|rtx|gtx/i.test(gn); T = window.THREE; U = makeUniforms(); U.uCloud.value = noiseTex(256); isSoft = !!a.softGpu; FX.flareVis = 1;
     R.info.autoReset = false; R.outputEncoding = T.LinearEncoding; R.toneMapping = T.NoToneMapping; R.setPixelRatio(1);
     self.touch = !!a.touch; self.lite = !!a.lite; if (self.touch) self.weak = false; if (self.lite) { self.weak = true; FX.ao = FX.mb = 0; } else if (self.weak) { scale = 0.8; }
-    self.flat = self.lite || self.touch; stats.flat = self.flat; patchChunks(); makePasses(); if (self.flat) makeSmooth(); makeSky(); makeLights(); a.skyGroup.visible = false; on = true; self.on = true;
+    self.flat = self.lite || self.touch && !edges(); stats.flat = self.flat; patchChunks(); makePasses(); if (self.flat) makeSmooth(); makeSky(); makeLights(); a.skyGroup.visible = false; on = true; self.on = true;
     if (self.world) self.world(); return self;
   }
   function theme(look, wet) { setSky(wet ? SKIES.wet : look === 'golden' || look === 'classic' ? SKIES.gold : SKIES.day); api.skyGroup.visible = false; lights.dirty = true; if (hooks.theme) hooks.theme(); }

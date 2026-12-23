@@ -1764,8 +1764,8 @@ window.__apexBoot = function () {
     low:    { pr: 1,   shadow: 0,    trees: 110, smoke: false, wind: 30, label: 'Low',    note: 'Fastest. No shadows, fewer trees.' },
     medium: { pr: 1.5, shadow: 1024, trees: 220, smoke: true,  wind: 60, label: 'Medium', note: 'Shadows on, lighter detail.' },
     high:   { pr: 2,   shadow: 2048, trees: 320, smoke: true,  wind: 90, label: 'High',   note: 'Full detail and sharp shadows.' },
-    ultra:  { get pr() { return isTouch ? touchRes(Math.min(innerWidth, innerHeight) > 560 ? 1.65e6 : 1.35e6, 2.5) : 1; }, get shadow() { return isTouch ? 1024 : 2048; }, trees: 320, smoke: true,  wind: 40, label: 'Ultra',  note: 'For laptops and PCs. Ardennes Ridge is fully rebuilt; other circuits get the new light. First start downloads about 4 MB.' },
-    lite:   { get pr() { return touchRes(Math.min(innerWidth, innerHeight) > 560 ? 1.35e6 : 1.05e6, 2); }, shadow: 1024, trees: 320, smoke: true,  wind: 40, label: 'Ultra Lite',  note: 'Ultra made lighter for phones and tablets: fewer trees, simpler shadows, no motion blur. Downloads about 4 MB.' }
+    ultra:  { get pr() { return isTouch ? touchRes(2.0e6, 3) : 1; }, shadow: 2048, trees: 320, smoke: true,  wind: 40, label: 'Ultra',  note: 'For laptops and PCs. Ardennes Ridge is fully rebuilt; other circuits get the new light. First start downloads about 4 MB.' },
+    lite:   { get pr() { return touchRes(Math.min(innerWidth, innerHeight) > 560 ? 1.45e6 : 1.15e6, 2); }, shadow: 1024, trees: 320, smoke: true,  wind: 40, label: 'Ultra Lite',  note: 'Ultra made lighter for phones and tablets: fewer trees, simpler shadows, no motion blur. Downloads about 4 MB.' }
   };
   var CTRL_NOTE = {
     pad: 'Slide your thumb anywhere on the left side.',
@@ -2118,7 +2118,7 @@ window.__apexBoot = function () {
       hills: [[0.12,0],[0.2,16],[0.3,5],[0.42,22],[0.55,8],[0.66,18],[0.8,6],[0.92,0]], ramps: [0.36, 0.72] }
   ];
   var NTRACK = TRACKS.filter(function (t) { return !t.party; }).length; // tracks you can pick yourself
-  var GAME_VER = 59; // sent to the room, so the lobby can warn when friends run an older copy of the game
+  var GAME_VER = 60; // sent to the room, so the lobby can warn when friends run an older copy of the game
   function trackById(id) { for (var i = 0; i < TRACKS.length; i++) if (TRACKS[i].id === id) return i; return 0; }
   var THEMES = {
     neon: { hor: 0x7a3a8c, zen: 0x0e0b26, fog: 0x4a2a6a, sun: 0xff9ad5, sunDir: [-0.5, 0.12, -0.85], hill: 0x1d1740,
@@ -9768,7 +9768,7 @@ window.__apexBoot = function () {
   function ultra() {
     left = 2; if (phone) { mark(true); window.addEventListener('pagehide', function () { mark(false); }); document.addEventListener('visibilitychange', function () { if (want) mark(!document.hidden); }); }
     document.getElementById('loading').textContent = 'Loading Ultra graphics…';
-    ['ultra/pack-1.js', 'ultra/code-v59.js'].forEach(function (f) {
+    ['ultra/pack-1.js', 'ultra/code-v60.js'].forEach(function (f) {
       var s = document.createElement('script'); s.src = f; s.async = true;
       s.onload = function () { if (left > 0 && !--left) go(); };
       s.onerror = function () { if (left > 0) { left = 0; want = false; miss('Ultra could not be downloaded, so this is ' + SAFEN + '. Pick Ultra to try again.'); go(); } };
